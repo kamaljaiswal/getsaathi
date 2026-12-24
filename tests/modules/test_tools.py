@@ -1,0 +1,134 @@
+"""Each real tool, called alone through the server, against the sample gym."""
+import json
+from dataclasses import replace
+
+import pytest
+
+from agentkit import drafts
+from agentkit.identity import Caller, current_caller
+from agentkit.mcp import server
+from agentkit.storage import db
+
+TOOLS = frozenset({"assets_card", "cover_check", "cover_due", "complaints_mine", "complaints_report"})
+
+
+@pytest.fixture
+def ask(gym, run):
+    """ask(who, tool, **inputs) -> what the model reads."""
+    from saathi.app.wiring import MODULES
+    from saathi.modules import people
+    drafts.register(MODULES)
+    registry = server.build(MODULES)
+
+    def go(who, tool, said="", **inputs):
+        async def inside():
+            me = replace(await people.at(f"console:{who}"), tools=TOOLS, said=said, turn="t1")
+            token = current_caller.set(me)
+            try:
+                return (await registry.call_tool(tool, inputs)).content[0].text
+            finally:
+                current_caller.reset(token)
+        return run(inside())
+    return go
+
+
+def in_db(run, tenant, work):
+    async def inside():
+        async with db.tx(tenant) as c:
+            return await work(c)
+    return run(inside())
+
+
+def person(gym, run, who) -> Caller:
+    from saathi.modules import people
+    return run(people.at(f"console:{who}"))
+
+
+def test_no_real_tool_shows_the_caller_and_each_names_its_roles(gym, run):
+    from saathi.app.wiring import MODULES
+    tools = run(server.build(MODULES).list_tools(run_middleware=False))
+    assert {t.name for t in tools} == TOOLS | {"desk_pass_on"}
+    for t in tools:
+        assert "me" not in t.parameters["properties"] and t.meta["roles"] and t.description
+
+
+def test_the_skill_is_served(gym, run):
+    from saathi.app.wiring import MODULES
+    skill = run(server.build(MODULES).read_resource("skill://report-fault/SKILL.md"))
+    assert "complaints_report" in skill.contents[0].content
+
+
+def test_card(ask):
+    assert ask("ravi", "assets_card", words="T3") == "Treadmill 3, tag T3. Place: near the door."
+    several = ask("ravi", "assets_card", words="treadmill")
+    assert "Treadmill 1" in several and "Treadmill 3" in several
+    assert ask("ravi", "assets_card", words="helicopter") == "I found no machine called helicopter."
+    assert ask("ravi", "assets_card", words=" ") == "No machine was named."
+
+
+def test_check(ask):
+    covered = ask("ravi", "cover_check", words="T3")
+    assert "Treadmill 3" in covered and "FitWorld" in covered and "warranty" in covered and "30 June" in covered
+    assert ask("ravi", "cover_check", words="T3", part="belt") != covered
+    assert "CoolCare" in ask("ravi", "cover_check", words="hall ac")
+    assert "Water purifier" in ask("ravi", "cover_check", words="water purifier")
+    assert "Treadmill 2" in ask("ravi", "cover_check", words="treadmill")
+    assert ask("ravi", "cover_check", words="helicopter") == "I found no machine called helicopter."
+
+
+def test_due(ask):
+    assert ask("ravi", "cover_due") == "Hall AC: CoolCare's AMC ends on 4 January 2027."
+    assert "Treadmill 3: FitWorld's warranty ends on 30 June 2027." in ask("ravi", "cover_due", days=365)
+    assert ask("ravi", "cover_due", days=2) == "No warranty or AMC ends in the next 2 days."
+
+
+def test_report_starts_a_draft_and_saves_nothing(ask, gym, run):
+    said = "T3 belt tut gaya"
+    assert ask("ravi", "complaints_report", said=said, machine="T3", problem="belt is broken", part="belt") == server.DONE
+    ravi = person(gym, run, "ravi")
+    draft = in_db(run, gym, lambda c: drafts.current(c, ravi))
+    assert draft.action == "complaints.report" and draft.turn == "t1"
+    assert draft.data["part"] == "belt" and draft.data["said"] == said
+    assert not in_db(run, gym, lambda c: db.rows(c, "select * from complaint"))
+
+
+def test_report_with_nothing_said_is_still_a_draft(ask, gym, run):
+    assert json.loads(ask("ravi", "complaints_report")) == {"ended": True}
+    ravi = person(gym, run, "ravi")
+    draft = in_db(run, gym, lambda c: drafts.current(c, ravi))
+    assert draft.asks and draft.summary is None
+
+
+def test_mine_shows_staff_their_own_and_no_amounts(ask, gym, run):
+    ravi, suresh = person(gym, run, "ravi").id, person(gym, run, "suresh").id
+
+    async def fill(c):
+        async def add(tag, problem, by, also, status="open", amount=None, day=None):
+            await c.execute("insert into complaint (tenant, asset, problem, raised_by, also, status, amount, visit_day)"
+                            " select tenant, id, %s, %s, %s, %s, %s, %s from asset where tag = %s",
+                            (problem, by, also, status, amount, day, tag))
+        await add("T1", "noisy", ravi, [], "fixed", 1500)
+        await add("T2", "shaking", suresh, [ravi], "visit", None, "2026-12-30")
+        await add("W1", "leaking", suresh, [])
+        await c.execute("update complaint set created_at = '2026-12-26T20:00Z'")    # already the 27th in India
+    assert ask("ravi", "complaints_mine") == "There are no fault reports to show."
+    in_db(run, gym, fill)
+    staff, manager = ask("ravi", "complaints_mine"), ask("suresh", "complaints_mine")
+    assert "Treadmill 1: noisy" in staff and "Treadmill 2: shaking" in staff and "comes on 30 December 2026" in staff
+    assert "Reported 27 December 2026" in staff
+    assert "leaking" not in staff and "1,500" not in staff and "Cost" not in staff
+    assert "leaking" in manager and "noisy" in manager and "Rs 1,500.00" in manager
+
+
+def test_another_tenant_sees_nothing(ask, gym, run):
+    """The tools open the caller's own tenant, whatever the words say."""
+    from saathi.app.wiring import MODULES
+    stranger = Caller(gym + 1, 1, "Eve", "manager", "console:eve", tools=TOOLS)
+
+    async def inside():
+        token = current_caller.set(stranger)
+        try:
+            return (await server.build(MODULES).call_tool("assets_card", {"words": "T3"})).content[0].text
+        finally:
+            current_caller.reset(token)
+    assert run(inside()) == "I found no machine called T3."

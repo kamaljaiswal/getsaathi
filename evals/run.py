@@ -1,0 +1,96 @@
+"""Do the real Sarvam models pick the right agent and tool? Needs SARVAM_API_KEY and the test database.
+
+    python evals/run.py            9 of 10 is a pass
+"""
+import asyncio
+import os
+import sys
+import time
+from pathlib import Path
+
+import yaml
+
+ROOT = Path(__file__).parent.parent
+sys.path[:0] = [str(ROOT / "src")]
+AT_ONCE = 3                      # the key allows few calls at a time
+
+
+def load_key() -> None:
+    """From .env, without showing it."""
+    if not os.environ.get("SARVAM_API_KEY") and (ROOT / ".env").exists():
+        for line in (ROOT / ".env").read_text().splitlines():
+            name, _, value = line.partition("=")
+            if name.strip() == "SARVAM_API_KEY":
+                os.environ["SARVAM_API_KEY"] = value.strip().strip("\"'")
+    if not os.environ.get("SARVAM_API_KEY"):
+        sys.exit("Put SARVAM_API_KEY in .env first.")
+
+
+async def main() -> int:
+    from dataclasses import replace
+
+    from langchain_core.messages import HumanMessage
+
+    from agentkit.mcp.policy import calls
+    from agentkit.storage import db
+    from agentkit.sarvam.router import best
+    from saathi.app import sample, steps, wiring, words
+    from saathi.app.settings import settings
+    from saathi.modules import people
+    prefix = f"eval-{int(time.time())}"
+    sample.load(settings().owner_url, ROOT / "sample" / "gym.yaml", prefix)
+    await db.open_pool()
+    app, slots, right = await wiring.build(), asyncio.Semaphore(AT_ONCE), 0
+
+    async def one(case: dict) -> tuple[bool, str]:
+        async with slots:
+            start, seen = time.time(), []
+            calls.set(seen)
+            want = [case["agent"]] if isinstance(case.get("agent"), str) else case.get("agent", [])
+            if "waiting" in case:                        # a report waits for a yes: is it wrong, or is this one more?
+                about, score = best((await app.router.decide(case["say"], {"answers": steps.ANSWERS}))["answers"])
+                return about == case["waiting"], f"{'ok  ' if about == case['waiting'] else 'MISS'} {time.time() - start:4.1f}s  {about:9} {score:<18.2f} {case['say']}"
+            got = await app.router.decide(case["say"], {"wants": app.labels, "danger": steps.DANGER})
+            danger = words.danger(case["say"]) or got["danger"].get("danger", 0) >= steps.MAYBE_DANGER
+            if "danger" in case or danger:
+                ok = danger == case.get("danger", False)
+                return ok, f"{'ok  ' if ok else 'MISS'} {time.time() - start:4.1f}s  danger={danger!s:<21} {case['say']}"
+            label, score = best(got["wants"])
+            agent, tool = (label if score >= 0.7 else "general"), None
+            if agent in app.agents:
+                me = await people.at(f"{prefix}:suresh")
+                me, talk = replace(me, turn=case["say"], said=case["say"]), [HumanMessage(case["say"])]
+                answer = await app.agents[agent].answer(me, talk)
+                if answer.pass_to:
+                    agent = answer.pass_to
+                    await app.agents[agent].answer(me, talk)
+                tool = next((c["tool"] for c in seen if c["tool"] != "desk_pass_on"), None)
+            ok = agent in want and tool == case.get("tool") if "tool" in case else label in want
+            return ok, f"{'ok  ' if ok else 'MISS'} {time.time() - start:4.1f}s  {agent:9} {tool or '-':18} {case['say']}"
+
+    cases = yaml.safe_load((ROOT / "evals" / "messages.yaml").read_text())
+    for ok, line in await asyncio.gather(*(one(c) for c in cases)):
+        right += ok
+        print(line)
+    print(f"\n{right} of {len(cases)}")
+    await db.close_pool()
+    return 0 if right >= 0.9 * len(cases) else 1
+
+
+if __name__ == "__main__":
+    load_key()
+    os.environ.setdefault("DB_HOST", "127.0.0.1:55440")
+    os.environ.setdefault("DB_NAME", "test_evals")
+    os.environ.setdefault("POSTGRES_PASSWORD", "test")
+    os.environ.setdefault("APP_DB_PASSWORD", "test")
+    sys.path.insert(0, str(ROOT / "tests"))
+    import psycopg
+
+    from saathi.app import wiring
+    from saathi.app.settings import settings
+    name = os.environ["DB_NAME"]
+    with psycopg.connect(settings().owner_url.rsplit("/", 1)[0] + "/postgres", autocommit=True) as c:
+        if not c.execute("select 1 from pg_database where datname = %s", (name,)).fetchone():
+            c.execute(f'create database "{name}"')
+    wiring.prepare()
+    sys.exit(asyncio.run(main()))

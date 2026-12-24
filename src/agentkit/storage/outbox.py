@@ -1,0 +1,89 @@
+"""Messages to send. Saved together with the change they are about, then sent one by one."""
+import logging
+from datetime import timedelta
+from typing import Awaitable, Callable
+
+from psycopg.types.json import Jsonb
+
+from agentkit.channels.base import Channel
+from agentkit.messages import Button, Outbound, Receipt
+from agentkit.storage import db
+
+TRIES = 5
+STUCK = timedelta(minutes=5)     # "sending" for longer than this: we stopped in the middle
+Lost = Callable[..., Awaitable[list[Outbound]]]      # (c, message, certain)
+log = logging.getLogger(__name__)
+
+# The oldest that is due, but never ahead of an older one to the same person. A danger warning waits for nobody.
+NEXT = """
+update outbound set state = 'sending', attempts = attempts + 1, changed_at = now()
+where id = (select id from outbound o where state = 'queued' and next_try_at <= now()
+              and split_part(recipient, ':', 1) = any(%s)
+              and (urgent or not exists (select 1 from outbound older where older.recipient = o.recipient and older.id < o.id
+                              and older.state in ('queued', 'sending')))
+            order by urgent desc, id limit 1 for update skip locked)
+returning id, tenant, recipient, body, about, attempts"""
+
+
+async def put(c, tenant: int | None, source: str, messages: list[Outbound], urgent: bool = False) -> None:
+    """Numbers follow what `source` already has."""
+    if not messages:
+        return
+    last = (await db.one(c, "select coalesce(max(n), 0) as n from outbound where source = %s", source))["n"]
+    for n, m in enumerate(messages, last + 1):
+        body = {"text": m.text, "english": m.english, "buttons": [{"id": b.id, "title": b.title} for b in m.buttons]}
+        await c.execute("insert into outbound (tenant, source, n, recipient, body, about, urgent) values (%s, %s, %s, %s, %s, %s, %s)",
+                        (tenant, source, n, m.to, Jsonb(body), Jsonb(m.about), urgent))
+
+
+async def last_about(c, to: str) -> dict:
+    """What we last wrote to them about. A polite line about nothing does not hide it."""
+    found = await db.one(c, "select about from outbound where recipient = %s and about <> '{}' and state <> 'failed'"
+                            " order by id desc limit 1", to)
+    return found["about"] if found else {}
+
+
+async def asked(c, to: str) -> bool:
+    """Was the last thing we wrote to them a question?"""
+    last = await db.one(c, "select body ->> 'text' as text from outbound where recipient = %s order by id desc limit 1", to)
+    return bool(last and "?" in (last["text"] or ""))
+
+
+async def had_seen(c, to: str, about: dict, message: str) -> bool:
+    """Had we sent them this before their message came in? Else their words answer something else."""
+    return bool(await db.one(c, "select 1 as yes from outbound where recipient = %s and about @> %s and sent_at"
+                                " <= coalesce((select created_at from inbound where id = %s), now()) limit 1", to, Jsonb(about), message))
+
+
+async def send_one(channels: dict[str, Channel], lost: Lost | None = None) -> bool:
+    """Send one message. What may have gone is never sent again. False if there is nothing to do.
+    `lost` hears of each that failed, or may have, and says whom to tell."""
+    async with db.tx() as c:
+        stuck = await db.one(c, "select id, tenant, recipient, body, about, attempts from outbound where state = 'sending'"
+                                " and changed_at < now() - %s order by id limit 1 for update skip locked", STUCK)
+        if stuck:
+            await c.execute("update outbound set changed_at = now() where id = %s", (stuck["id"],))
+        row = stuck or await db.one(c, NEXT, list(channels))
+    if not row:
+        return False
+    body = row["body"]
+    message = Outbound(row["recipient"], body["text"], body["english"], tuple(Button(**b) for b in body["buttons"]), row["about"])
+    if stuck:
+        got = Receipt("unknown", error="stopped while sending")
+    else:
+        try:
+            got = await channels[message.to.split(":", 1)[0]].send(message, str(row["id"]))
+        except Exception as e:
+            log.exception("sending %s failed", row["id"])
+            got = Receipt("unknown", error=type(e).__name__)
+    state = got.state
+    if state == "retry":
+        state = "queued" if row["attempts"] < TRIES else "failed"
+    wait = timedelta(seconds=5 * 4 ** (row["attempts"] - 1))
+    async with db.tx(row["tenant"]) as c:
+        await c.execute("update outbound set state = %s, external_id = %s, error = %s, changed_at = now(), next_try_at = now() + %s,"
+                        " sent_at = case when %s then now() end where id = %s",
+                        (state, got.id, got.error, wait, state == "accepted", row["id"]))
+        if lost and row["tenant"] and state in ("failed", "unknown"):
+            await put(c, row["tenant"], f"{row['id']}:lost", await lost(c, message, state == "failed"))
+    return True

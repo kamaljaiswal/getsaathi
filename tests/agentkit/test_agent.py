@@ -1,0 +1,186 @@
+"""One agent with toy tools: its limits, and what may end it."""
+import asyncio
+import json
+
+import pytest
+from fastmcp import FastMCP
+from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
+from langchain_sarvam.chat_models import ChatSarvamError
+
+from agentkit import agent as kit
+from agentkit.agent import Agent, AgentFailed, Manifest
+from agentkit.identity import Caller, current_caller
+from agentkit.mcp.policy import calls
+from agentkit.mcp.server import build
+from agentkit.sarvam.scripted import ScriptedChat
+
+ME = Caller(1, 1, "Ravi", "staff", "console:ravi")
+ALL = ("toy_look", "toy_start", "toy_broken", "desk_pass_on")
+
+
+class Broken(Exception):
+    pass
+
+
+def registry() -> FastMCP:
+    from agentkit.module import Module
+    toy, meta = FastMCP("toy", mask_error_details=True), {"roles": ["staff"], "kind": "read"}
+
+    @toy.tool(meta=meta)
+    def look(words: str) -> str:
+        return f"{words} is by the door, asked by {current_caller.get().name}"
+
+    @toy.tool(meta=meta)
+    def start(words: str = "") -> str:
+        return json.dumps({"ended": True})
+
+    @toy.tool(meta=meta)
+    def broken() -> str:
+        raise Broken("secret")
+
+    @toy.tool(meta={"roles": ["manager"], "kind": "read"})
+    def money() -> str:
+        return "a lot"
+    return build([Module("toy", "/nowhere", tools=toy)])
+
+
+class Says(ScriptedChat):
+    """Says the given things one after the other, and keeps what it was asked."""
+    lines: list
+    asked: list = []
+
+    def bind_tools(self, tools, **kwargs):
+        self.bound = super().bind_tools(tools).bound
+        return self
+
+    def _reply(self, messages):
+        self.asked.append(messages)
+        line = self.lines[min(len(self.asked), len(self.lines)) - 1]
+        if isinstance(line, Exception):
+            raise line
+        return line if isinstance(line, AIMessage) else AIMessage(line)
+
+
+def ask(model, text="where is T3", tools=ALL, before=()):
+    a = Agent(Manifest("toy", "toys", "Be brief.", tools, focus=("words",)), registry(), lambda: model)
+    return asyncio.run(a.answer(ME, [*before, HumanMessage(text)]))
+
+
+def says(*lines):
+    return Says(rules=[], lines=list(lines), asked=[])
+
+
+def busy(status):
+    e = ChatSarvamError("no")
+    e.__cause__ = type("Api", (Exception,), {"status_code": status})()
+    return e
+
+
+def test_a_tool_knows_who_asks_and_is_logged():
+    async def work():
+        seen = []
+        calls.set(seen)
+        a = Agent(Manifest("toy", "toys", "Be brief.", ALL, focus=("words",)), registry(), lambda: ScriptedChat(rules=[("where", ("toy_look", {"words": "T3"}))]))
+        return await a.answer(ME, [HumanMessage("where is T3")]), seen
+    got, seen = asyncio.run(work())
+    assert got.text == "T3 is by the door, asked by Ravi" and got.focus == "T3" and not got.ended
+    assert [c["tool"] for c in seen] == ["toy_look"]
+
+
+def test_it_stops_right_after_a_tool_that_ends():
+    model = says(AIMessage("I have saved it", tool_calls=[{"name": "toy_start", "args": {}, "id": "1"}]), "never said")
+    got = ask(model)
+    assert got.ended and got.text == "" and got.pass_to is None and len(model.asked) == 1
+
+
+def test_it_can_pass_on():
+    got = ask(ScriptedChat(rules=[(".", ("desk_pass_on", {"to": "general"}))]))
+    assert got.ended and got.pass_to == "general"
+
+
+def test_only_its_own_tools_and_only_for_the_role():
+    model = says("hm")
+    ask(model, tools=("toy_look", "toy_money"))
+    assert model.bound == {"toy_look"}
+
+
+def test_at_most_four_model_calls():
+    model = says(AIMessage("", tool_calls=[{"name": "toy_look", "args": {"words": "T3"}, "id": "1"}]))
+    with pytest.raises(AgentFailed):
+        ask(model)
+    assert len(model.asked) == 4
+
+
+@pytest.mark.parametrize("plain", ["<function=toy_look>{}</function>", "Sure.\n<tool_call>{\"name\": \"toy_look\"}</tool_call>"])
+def test_a_tool_call_written_as_words_is_asked_again_once(plain):
+    model = says(plain, "By the door.")
+    assert ask(model).text == "By the door."
+    assert plain not in str(model.asked[1])
+    with pytest.raises(AgentFailed):
+        ask(says(plain))
+
+
+def test_it_tries_again_only_when_the_service_is_busy(monkeypatch):
+    real = asyncio.sleep
+    monkeypatch.setattr(kit.asyncio, "sleep", lambda s: real(0))
+    assert ask(says(busy(429), "Here.")).text == "Here."
+    assert ask(says(busy(503), "Here.")).text == "Here."
+    model = says(busy(400), "Here.")
+    with pytest.raises(ChatSarvamError):
+        ask(model)
+    assert len(model.asked) == 1
+
+
+def test_a_broken_tool_fails_the_answer_and_hides_why():
+    with pytest.raises(AgentFailed) as e:
+        ask(ScriptedChat(rules=[(".", ("toy_broken", {}))]))
+    assert "secret" not in str(e.value)
+
+
+def test_wrong_inputs_go_back_to_the_model():
+    model = says(AIMessage("", tool_calls=[{"name": "toy_look", "args": {}, "id": "1"}]), "Which one?")
+    assert ask(model).text == "Which one?"
+
+
+def test_it_does_not_wait_for_ever(monkeypatch):
+    class Slow(ScriptedChat):
+        async def _agenerate(self, *a, **k):
+            await asyncio.sleep(5)
+    monkeypatch.setattr(kit, "SECONDS", 0.2)
+    with pytest.raises(TimeoutError):
+        ask(Slow(rules=[]))
+
+
+def test_the_header_joins_the_prompt():
+    model = says("ok")
+    ask(model, before=[SystemMessage("Reply in Kannada.")])
+    system, *rest = model.asked[0]
+    assert "Be brief." in system.text and "Kannada" in system.text and len(rest) == 1
+
+
+def test_a_missing_tool_stops_the_start():
+    with pytest.raises(RuntimeError, match="toy_nothing"):
+        asyncio.run(Agent(Manifest("toy", "toys", "x", ("toy_nothing",)), registry(), None).check())
+
+
+def test_the_router_asks_once_and_never_breaks(monkeypatch):
+    import httpx
+
+    from agentkit.sarvam.router import Clef, best
+    asked, real = [], httpx.AsyncClient
+
+    def clef(reply):
+        def serve(request):
+            asked.append(json.loads(request.content) | {"key": request.headers.get("api-subscription-key")})
+            return reply
+        monkeypatch.setattr(httpx, "AsyncClient", lambda **k: real(transport=httpx.MockTransport(serve), **k))
+        return asyncio.run(Clef().decide("T3 broke", {"wants": {"service": "broken things"}, "danger": {"danger": "fire", "none": "else"}}))
+    monkeypatch.setenv("SARVAM_API_KEY", "test-key")
+    good = {"answers": {"wants": {"probabilities": {"service": 0.93, "made up": 1}}, "danger": {"probabilities": {"danger": 0.1, "none": 0.9}}}}
+    assert clef(httpx.Response(200, json=good)) == {"wants": {"service": 0.93}, "danger": {"danger": 0.1, "none": 0.9}}
+    assert best({"a": 0.2, "b": 0.8}) == ("b", 0.8) and best({}) == ("unknown", 0.0)
+    assert asked[0]["key"] == "test-key" and asked[0]["model"] == "clef" and asked[0]["state"] == "T3 broke"
+    assert asked[0]["questions"]["wants"]["criteria"] == {"service": "broken things"}
+    assert clef(httpx.Response(500)) == clef(httpx.Response(200, json={"answers": {}})) == {"wants": {}, "danger": {}}
+    monkeypatch.delenv("SARVAM_API_KEY")
+    assert clef(httpx.Response(200, json=good)) == {"wants": {}, "danger": {}}

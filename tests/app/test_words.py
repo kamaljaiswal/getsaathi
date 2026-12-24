@@ -1,0 +1,75 @@
+"""Short words must be understood the same way every time."""
+import pytest
+
+from saathi.app import words
+
+
+@pytest.mark.parametrize("text", ["yes", "Yes please!", "ok", "haudu", "haan kar do", "sari", "👍", "👍🏽", "haudu maadi", "yes, tell them",
+                                  "go ahead", "हाँ", "हां कर दो", "ಹೌದು", "ಸರಿ, ಮಾಡಿ", "ji haan", "theek hai"])
+def test_a_plain_yes(text):
+    assert words.is_yes(text) and not words.is_no(text)
+
+
+@pytest.mark.parametrize("text", ["no", "beda", "nahi", "No, don't tell them", "mat karo", "forget it", "never mind", "leave it", "नहीं", "ಬೇಡ", "👎", "do not", "cancel"])
+def test_a_plain_no(text):
+    assert words.is_no(text) and not words.is_yes(text)
+
+
+@pytest.mark.parametrize("text", ["yes but the hall one", "yes no", "ok not now maybe", "haan mat karo", "T3", "", "?", "is it ok",
+                                  "no problem with T2", "please", "the third"])
+def test_neither(text):
+    assert not words.is_yes(text) and not (words.is_no(text) and words.is_yes(text))
+
+
+def test_a_no_with_more_to_say_is_not_plain():
+    assert not words.is_no("no, the hall one") and not words.is_no("it is not starting") and not words.is_no("nahi chal raha")
+
+
+@pytest.mark.parametrize("text, code", [
+    ("the machine is not starting", "en"), ("near the door", "en"), ("the third", "en"), ("T3 chalu nahi ho raha hai", "hi"), ("haan kar do", "hi"),
+    ("machine start agtilla", "kn"), ("mooru", "kn"), ("haudu", "kn"), ("मशीन चालू नहीं है", "hi"), ("ಮಶೀನ್ ಸ್ಟಾರ್ಟ್ ಆಗ್ತಿಲ್ಲ", "kn"),
+    ("ok", None), ("T3", None), ("👍", None), ("", None), ("Hall AC", None), ("hall AC ge AMC ideya?", None)])
+def test_language(text, code):
+    assert words.language(text) == code
+
+
+@pytest.mark.parametrize("text", ["smoke is coming from T3", "there are sparks", "it caught fire", "I got a shock", "Ravi is injured",
+                                  "dhuan nikal raha hai", "T3 mein aag lag gayi", "current lag raha hai", "chingari aa rahi hai",
+                                  "hoge bartide", "benki", "kidi bartide", "धुआं निकल रहा है", "आग लगी है", "झटका लगा", "ಹೊಗೆ ಬರ್ತಿದೆ",
+                                  "ಬೆಂಕಿ ಹತ್ತಿದೆ", "ಶಾಕ್ ಹೊಡೀತಿದೆ",
+                                  "burnt smell from T3", "motor got burnt", "wire is melting", "jalne ki badbu aa rahi hai", "जलने की बदबू",
+                                  "sutta vasane barta ide", "short circuit in hall ac", "current aa raha hai T3 se", "T3 exploded", "blast hua",
+                                  "electric current is coming in the handle", "gas leak near AC", "his finger is stuck in the machine",
+                                  "he fell and cut his hand", "someone fainted"])
+def test_danger(text):
+    assert words.danger(text)
+
+
+@pytest.mark.parametrize("text", ["T3 is not starting", "the fire extinguisher is empty", "the shock absorber is worn", "kharab ho gaya",
+                                  "fire alarm battery is low", "kab tak theek hoge", "आगे वाली मशीन बंद है", "it is a firewall", "jal board ka number", "no current is coming", "current nahi aa raha",
+                                  "the belt slipped", "the door is stuck", "a screw fell off"])
+def test_no_danger(text):
+    assert not words.danger(text)
+
+
+def test_asking_if_it_is_safe():
+    for text in ("is it safe?", "Can I use it safely?", "safe hai kya", "kya yeh surakshit hai", "यह सुरक्षित है?", "ಸುರಕ್ಷಿತವಾ?", "is it dangerous"):
+        assert words.asks_if_safe(text), text
+    assert not words.asks_if_safe("is the hall ac under amc?")
+
+
+def test_the_model_may_not_call_it_safe():
+    for text in ("Yes, it is safe to use.", "You can still use it.", "There is no danger.", "It is not dangerous.", "No problem, it is safe to use, do not worry.", "Haan, surakshit hai"):
+        assert words.calls_it_safe(text), text
+    for text in ("It is not safe to use. Please stop.", "It is under warranty.", "I cannot say it is safe.", "You can still ask FitWorld.", "Please be safe."):
+        assert not words.calls_it_safe(text), text
+
+
+def test_the_model_may_not_claim_to_have_done_it():
+    for text in ("I have reported it.", "I've let FitWorld know.", "I have asked FitWorld to come.", "Done! They are coming.", "I've informed FitWorld.", "I will tell the manager.", "Your complaint has been registered.",
+                 "Maine complaint bhej diya hai", "मैंने दर्ज कर दिया है", "ಅವರಿಗೆ ತಿಳಿಸಿದ್ದೇನೆ", "Your report is saved."):
+        assert words.claims_done(text, looked_up=False), text
+    for text in ("It is under warranty until 30 June.", "I do not know.", "I have not saved anything.", "Shall I tell FitWorld?"):
+        assert not words.claims_done(text, looked_up=False), text
+    assert not words.claims_done("T3 has been reported on Monday.", looked_up=True)
+    assert words.claims_done("I have reported it again.", looked_up=True)

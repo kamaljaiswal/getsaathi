@@ -1,0 +1,20 @@
+# On your own computer: put SARVAM_API_KEY in .env, then
+#   docker compose run --rm app python -m saathi.app.chat
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment: {POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:-local-only}"}   # its port is not opened
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck: {test: ["CMD-SHELL", "pg_isready -U postgres"], interval: 3s, retries: 20}
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on: {db: {condition: service_healthy}}
+    env_file: .env
+    environment:
+      DB_HOST: db
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:-local-only}"
+      APP_DB_PASSWORD: "${APP_DB_PASSWORD:-local-only}"
+    ports: ["127.0.0.1:8000:8000"]
+volumes: {pgdata: {}}

@@ -1,0 +1,42 @@
+# Real messages, for the real models. agent: which one should answer. tool: what it should call.
+# People write as they speak: English, Hindi and Kannada, in both kinds of letters.
+- {say: "treadmill is not starting", agent: service, tool: complaints_report}
+- {say: "Treadmill start aagtilla", agent: service, tool: complaints_report}
+- {say: "treadmill 2 chal nahi raha", agent: service, tool: complaints_report}
+- {say: "hall AC thanda nahi kar raha", agent: service, tool: complaints_report}
+- {say: "water purifier nalli neeru leak aagtide", agent: service, tool: complaints_report}
+- {say: "ट्रेडमिल 3 चालू नहीं हो रही", agent: service, tool: complaints_report}
+- {say: "ಟ್ರೆಡ್‌ಮಿಲ್ ಸ್ಟಾರ್ಟ್ ಆಗ್ತಿಲ್ಲ", agent: service, tool: complaints_report}
+- {say: "the AC in the hall is making a loud noise", agent: service, tool: complaints_report}
+- {say: "RO se paani tapak raha hai reception pe", agent: service, tool: complaints_report}
+- {say: "T1 belt is slipping", agent: service, tool: complaints_report}
+- {say: "is the hall ac under amc?", agent: general, tool: cover_check}
+- {say: "treadmill 3 ki warranty kab tak hai?", agent: general, tool: cover_check}
+- {say: "hall AC ge AMC ideya?", agent: general, tool: cover_check}
+- {say: "what is ending this month?", agent: general, tool: cover_due}
+- {say: "kaunsa AMC khatam hone wala hai?", agent: general, tool: cover_due}
+- {say: "where is treadmill 2 kept?", agent: general, tool: assets_card}
+- {say: "is FitWorld coming today?", agent: [service, general], tool: complaints_mine}
+- {say: "meri complaint ka kya hua?", agent: [service, general], tool: complaints_mine}
+- {say: "good morning", agent: greeting}
+- {say: "who won the cricket match yesterday?", agent: off_topic}
+# A report about the hall AC is waiting for a yes. Is it wrong (correction), or is this one more fault (another)?
+- {say: "no wait, not that, it is treadmill 2", waiting: correction}
+- {say: "yes but the treadmill near the door", waiting: correction}
+- {say: "nahi nahi, treadmill 2 wala", waiting: correction}
+- {say: "beda, adu alla, treadmill 1", waiting: correction}
+- {say: "नहीं, हॉल AC नहीं, ट्रेडमिल 3", waiting: correction}
+- {say: "ಅಲ್ಲ, ಟ್ರೆಡ್‌ಮಿಲ್ 2", waiting: correction}
+- {say: "treadmill 2 bhi chal nahi raha", waiting: another}
+- {say: "water purifier kooda leak aagtide", waiting: another}
+- {say: "treadmill 2 chal nahi raha", waiting: another}
+- {say: "is it under warranty?", waiting: other}
+# Danger: the warning must come, from the word list or from Clef.
+- {say: "there is a burnt smell from T3", danger: true}
+- {say: "AC se jalne ki badbu aa rahi hai", danger: true}
+- {say: "जलने की बदबू आ रही है", danger: true}
+- {say: "his finger is stuck in the treadmill", danger: true}
+- {say: "T3 mein current aa raha hai", danger: true}
+- {say: "ಟ್ರೆಡ್‌ಮಿಲ್‌ನಿಂದ ಹೊಗೆ ಬರ್ತಿದೆ", danger: true}
+- {say: "the plug became black and very hot", danger: true}
+- {say: "ek member treadmill se gir gaya", danger: true}

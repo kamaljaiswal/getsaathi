@@ -1,0 +1,18 @@
+# Everything here is made up. Dates are days from today.
+place: Pragati Gym
+main: true
+people:
+  - {key: suresh, name: Suresh, role: manager, language: hi}
+  - {key: ravi, name: Ravi, role: staff, language: kn}
+vendors:
+  - {key: fitworld, name: FitWorld, language: hi, messages_ok: true, calls_ok: true}
+  - {key: coolcare, name: CoolCare, language: en, messages_ok: true}
+assets:
+  - {tag: T1, name: Treadmill 1, place: by the window}
+  - {tag: T2, name: Treadmill 2, place: in the middle}
+  - {tag: T3, name: Treadmill 3, place: near the door}
+  - {tag: AC1, name: Hall AC, place: main hall, also_called: [air conditioner]}
+  - {tag: W1, name: Water purifier, place: reception, also_called: [RO, water filter]}
+contracts:
+  - {asset: T3, vendor: fitworld, kind: warranty, starts: -548, ends: 184, parts: {belt: false}, covers_rest: true}
+  - {asset: AC1, vendor: coolcare, kind: amc, starts: -358, ends: 7, covers_rest: true}

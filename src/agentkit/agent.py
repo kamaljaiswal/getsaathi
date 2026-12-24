@@ -1,0 +1,165 @@
+"""One agent: a prompt and a few tools from its yaml file, and firm limits around the model."""
+import asyncio
+import json
+import re
+from dataclasses import dataclass, replace
+from pathlib import Path
+from typing import Callable
+
+import yaml
+from fastmcp import Client, FastMCP
+from langchain.agents import create_agent
+from langchain.agents.middleware import AgentMiddleware, hook_config
+from langchain_core.language_models import BaseChatModel
+from langchain_core.messages import AIMessage, BaseMessage, SystemMessage
+from langchain_core.tools import StructuredTool
+
+from agentkit.identity import Caller, current_caller
+
+MODEL_CALLS = 4
+SECONDS = 25
+BUSY = (429, 503)                # the only failures worth another try
+PLAIN_CALL = re.compile(r"</?\s*(function|tool_call|tool_response|parameter)\b", re.IGNORECASE)
+THINKING = re.compile(r"<think>.*?(</think>|\Z)", re.DOTALL)
+USE_TOOLS = "Call a tool only through the tool interface. Never write a tool call as words."
+
+
+class AgentFailed(Exception):
+    """The agent has no answer. It never carries what people wrote."""
+
+
+@dataclass(frozen=True)
+class Manifest:
+    name: str
+    wants: str                   # `for` in the file: which messages are for this agent. The router reads it
+    prompt: str
+    tools: tuple[str, ...]
+    skills: tuple[str, ...] = ()
+    focus: tuple[str, ...] = ()  # the tool inputs that name what the talk is about
+
+    @classmethod
+    def load(cls, path: Path) -> "Manifest":
+        d = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
+        return cls(d["name"], d["for"], d["prompt"].strip(), tuple(d["tools"]), tuple(d.get("skills", ())), tuple(d.get("focus", ())))
+
+
+@dataclass(frozen=True)
+class Answer:
+    text: str = ""
+    ended: bool = False          # a tool finished the work: the code speaks next, not the model
+    pass_to: str | None = None   # another agent should answer
+    focus: str = ""              # what the talk is about now, if a tool was asked about something
+
+
+class Agent:
+    def __init__(self, manifest: Manifest, registry: FastMCP, model: Callable[[], BaseChatModel]):
+        self.manifest, self.registry, self.model = manifest, registry, model
+        self._prompt: str | None = None
+
+    async def check(self) -> None:
+        """Every tool and skill in the file must exist, or the app does not start."""
+        there = {t.name for t in await self.registry.list_tools(run_middleware=False)}
+        if missing := set(self.manifest.tools) - there:
+            raise RuntimeError(f"agent {self.manifest.name}: no such tool: {', '.join(sorted(missing))}")
+        parts = [self.manifest.prompt]
+        async with Client(self.registry) as client:
+            for skill in self.manifest.skills:
+                [content, *_] = await client.read_resource(f"skill://{skill}/SKILL.md")
+                parts.append(re.sub(r"\A---\n.*?\n---\n", "", content.text, flags=re.DOTALL).strip())
+        self._prompt = "\n\n".join(parts)
+
+    async def answer(self, me: Caller, messages: list[BaseMessage]) -> Answer:
+        """Raises on any failure. A SystemMessage among the messages is added to the prompt."""
+        if self._prompt is None:
+            await self.check()
+        prompt = "\n\n".join([self._prompt, *(m.text for m in messages if isinstance(m, SystemMessage))])
+        talk = [m for m in messages if not isinstance(m, SystemMessage)]
+        run = _Run(self.manifest)
+        # Set before the client connects: the server's task copies the context at that moment.
+        token = current_caller.set(replace(me, tools=frozenset(self.manifest.tools)))
+        try:
+            async with asyncio.timeout(SECONDS), Client(self.registry) as client:
+                agent = create_agent(self.model(), await run.toolbox(client), system_prompt=prompt, middleware=[run])
+                done = await agent.ainvoke({"messages": talk})
+        finally:
+            current_caller.reset(token)
+        if run.ended:
+            return Answer("", True, run.pass_to, run.focus)
+        last = done["messages"][-1]
+        return Answer(last.text.strip() if isinstance(last, AIMessage) else "", focus=run.focus)
+
+
+class _Run(AgentMiddleware):
+    """The limits and the result of one answer."""
+
+    def __init__(self, manifest: Manifest):
+        super().__init__()
+        self.manifest = manifest
+        self.calls, self.wrote_plain = 0, False
+        self.ended, self.pass_to, self.focus = False, None, ""
+
+    async def toolbox(self, client: Client) -> list[StructuredTool]:
+        return [self._tool(client, t) for t in await client.list_tools() if t.name in self.manifest.tools]
+
+    def _tool(self, client: Client, tool) -> StructuredTool:
+        async def call(**inputs) -> str:
+            got = await client.call_tool(tool.name, inputs, raise_on_error=False)
+            text = "\n".join(c.text for c in got.content if getattr(c, "text", None))
+            if got.is_error:
+                if text.startswith("Error calling tool"):
+                    raise AgentFailed(f"{tool.name} broke")      # ours to mend: the model must not talk around it
+                return f"That did not work: {text}"
+            self._note(text)
+            self.focus = next((str(inputs[f]) for f in self.manifest.focus if inputs.get(f)), self.focus)
+            return text
+        return StructuredTool.from_function(coroutine=call, name=tool.name, description=tool.description or tool.name,
+                                            args_schema=tool.model_dump(by_alias=True)["inputSchema"])
+
+    def _note(self, text: str) -> None:
+        """A tool may end the run, and may name the agent that should go on."""
+        try:
+            said = json.loads(text)
+        except ValueError:
+            return
+        if isinstance(said, dict) and said.get("ended") is True:
+            self.ended, self.pass_to = True, said.get("pass_to") or self.pass_to
+
+    @hook_config(can_jump_to=["end"])
+    async def abefore_model(self, state, runtime):
+        return {"jump_to": "end"} if self.ended else None
+
+    async def awrap_model_call(self, request, handler):
+        waited = False
+        while True:
+            self.calls += 1
+            if self.calls > MODEL_CALLS:
+                raise AgentFailed("too many model calls")
+            try:
+                response = await handler(request)
+            except Exception as e:
+                if waited or _status(e) not in BUSY:
+                    raise
+                waited = True
+                await asyncio.sleep(1)
+                continue
+            said = response.result[-1]
+            text = THINKING.sub("", said.text).strip()
+            if PLAIN_CALL.search(text):
+                if not said.tool_calls:
+                    if self.wrote_plain:
+                        raise AgentFailed("a tool call written as words, twice")
+                    self.wrote_plain = True
+                    request = request.override(system_message=SystemMessage(f"{request.system_message.text}\n\n{USE_TOOLS}"))
+                    continue
+                text = ""
+            response.result[-1] = said.model_copy(update={"content": text})
+            return response
+
+
+def _status(e: BaseException | None) -> int | None:
+    """The HTTP status, which may be on the error that caused this one."""
+    while e is not None:
+        if status := getattr(e, "status_code", None):
+            return status
+        e = e.__cause__
+    return None

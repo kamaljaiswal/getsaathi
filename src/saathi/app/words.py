@@ -1,0 +1,142 @@
+"""What short words mean, in English, Hindi and Kannada, in their own letters or English ones. No AI: these must never go wrong."""
+import re
+import unicodedata
+
+THUMBS_UP, THUMBS_DOWN = {"👍", "👌", "✅"}, {"👎", "❌"}
+
+YES = THUMBS_UP | set("""
+yes yeah yep yup ya y ok okay okey k sure fine correct
+haan han haanji ha haa ji theek thik sahi bilkul zaroor
+haudu howdu houdu hoodu sari aytu ayithu aagali
+हाँ हां हा जी ठीक सही ओके बिल्कुल बिलकुल ज़रूर जरूर
+ಹೌದು ಹೂಂ ಸರಿ ಆಯ್ತು ಆಯಿತು ಆಗಲಿ ಓಕೆ""".split())
+NO = THUMBS_DOWN | set("""
+no nope nah cancel stop dont not never forget leave
+nahi nahin nai nahee mat chhodo chodo rehne
+beda bedi illa bidi
+नहीं नही मत ना रद्द
+ಬೇಡ ಇಲ್ಲ""".split())
+# "Do it" and "tell them" agree when said alone, and only add weight next to a yes or a no.
+DO = set("""
+do go ahead send tell save proceed
+karo kardo kar karna bhejo bhej bata batao bolo bol
+maadi madi maadu madu kalisi heli helu
+करो कर कीजिए करना भेजो भेज बता बताओ
+ಮಾಡಿ ಮಾಡು ಕಳಿಸಿ ಕಳುಹಿಸಿ ಹೇಳಿ""".split())
+FILLER = set("""
+please thanks thank you sir madam bro it that them this now na mind about
+hai do dijiye do dena bhai bhaiya abhi hain
+anna akka ree ri eega
+प्लीज़ प्लीज दो दीजिए है भाई अभी धन्यवाद
+ದಯವಿಟ್ಟು ಅಣ್ಣ ರೀ ಈಗ""".split())
+
+NATIVE = {"hi": re.compile(r"[\u0900-\u0963\u0966-\u097f]"), "kn": re.compile(r"[\u0c80-\u0cff]")}
+# Only words that belong to one of the three: "hi", "me", "to", "main", "the" and "is" are left out where they mislead.
+COMMON = {
+    "en": set("""the is are not it was has have near under what which when who please can does did and but with this there
+        third second first window door middle working broken leaking starting stopped making tell need any yesterday today""".split()),
+    "hi": set("""hai hain nahi nahin nahee ho raha rahi rahe gaya gayi kya kab kaun kaunsa kahan kharab chalu chal band karo kardo
+        haan haanji theek thik wala wali paas ke ka ki mein aur mera hua hui tha bhai pani awaaz aawaz bata batao dusra teesra
+        pehla bilkul abhi kal aaj kyun mat""".split()),
+    "kn": set("""illa ide idya haudu howdu houdu beda sari agtilla aagtilla agilla aagilla agta barta bartilla bartide yaavaga
+        yavaga yaava yava yenu enu hegide aagide agide ondu eradu mooru muru naalku kelsa maadi madi maadu madu hattira
+        pakka neeru namma nimma eega ivattu nale hogide kettu kettide ninthu anna akka matte aytu saddu""".split()),
+}
+
+DANGER = re.compile(r"""\b(
+    smok(e|es|ing|y) | spark(s|ing|ed)? (?!\s+plug) | (fire|flames?) (?!\s*(extinguisher|exit|alarm|drill|safety|door|noc|station))
+    | on\s+fire | burn(s|t|ing|ed)? | melt(s|ed|ing)? | short[\s-]?circuit\w* | overheat\w* | explo(de|des|ded|ding|sion) | blast(ed)?
+    | gas\s+(is\s+)?(leak|smell)\w* | (leaking|smell(s)?\s+(of|like))\s+gas | (live|bare|naked|exposed)\s+wires?
+    | (?<!no\s)current\s+(is\s+)?(coming|leaking|passing|flowing) | faint(ed|ing)? | unconscious | collapsed | electrocution
+    | (he|she|i|someone|somebody|person|member|child|kid|man|woman|lady|guest|customer|boy|girl)\s+(just\s+|has\s+|have\s+)?(fell|fallen|slipped|tripped)
+    | (finger|hand|arm|leg|foot|hair|shirt|dupatta|child|kid|someone|somebody|person)s?\s+(\w+\s+){0,2}(stuck|caught|trapped|crushed|jammed)
+    | (cut|crushed)\s+(his|her|my|their)\s+(\w+\s+)?(finger|hand|arm|leg|foot|toe|head)s?
+    | (electric\s+)?shock(s|ed)? (?!\s+absorber) | injur(y|ed|ies) | hurt | bleeding | electrocuted
+    | dhu(a|an|aan|wa|waan) | dhua+n? | chinga+ri(yan|yaan)? | aag | jhatka | chot | ghayal | khoon
+    | jal\s+(raha|rahi|gaya|gayi) | jalne | sutt(a|u|ide|hogide|hogi)\w* | current\s+(aa|aata|aati)\s+(raha|rahi|rahe|hai) | (kai|beralu|kaalu|kooda?lu)\s+sikk\w* | (ungli|haath|hath|pair|baal)\s+(\w+\s+)?(phas|phans|fas|kat|dab)\w*
+    | current\s+(lag|lagta|laga|maar|hod|hodi|hodeetu|barta)\w*
+    | kidi | benki | gaaya | pettu | pettagide | rakta | hogey | hoge\s+(bar|ba|aag|ag)\w*
+    )\b""", re.IGNORECASE | re.VERBOSE)
+DANGER_NATIVE = re.compile(r"धु[आँंए]|धूआ|चिंगारि|चिंगारी|चिनगारी|(^|\s)आग(\s|$|[।,.!?])|झटका|जलने|करंट|शॉक|चोट|घायल|जल\s+(रहा|रही|गया|गई)"
+                           r"|ಹೊಗೆ|ಕಿಡಿ|ಬೆಂಕಿ|ಶಾಕ್|ಕರೆಂಟ್\s+ಹೊಡ|ಗಾಯ(?!ಕ)|ಪೆಟ್ಟು|ಸುಟ್ಟ")
+
+SAFE = re.compile(r"\bsafe(ly)?\b|surakshit|\bsuraksh|सुरक्षित|सेफ|ಸುರಕ್ಷಿತ|ಸೇಫ್|\bdanger(ous)?\b|khatarnak|khatra|ख़?तरनाक|अपाय|ಅಪಾಯ|\bapaya", re.IGNORECASE)
+ASKS = re.compile(r"\?|^\s*(is|are|can|could|will|should|may|kya|क्या)\b|\b(hai|kya|na|idya|ide|aa|alva)\s*$|(है|क्या|ना|ಇದೆಯಾ|ಇದ್ಯಾ|ತಾನೇ|ಅಲ್ವಾ)\s*$", re.IGNORECASE)
+CALLS_SAFE = re.compile(r"\b(is|are|it's|its|(will|should|must)\s+be|looks?|seems?|perfectly|quite|completely)\s+(\w+\s+)?safe\b|\bsafe\s+(to|for|hai)\b|\byou\s+can\s+(safely\b|(keep|still|continue)\s+(to\s+)?(us|run|operat)\w*)"
+                        r"|surakshit\s+hai|सुरक्षित\s+है|सेफ\s+है|ಸುರಕ್ಷಿತ(ವಾಗಿದೆ|\s+ಇದೆ)|ಸೇಫ್\s+ಇದೆ", re.IGNORECASE)
+NO_DANGER = re.compile(r"\bno\s+danger\b|\b(not|isn.?t)\s+dangerous\b|\bnothing\s+to\s+worry\b", re.IGNORECASE)
+NOT_SAFE = re.compile(r"\b(not|isn't|un|cannot|can't|never|until|nahi)\b|नहीं|ಅಲ್ಲ|ಇಲ್ಲ", re.IGNORECASE)
+
+_DID = r"(saved|sent|reported|told|informed|notified|noted|asked|let|called|logged|registered|recorded|raised|forwarded|passed|added|booked|scheduled|contacted|messaged|created|submitted)"
+CLAIMS_I = re.compile(
+    rf"\b(i|we)(\s+have|'ve|\s+just|\s+already)*\s+{_DID}\b|\b(i|we)('ll|\s+will|\s+am\s+going\s+to)\s+(now\s+)?(tell|inform|send|report|save|notify|contact|call|log|register|let)\b"
+    r"|\b(maine|humne|main|hum)\b.*\b(bhej|bata|save|report|likh|note|darj)\w*\s*(kar\s*)?(diya|di|dunga|doonga|dungi|denge)\b"
+    r"|\b(kalisiddene|kalisidde|kalisiddini|helidde|heliddene|heliddini|tilisiddene|report\s+maadiddene|save\s+maadiddene|maadiddini)\b"
+    r"|(भेज|बता|दर्ज\s+कर|सेव\s+कर|रिपोर्ट\s+कर|सूचित\s+कर)\s*(दिया|दी|दूंगा|दूँगा)|ಕಳುಹಿಸಿದ್ದೇನೆ|ಕಳಿಸಿದ್ದೇನೆ|ತಿಳಿಸಿದ್ದೇನೆ|ಹೇಳಿದ್ದೇನೆ|ದಾಖಲಿಸಿದ್ದೇನೆ|ಮಾಡಿದ್ದೇನೆ", re.IGNORECASE)
+CLAIMS_IT = re.compile(rf"\b(has|have)\s+(now\s+)?been\s+{_DID}\b|\b(is|are)\s+(now\s+)?(saved|sent|reported|registered|logged|recorded)\b|^\W*(done|saved|sent|reported)\b"
+                       r"|(दर्ज|रिपोर्ट|सेव)\s+(हो|कर)\s+(गई|गया|ली|दी)|ದಾಖಲಾಗಿದೆ|ಕಳುಹಿಸಲಾಗಿದೆ", re.IGNORECASE)
+
+
+def split(text: str) -> list[str]:
+    """Lower case words without punctuation. An emoji is a word; skin tones do not matter."""
+    text = unicodedata.normalize("NFC", text.lower()).replace("'", "").replace("’", "")
+    out = []
+    for ch in text:
+        if ch in THUMBS_UP | THUMBS_DOWN:
+            out.append(f" {ch} ")
+        elif ch in "\ufe0f\u200d\u200c" or "\U0001f3fb" <= ch <= "\U0001f3ff":
+            continue
+        else:
+            out.append(" " if unicodedata.category(ch)[0] in "PSZC" else ch)
+    return "".join(out).split()
+
+
+_nfc = lambda words: frozenset(unicodedata.normalize("NFC", w) for w in words)      # noqa: E731
+YES, NO, DO, FILLER = _nfc(YES), _nfc(NO), _nfc(DO), _nfc(FILLER)
+
+
+def is_yes(text: str) -> bool:
+    """A plain yes and nothing more. "yes but the hall one" is not, and "sure?" is a question."""
+    said = set(split(text))
+    return "?" not in text and "？" not in text and bool(said & (YES | DO)) and said <= YES | DO | FILLER
+
+
+def is_no(text: str) -> bool:
+    said = set(split(text))
+    return "?" not in text and "？" not in text and bool(said & NO) and said <= NO | DO | FILLER
+
+
+def language(text: str) -> str | None:
+    """en, hi or kn, or None when it could be any ("ok", "T3")."""
+    native = {code: len(found.findall(text)) for code, found in NATIVE.items()}
+    if any(native.values()):
+        return max(native, key=native.get)
+    said = split(text)
+    hits = {code: sum(w in words for w in said) for code, words in COMMON.items()}
+    best = max(("hi", "kn"), key=hits.get)
+    if hits[best] and hits["hi"] != hits["kn"] and hits["en"] <= 2 * hits[best]:
+        return best
+    return "en" if hits["en"] and not hits[best] or hits["en"] > 2 * hits[best] else None
+
+
+def in_own_letters(text: str) -> bool:
+    return any(found.search(text) for found in NATIVE.values())
+
+
+def danger(text: str) -> bool:
+    text = unicodedata.normalize("NFC", text)
+    return bool(DANGER.search(text) or DANGER_NATIVE.search(text))
+
+
+def asks_if_safe(text: str) -> bool:
+    return bool(SAFE.search(text) and ASKS.search(text))
+
+
+def calls_it_safe(text: str) -> bool:
+    """The model says that something is safe. It cannot know."""
+    return bool(NO_DANGER.search(text)) or any(CALLS_SAFE.search(s) and not NOT_SAFE.search(s) for s in re.split(r"[.!,;\n।]", text))
+
+
+def claims_done(text: str, looked_up: bool) -> bool:
+    """The model says that it saved or sent something. Agents never do. After a look-up, "has been reported" may be a fact."""
+    return bool(CLAIMS_I.search(text) or (not looked_up and CLAIMS_IT.search(text)))

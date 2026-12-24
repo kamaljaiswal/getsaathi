@@ -1,0 +1,73 @@
+# Saathi
+
+**Every day someone says "I'll call them tomorrow". Send one message, and the repair gets done.**
+
+Saathi is a helper for anyone who looks after a place full of things that break. You say what is wrong, in your own language. It finds the right machine, checks whether a warranty or AMC (a yearly service contract) covers it, and tells the right vendor once you say yes.
+
+Built for the Sarvam Year-End Hackathon 2026, track **Stop Procrastinating**.
+
+```text
+ravi>     treadmill is not starting
+Saathi:   Which one: Treadmill 1 by the window, Treadmill 2 in the middle or Treadmill 3 near the door?
+ravi>     mooru
+Saathi:   Treadmill 3: not starting. It is under FitWorld's warranty until 30 June, except the belt.
+          Shall I tell FitWorld?
+ravi>     haudu
+Saathi:   Done. I have told FitWorld.
+```
+
+## Try it
+
+You need Docker and a [Sarvam API key](https://dashboard.sarvam.ai).
+
+1. `git clone https://github.com/kamaljaiswal/getsaathi.git && cd getsaathi`
+2. `cp .env.example .env`, then put your key in `.env`
+3. `docker compose run --rm --build app python -m saathi.app.chat`
+4. Speak as anybody: `ravi> treadmill is not starting`, `suresh> what is ending this month?`
+
+The gym, its people and its vendors are made up. Nothing can reach a real phone.
+
+## How it works
+
+```mermaid
+flowchart LR
+  P[Message] --> Q[(Queue)] --> G{Danger? An answer<br>to our question?}
+  G -- no --> R{Clef: which agent?}
+  R --> S[Service agent]
+  R --> N[General agent]
+  S & N --> M[MCP server<br>checks the role]
+  M --> D[Draft]
+  G -- yes --> D
+  D -- "person says yes" --> C[Code checks again<br>and saves] --> O[(Messages out)]
+```
+
+- **Nothing is saved without a yes.** The model can only prepare a draft. Code saves it, after a person agrees to the question they were sent.
+- **Danger comes first.** Smoke, sparks or somebody hurt: a warning goes out before anything else.
+- **It asks when it is unsure,** one question at a time, in words. There are no menus.
+- **Code decides who pays,** from the contracts: warranty first, then AMC. The model never decides.
+- **Agents** are [LangGraph](https://docs.langchain.com/oss/python/langgraph/overview) nodes made from small YAML files. Their tools come from one [FastMCP](https://gofastmcp.com) server that checks who is asking each time.
+
+| Sarvam product | Does |
+|---|---|
+| Sarvam 105B | understands the message and picks the tool |
+| Clef | chooses which agent should answer, sees when you are correcting it, and watches for danger |
+
+The code is in modules, one folder for each subject: `people`, `vendors`, `assets`, `cover`, `complaints`. The reusable part is `src/agentkit`. See [docs/CONTRACT.md](docs/CONTRACT.md).
+
+## Tests
+
+```bash
+docker run -d --name getsaathi-test-db -e POSTGRES_PASSWORD=test -p 127.0.0.1:55440:5432 postgres:16-alpine
+pip install -r requirements.txt pytest && PYTHONPATH=src python -m pytest -q     # no key needed
+python evals/run.py                                                               # real models; needs the key
+```
+
+## What does not work yet
+
+Built so far: reporting a fault, up to telling the vendor. Next: the vendor's answer, closing the repair, the morning message, voice notes, replies in Hindi and Kannada, and WhatsApp.
+
+## How it was made
+
+This code was written from 25 December 2026. An earlier private prototype gave the design and the lessons.
+
+[MIT licence](LICENSE)

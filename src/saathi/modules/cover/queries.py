@@ -1,0 +1,27 @@
+"""The papers: warranties and AMCs."""
+from datetime import timedelta
+
+from agentkit.storage import db
+from saathi.modules import vendors
+from saathi.modules.cover.rules import Contract, Decision, choose
+
+FIELDS = "id, asset, vendor, kind, starts, ends, parts, covers_rest, exclusions"
+
+
+async def decide(c, asset: int, part: str | None, vendor: int | None = None) -> Decision:
+    """Who should repair it. `vendor`: only their papers, once a person has chosen between two."""
+    today = await db.today(c)
+    found = await db.rows(c, f"select {FIELDS} from contract where asset = %s and ends >= %s and (starts is null or starts <= %s)",
+                          asset, today, today)
+    contracts = [Contract(**r) for r in found if vendor in (None, r["vendor"])]
+    known = {v: await vendors.get(c, v) for v in {k.vendor for k in contracts}}
+    return choose(contracts, known, part or None, today)
+
+
+async def ending(c, within: int) -> list[Contract]:
+    """Those that end in the next `within` days, soonest first. Not those already renewed."""
+    today = await db.today(c)
+    return [Contract(**r) for r in await db.rows(c, f"""select {FIELDS} from contract k where ends between %s and %s
+        and not exists (select 1 from contract newer where newer.asset = k.asset and newer.kind = k.kind
+                        and newer.vendor = k.vendor and newer.ends > k.ends) order by ends, id""",
+                                                 today, today + timedelta(days=within))]

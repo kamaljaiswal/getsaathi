@@ -1,0 +1,117 @@
+# The contract between the parts
+
+Real types are in `src/agentkit/messages.py`, `identity.py`, `module.py` and the `schema/*.sql` files. This page names the functions each part offers. Nobody changes it alone: ask the lead.
+
+## Rules
+1. `agentkit` never imports `saathi`. A module uses another only through its `__init__.py`, and only if it is in `needs`.
+2. `c` is an open connection inside a transaction. Whoever opens it (`async with tx(tenant) as c`) owns it; functions that take `c` never commit.
+3. Every function with SQL is `async`. `rules.py` is plain Python: no SQL, no AI, no clock (today is passed in).
+4. No file over 250 lines. No name of an industry or of a kind of machine in `src/`; examples in docstrings use "the hall one", "T3".
+5. Text for people: English, short, like a person. One question at a time. Never numbered choices.
+6. Only the lead writes: this page, the three type files, `module/__init__.py`, `schema/`, `settings.py`, `wiring.py`, `sample.py`, `tests/conftest.py`, `tests/test_story.py`, `tests/test_architecture.py`.
+
+## agentkit/storage (Backend)
+```python
+# db.py
+def configure(url: str, fixed_today: date | None = None) -> None
+async def open_pool() -> None;  async def close_pool() -> None
+def tx(tenant: int | None = None)          # async context manager -> connection; rows are dicts; sets app.tenant
+async def one(c, sql, *args) -> dict | None;  async def rows(c, sql, *args) -> list[dict]
+async def today(c) -> date                 # in the tenant's time zone, or fixed_today
+async def log(c, me: Caller | None, kind: str, **detail) -> None     # activity; never what people wrote
+# schema.py (sync, as the owner)
+def apply(owner_url: str, app_password: str, modules: Iterable[Module]) -> None   # role, kit files, then modules in_order; each file once
+# inbox.py
+async def add(m: Inbound) -> bool          # False if seen before
+async def idle() -> bool                      # nothing is waiting or being handled
+async def run_one(handle: Callable[[Inbound], Awaitable[list[Outbound]]]) -> bool   # one message per sender at a time, in order
+# outbox.py
+async def put(c, tenant: int | None, source: str, messages: list[Outbound]) -> None      # numbers follow what `source` already has
+async def last_about(c, to: str) -> dict
+async def send_one(channels: dict[str, Channel]) -> bool        # Channel is in agentkit/channels/base.py; key is the address prefix
+```
+`run_one`: hold the row, call `handle(m)`, then in one transaction put the replies and mark it done. If replies with this source exist already and it is not marked done, only mark it. Three failures: reply "I could not do this. Please send it again." and mark it done.
+
+## agentkit/drafts.py (Backend)
+```python
+def register(modules) -> None                               # fills ACTIONS: dict[str, Action]
+async def start(c, whom: Caller, action: str, data: dict) -> None   # open, or queued if one is open. Keeps whom.turn as data["turn"]
+async def current(c, whom: Caller) -> Draft | None          # Draft(id, action, data, asks: Ask | None, summary: str | None, turn: str)
+def show(draft: Draft, to: str) -> Outbound                 # its question, or its summary with Yes and No buttons; about={"draft": id}
+async def answer(c, me, draft: Draft, text: str) -> list[Outbound] | None   # action.read, then prepare, then show. None: not an answer
+async def yes(c, me, draft: Draft) -> list[Outbound]        # lock, prepare again; changed summary: show that. Else apply, mark saved
+async def drop(c, me, draft: Draft) -> list[Outbound]       # "Okay, I have not done anything." and the next queued one, if any
+async def expire(c, me) -> None                             # drops those older than a day
+```
+`yes` and `drop` open the next queued draft and add its `show`. A role not in `action.roles` cannot say yes. `prepare` is called for the next draft when it opens, not when it is queued.
+
+## agentkit/mcp (MCP)
+```python
+# server.py
+def build(modules) -> FastMCP       # mounts module.tools as "<module>_<tool>", adds skills as skill://<name>/SKILL.md, and desk_pass_on
+DONE: str                           # JSON {"ended": true}: what a draft-making tool returns
+# policy.py: a middleware. Caller known, tool in caller.tools, role in meta["roles"], else ToolError("Not available.")
+# calls: ContextVar[list | None]    # when set, gets {"tool": name, "ms": int} for each call. Never the inputs
+```
+`desk_pass_on(to: str)` returns JSON `{"ended": true, "pass_to": to}`. A tool: `@router.tool(meta={"roles": ["staff", "manager"], "kind": "read"})`, with `me: Caller = Depends(caller)` (from `fastmcp.dependencies`).
+
+## Modules (Backend writes rules, queries, actions; MCP writes tools and skills)
+```python
+# people
+async def at(address: str) -> Caller | None                 # opens its own transaction
+async def get(c, id: int) -> Caller;   async def managers(c) -> list[Caller]
+async def remember_language(c, id: int, language: str) -> None
+# vendors
+async def at(address: str) -> list[Caller]                  # role "vendor"; one address may serve several tenants
+async def get(c, id: int) -> Vendor                         # Vendor(id, name, address, language, messages_ok: bool, calls_ok: bool)
+# assets
+Asset(id, tag, name, place, also_called: tuple[str, ...])
+async def everything(c) -> list[Asset];  async def get(c, id: int) -> Asset
+def find(words: str, assets: list[Asset], said: str = "") -> list[Asset]   # [] none, [one] sure, several: ask
+def pick(text: str, options: list[Asset]) -> Asset | None   # an answer to "which one?": "mooru", "third", "near the door", "T3"
+def which(options: list[Asset]) -> str                      # "Which one: Treadmill 1 by the window, Treadmill 2 in the middle or ...?"
+# cover
+Decision(answer: "covered" | "unsure" | "choose" | "none", contract: Contract | None, vendor: Vendor | None, options: tuple[Vendor, ...])
+Contract(id, asset, vendor, kind, starts, ends, parts: dict, covers_rest: bool | None, exclusions: str | None)
+async def decide(c, asset: int, part: str | None) -> Decision
+def phrase(d: Decision, part: str | None) -> str            # "It is under FitWorld's warranty until 30 June, except the belt."
+async def ending(c, within: int) -> list[Contract]
+# complaints
+Complaint(id, asset, problem, part, raised_by, also, vendor, contract, covered, status, visit_day, amount, created_at, told_at, closed_at)
+async def open_on(c, asset: int) -> Complaint | None;  async def recent(c, me: Caller, n: int = 10) -> list[Complaint]
+```
+`find(..., said=)`: the model may add a word the person never used, so a match counts as sure only if the person's own words fit that asset better than any other.
+
+**Tools:** `assets_card(words)`; `cover_check(words, part="")`; `cover_due(days=30)`; `complaints_mine()`; `complaints_report(machine, problem="", part="")`. Reads return short facts as text. `complaints_report` calls `drafts.start(c, me, "complaints.report", {"words", "problem", "part", "said"})` and returns `DONE`.
+
+**`complaints.report`** asks, in order: which machine (none found, or several); what is wrong, if empty or vague ("problem", "kharab"); if it is already reported and open, "Ravi already reported this. Shall I add you to it?". Its summary for a covered or unsure machine whose vendor agreed to messages: "Treadmill 3: not starting. It is under FitWorld's warranty until 30 June, except the belt. Shall I tell FitWorld?" No cover: "Hall fan: not working. I found no warranty or AMC for it. Shall I save it and tell Suresh?" Vendor has not agreed: save it, and say to call them.
+On yes: the row; the vendor's message with place, machine and problem and the question "Which day can you come?"; "Done. I have told FitWorld." to the reporter; a line to each other manager.
+
+## agentkit agents and sarvam (Agents)
+```python
+# sarvam/chat.py
+def model() -> BaseChatModel                                # Sarvam 105B; reads SARVAM_API_KEY itself
+# sarvam/router.py
+class Router(Protocol): async def decide(self, text: str, questions: dict[str, dict[str, str]]) -> dict[str, dict[str, float]]
+class Clef: ...                                             # any failure gives no answers
+# sarvam/scripted.py
+class ScriptedRouter; class ScriptedChat(BaseChatModel)     # rules given by the test: regex -> label, regex -> tool call or words
+# agent.py
+Manifest.load(path) ; Agent(manifest, registry, model) ; await agent.check() ; await agent.answer(me, messages) -> Answer(text, ended, pass_to)
+# memory.py
+def setup(owner_url: str) -> None;  def saver(app_url: str)   # async context manager -> AsyncPostgresSaver
+# graph.py
+def build(steps: Steps, agents: dict[str, Agent], memory) -> compiled graph      # Steps is a Protocol implemented by app/steps.py
+```
+## app (Agents: steps.py, words.py, agents/*.yaml. Frontend: main.py, chat.py)
+```python
+# steps.py
+class Conversation:
+    def __init__(self, registry, agents, router, memory)
+    async def handle(self, m: Inbound) -> list[Outbound]    # person: the graph. vendor: a polite line for now. nobody: the refusal
+# wiring.py (lead)
+async def build(chat=None, router=None, memory=None) -> Conversation
+def prepare(); running(channels, chat=None, router=None)      # async context manager: the workers
+# settings.py (lead)   settings() -> Settings
+# sample.py (lead)     load(owner_url, path, prefix="console", visitor=None) -> int   # the tenant's id
+```

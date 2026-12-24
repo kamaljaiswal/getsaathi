@@ -1,0 +1,25 @@
+"""The last guard before anything is public. The numbers are put together here, so that this file holds none."""
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent.parent / "scripts"))
+import leakcheck  # noqa: E402
+
+A, B = "98450" + "12345", "98450" + "12346"
+
+
+def test_phone_numbers_are_seen_however_they_are_written():
+    for line in (f"Call me on {A}.", f"{A} {B}", f"({A[:5]}) {A[5:]}", f"n{A}", f"tel_{A}", f"+91 {A[:5]} {A[5:]}", f"91-{A}"):
+        assert leakcheck.phones(line), line
+
+
+def test_other_numbers_are_not():
+    for line in ("2026-12-26 20:00+00", "911111111111", "919100000001", "from 2026-12-25 to 2026-12-30", "port 55440:5432", "0.1234567890123"):
+        assert not leakcheck.phones(line), line
+
+
+def test_keys():
+    for key in ("sk_" + "a1b2c3d4" * 3, "sk-" + "a1b2c3d4" * 3, "EAA" + "aB3" * 20):
+        assert leakcheck.KEY.search(f"k: {key}") and leakcheck.KEY.search(f"use {key} now")
+    for line in ("key_of_the_first_module", "sk_or_something_long_here", "token-based"):
+        assert not leakcheck.KEY.search(line)
