@@ -1,0 +1,16 @@
+# Another kind of place, with no change in the code. Everything here is made up. Dates are days from today.
+place: Neem Tree Software
+people:
+  - {key: anita, name: Anita, role: manager, language: en}
+  - {key: farhan, name: Farhan, role: staff, language: hi}
+vendors:
+  - {key: laptopcare, name: LaptopCare, language: en, messages_ok: true, calls_ok: true}
+  - {key: printwell, name: PrintWell, language: kn, messages_ok: true}
+assets:
+  - {tag: L11, name: Laptop 11, place: with Farhan}
+  - {tag: L12, name: Laptop 12, place: with Anita}
+  - {tag: P1, name: Printer, place: near the pantry, also_called: [xerox machine]}
+  - {tag: R1, name: Wi-Fi router, place: server rack, also_called: [internet box]}
+contracts:
+  - {asset: L11, vendor: laptopcare, kind: warranty, starts: -400, ends: 330, parts: {battery: false}, covers_rest: true}
+  - {asset: P1, vendor: printwell, kind: amc, starts: -300, ends: 12, covers_rest: true}

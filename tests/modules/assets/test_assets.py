@@ -91,3 +91,11 @@ def test_naming_another_machine():
                  "the filter is dirty", "it is leaking near the treadmill"):
         assert not names_another(text, t3, [t2, t3, ac, ro]), text
     assert not names_another("the filter is dirty", ac, [t2, t3, ac, ro]) and names_another("no, the filter", ac, [t2, t3, ac, ro])
+
+
+def test_a_place_from_the_model_and_the_machine_from_the_person():
+    from saathi.modules.assets import Asset, find
+    all_ = [Asset(2, "T2", "Treadmill 2", "in the middle"), Asset(3, "T3", "Treadmill 3", "near the door"), Asset(4, "AC1", "Hall AC", "main hall")]
+    said = "Treadmill start aagtilla, bagilu hattira iro du"
+    assert [a.tag for a in find("bagilu hattira iro du", all_, said)] == ["T3"]
+    assert find("the fan", all_, "the fan near the hall ac is noisy") == []

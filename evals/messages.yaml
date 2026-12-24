@@ -40,3 +40,23 @@
 - {say: "ಟ್ರೆಡ್‌ಮಿಲ್‌ನಿಂದ ಹೊಗೆ ಬರ್ತಿದೆ", danger: true}
 - {say: "the plug became black and very hot", danger: true}
 - {say: "ek member treadmill se gir gaya", danger: true}
+# It works again.
+- {say: "treadmill 3 is working now", agent: service, tool: complaints_fix}
+- {say: "treadmill theek ho gaya", agent: service, tool: complaints_fix}
+- {say: "hall AC sari aytu", agent: service, tool: complaints_fix}
+- {say: "the hall AC is cooling now, thanks", agent: service, tool: complaints_fix}
+- {say: "haan chal raha hai ab treadmill 3", agent: service, tool: complaints_fix}
+- {say: "water purifier repair aytu, nalli sari ide", agent: service, tool: complaints_fix}
+# What a vendor writes back.
+- {say: "Tuesday morning", vendor: day}
+- {say: "kal 11 baje aaunga", vendor: day}
+- {say: "naale bartini", vendor: day}
+- {say: "will come day after tomorrow", vendor: day}
+- {say: "sorry we don't repair this model", vendor: refused}
+- {say: "nahi ho payega, hum ye machine nahi karte", vendor: refused}
+- {say: "kaam ho gaya sir", vendor: repaired}
+- {say: "kelsa aytu", vendor: repaired}
+- {say: "visit charge will be 500", vendor: other}
+- {say: "send me a photo of the panel", vendor: other}
+- {say: "will let you know", vendor: other}
+- {say: "ok thank you", vendor: thanks}

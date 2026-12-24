@@ -13,7 +13,7 @@ from agentkit.mcp import policy
 from agentkit.mcp.server import DONE
 from agentkit.storage.db import one, tx
 from saathi.modules import assets, vendors
-from saathi.modules.complaints import queries
+from saathi.modules.complaints import money, queries, repair
 
 router = FastMCP("complaints", mask_error_details=True)
 
@@ -39,6 +39,26 @@ async def report(
     data = {"words": machine.strip(), "problem": problem.strip(), "part": part.strip(), "said": me.said}
     async with tx(me.tenant) as c:
         await drafts.start(c, me, "complaints.report", data, policy.nth.get())
+    return DONE
+
+
+@router.tool(meta={"roles": ["staff", "manager"], "kind": "draft"})
+async def fix(
+    machine: Annotated[str, Field(description="The person's own words for the machine that works again. Empty if they named none.")] = "",
+    charged: Annotated[str, Field(description="Their own words about what the vendor charged. Empty if they said nothing about money.")] = "",
+    me: Caller = Depends(caller),
+) -> str:
+    """Start to close a complaint: the person says that a machine works again, was repaired or is fixed.
+
+    Not for a question about a repair. They are asked to agree after your call. Do not ask them yourself.
+    """
+    data = {"words": machine.strip(), "said": me.said}
+    cost = money.amount(charged) if me.role == "manager" and charged.strip() and charged.strip().lower() in me.said.lower() else None
+    async with tx(me.tenant) as c:
+        if not await repair.candidates(c, me, data):
+            return "There is no open complaint for that. Nothing was changed."
+        await drafts.start(c, me, "complaints.close" if me.role == "manager" else "complaints.fix",
+                           data | ({"amount": cost} if cost is not None else {}), policy.nth.get())
     return DONE
 
 

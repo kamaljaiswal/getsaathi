@@ -18,12 +18,28 @@ ALIKE = {w: first for first, others in {            # the model writes problems 
     "dead": "dead start starts starting stopped work works working power",
     "noise": "noise noises noisy loud sound sounds", "leak": "leak leaks leaking drip drips dripping",
     "cool": "cool cooling cold"}.items() for w in others.split()}
+NOT_ON = re.compile(r"\bon (nahi|nahin|nai|aag\w*|hog\w*)\b|\bnot on\b|ऑन नहीं|ಆನ್ ಆಗ", re.IGNORECASE)   # small words that together do say it
 NOT_KNOWN = re.compile(r"\b(do\s?n.?t|do not|not) (know|sure)\b|\bno idea\b|\b(pata|maloom) nahi|\bnahi pata\b|\bgott?h?illa\b|पता नहीं|ಗೊತ್ತಿಲ್ಲ", re.IGNORECASE)
 NOT_ANSWERS = set("yes no ok okay haan ha ji haudu beda nahi sari thanks thank you hello hi namaste namaskara हाँ नहीं ಹೌದು ಬೇಡ".split())
 
 
+MOVES = {
+    "open": {"told", "fixed", "closed", "cancelled"},
+    "told": {"told", "visit", "refused", "fixed", "closed", "cancelled"},
+    "visit": {"visit", "told", "refused", "fixed", "closed", "cancelled"},      # a new day, or told again
+    "refused": {"told", "fixed", "closed", "cancelled"},
+    "fixed": {"closed", "open", "told"},                                         # or it is still broken
+    "closed": set(), "cancelled": set()}
+
+
+def may_move(now: str, to: str) -> bool:
+    return to in MOVES[now]
+
+
 def vague(problem: str, machine: str = "") -> bool:
     """Empty, or only "it is bad". `machine`: its names, which say nothing about the fault."""
+    if NOT_ON.search(problem):
+        return False
     names = set(split(machine))
     return not [w for w in split(problem) if w not in VAGUE | SMALL | names and not w.isdecimal()]
 

@@ -35,7 +35,7 @@ class ReportFault:
             problem = f"{problem} ({part})"
         base = {k: data[k] for k in ("words", "said", "told", "chosen") if k in data} | {
             "asset": asset.id, "problem": problem, "part": part}
-        before = await queries.open_on(c, asset.id)
+        before = [x for x in await queries.open_on(c, asset.id) if x.status != "fixed"]      # broken again is a new report
         for one in before:
             if rules.same(one.problem, problem):
                 return await self._again(c, me, base, one, name, others)
@@ -92,9 +92,9 @@ class ReportFault:
         if "all" in data:
             await queries.describe(c, data["complaint"], data["all"])
         if data["do"] == "again":
-            await queries.told_again(c, data["complaint"])
+            await queries.move(c, await queries.get(c, data["complaint"]), "told")
             vendor = await vendors.get(c, data["vendor"])
-            return [await _to_vendor(c, vendor, data, data["all"], about), Outbound(me.address, f"Done. I have told {vendor.name}.", about=about)]
+            return [await to_vendor(c, vendor, data["asset"], data["all"], about), Outbound(me.address, f"Done. I have told {vendor.name}.", about=about)]
         if data["do"] == "join":
             await queries.join(c, me, data["complaint"])
             line = f"{me.name} also reported {name}: {data['problem']}."
@@ -109,7 +109,7 @@ class ReportFault:
         vendor = await vendors.get(c, data["vendor"]) if data["vendor"] else None
         out = []
         if data["tell"]:
-            out.append(await _to_vendor(c, vendor, data, data["problem"], about))
+            out.append(await to_vendor(c, vendor, data["asset"], data["problem"], about))
             done = result = f"I have told {vendor.name}."
         else:
             done = f"I have saved it{' and told ' + rules.names([m.name for m in others]) if others else ''}."
@@ -120,9 +120,9 @@ class ReportFault:
         return out + [Outbound(m.address, f"{me.name} reported {name}: {data['problem']}. {result}", about=about) for m in others]
 
 
-async def _to_vendor(c, vendor, data: dict, problem: str, about: dict) -> Outbound:
-    asset = await assets.get(c, data["asset"])
-    machine = f"{asset.name}, {asset.place}," if asset.place else data["name"]
+async def to_vendor(c, vendor, asset: int, problem: str, about: dict) -> Outbound:
+    asset = await assets.get(c, asset)
+    machine = f"{asset.name}, {asset.place}," if asset.place else asset.name
     return Outbound(vendor.address, rules.to_vendor(vendor.name, await queries.place(c), machine, problem), about=about)
 
 

@@ -7,7 +7,7 @@ from psycopg.types.json import Jsonb
 
 from agentkit.identity import Caller
 from agentkit.messages import Button, Outbound
-from agentkit.module import Action, Ask, Ready
+from agentkit.module import Action, Ask, Gone, Ready
 from agentkit.storage import db
 
 ACTIONS: dict[str, Action] = {}
@@ -22,6 +22,8 @@ class Draft:
     summary: str | None
     turn: str                    # the message that began it
     version: int = 0             # of its question: a yes is for the one they saw
+    gone: bool = False           # nothing left to agree to; the summary says why
+    agreed: bool = False         # the last answer was the yes
 
     @property
     def about(self) -> dict:
@@ -47,11 +49,20 @@ async def start(c, whom: Caller, action: str, data: dict, nth: int = 0) -> None:
         await _prepare(c, whom, _draft(row))
 
 
+async def ask(c, me: Caller, whom: Caller, action: str, data: dict) -> list[Outbound]:
+    """What I said needs an answer from another person: start one for them and give its question. Nothing to send if another of theirs is open: it comes after that."""
+    whom = replace(whom, turn=me.turn)
+    before = await current(c, whom)
+    await start(c, whom, action, data)
+    now = await current(c, whom)
+    return [show(now, whom.address)] if now and not before else []
+
+
 async def replace_with_new(c, me: Caller, wrong: Draft) -> bool:
     """They corrected the open one: drop it, and open the one this same message began. False: it began none."""
     await _lock(c, me)
-    row = await db.one(c, "select * from draft where who = %s and state = 'queued' and action = %s and data ->> 'turn' = %s order by id limit 1",
-                       me.who, wrong.action, me.turn)
+    row = await db.one(c, "select * from draft where who = %s and state = 'queued' and data ->> 'turn' = %s order by id limit 1",
+                       me.who, me.turn)
     if not row or not await _still_open(c, me, wrong):
         return False
     await _close(c, wrong, "dropped")
@@ -72,6 +83,8 @@ async def current(c, whom: Caller) -> Draft | None:
 
 
 def show(draft: Draft, to: str) -> Outbound:
+    if draft.gone:
+        return Outbound(to, draft.summary)
     if draft.asks:
         return Outbound(to, draft.asks.question, about=draft.about)
     buttons = Button(f"yes:{draft.id}.{draft.version}", "Yes"), Button(f"no:{draft.id}.{draft.version}", "No")
@@ -87,7 +100,10 @@ async def answer(c, me: Caller, draft: Draft, text: str) -> list[Outbound] | Non
     data = await ACTIONS[now.action].read(c, me, dict(now.data), now.asks.field, text)
     if data is None:
         return None
-    return [show(await _prepare(c, me, replace(now, data={**data, "turn": now.turn})), me.address)]
+    fresh = await _prepare(c, me, replace(now, data={**data, "turn": now.turn}))
+    if fresh.agreed and me.role in ACTIONS[now.action].roles:
+        return await _apply(c, me, fresh)
+    return [show(fresh, me.address), *(await _next(c, me) if fresh.gone else [])]
 
 
 async def yes(c, me: Caller, draft: Draft) -> list[Outbound]:
@@ -100,11 +116,17 @@ async def yes(c, me: Caller, draft: Draft) -> list[Outbound]:
     if me.role not in action.roles:
         return [Outbound(me.address, f"Only a {' or a '.join(action.roles)} can say yes to this.")]
     fresh = await _prepare(c, me, now)
+    if fresh.gone:
+        return [show(fresh, me.address), *await _next(c, me)]
     if fresh.asks or fresh.version != draft.version:
         return [show(fresh, me.address)]
-    told = await action.apply(c, me, fresh.data)
-    await _close(c, fresh, "saved")
-    await db.log(c, me, now.action, draft=now.id)
+    return await _apply(c, me, fresh)
+
+
+async def _apply(c, me: Caller, draft: Draft) -> list[Outbound]:
+    told = await ACTIONS[draft.action].apply(c, me, draft.data)
+    await _close(c, draft, "saved")
+    await db.log(c, me, draft.action, draft=draft.id)
     return [*told, *await _next(c, me)]
 
 
@@ -145,20 +167,26 @@ async def _already(c, me: Caller, draft: Draft) -> list[Outbound]:
 
 async def _next(c, me: Caller) -> list[Outbound]:
     """Open the one that has waited longest, if any, and show it."""
-    row = await db.one(c, "select * from draft where who = %s and state = 'queued' order by id limit 1", me.who)
-    return [show(await _prepare(c, me, _draft(row)), me.address)] if row else []
+    while row := await db.one(c, "select * from draft where who = %s and state = 'queued' order by id limit 1", me.who):
+        draft = await _prepare(c, me, _draft(row))
+        if not draft.gone:
+            return [show(draft, me.address)]
+    return []
 
 
 async def _prepare(c, whom: Caller, draft: Draft) -> Draft:
     """Ask the action what is missing, and keep its question or its summary."""
     got = await ACTIONS[draft.action].prepare(c, whom, dict(draft.data))
+    if isinstance(got, Gone):
+        await _close(c, draft, "dropped")
+        return replace(draft, asks=None, summary=got.text, gone=True)
     ready = isinstance(got, Ready)
     data = {**got.data, "turn": draft.turn} if ready else draft.data
     row = await db.one(c, "update draft set state = 'open', data = %s, asks = new.asks, summary = new.summary, version = version"
                           " + case when (draft.asks, draft.summary) is distinct from (new.asks, new.summary) then 1 else 0 end"
                           " from (select %s::jsonb as asks, %s::text as summary) new where id = %s returning draft.*",
                        Jsonb(data), None if ready else Jsonb(asdict(got)), got.summary if ready else None, draft.id)
-    return _draft(row)
+    return replace(_draft(row), agreed=ready and got.agreed)
 
 
 async def _close(c, draft: Draft, state: str) -> None:

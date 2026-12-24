@@ -18,6 +18,13 @@ class Ask:
 class Ready:
     summary: str                 # what will happen, from the database, ending in a question
     data: dict                   # everything `apply` needs; must survive JSON
+    agreed: bool = False         # the answer just given was the yes: "I will close it once you tell me: did they charge?"
+
+
+@dataclass(frozen=True)
+class Gone:
+    """There is nothing left to agree to, such as when somebody else was faster."""
+    text: str
 
 
 class Action(Protocol):
@@ -25,7 +32,7 @@ class Action(Protocol):
     name: str                    # "<module>.<verb>"
     roles: tuple[str, ...]       # who may say yes
 
-    async def prepare(self, c, me: Caller, data: dict) -> Ask | Ready:
+    async def prepare(self, c, me: Caller, data: dict) -> Ask | Ready | Gone:
         """Called again after each answer, and once more after the yes: things may have changed meanwhile."""
 
     async def read(self, c, me: Caller, data: dict, field: str, text: str) -> dict | None:

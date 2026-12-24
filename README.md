@@ -25,7 +25,9 @@ You need Docker and a [Sarvam API key](https://dashboard.sarvam.ai).
 3. `docker compose run --rm --build app python -m saathi.app.chat`
 4. Speak as anybody: `ravi> treadmill is not starting`, `suresh> what is ending this month?`
 
-The gym, its people and its vendors are made up. Nothing can reach a real phone.
+The places, their people and their vendors are made up. Nothing can reach a real phone.
+
+**Another kind of place** is one more file in `sample/`, and no code. Compare `sample/gym.yaml` with `sample/office.yaml`, then run the chat with `office` at the end.
 
 ## How it works
 
@@ -64,7 +66,7 @@ python evals/run.py                                                             
 
 ## What does not work yet
 
-Built so far: reporting a fault, up to telling the vendor. Next: the vendor's answer, closing the repair, the morning message, voice notes, replies in Hindi and Kannada, and WhatsApp.
+Built so far: the whole repair, from the report to the vendor's day, "is it working now?" and closing it with what it cost. Next: a web page, the morning message, voice notes, replies in Hindi and Kannada, and WhatsApp.
 
 ## How it was made
 

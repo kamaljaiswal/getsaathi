@@ -16,7 +16,7 @@ class Asset:
 
 
 FILLER = set("""the a an one ones this that it its is on in at by of to near next with my our your and please number no nambar machine machines
-wala wali wale waala du adu idu hai ka ki ke ko ka paas mein hattira alli ide only i mean ya yes haan haudu sir ji bhai
+wala wali wale waala du adu idu hai ka ki ke ko ka paas mein hattira alli iro irodu iruva iro du ide only i mean ya yes haan haudu sir ji bhai
 नंबर वाला वाली वाले के की का पास में है ಹತ್ತಿರ ನಂಬರ್ ಅದು ಇದು ಇದೆ""".split())
 POINTS = set("one ones wala wali wale waala du adu idu वाला वाली वाले".split())      # "the hall one", "hall wala"
 DENIED = {"alla", "nahi", "nahin", "ಅಲ್ಲ", "नहीं"}
@@ -37,8 +37,8 @@ def find(words: str, assets: list[Asset], said: str = "") -> list[Asset]:
     by_said = _best(said, assets, strict=False)
     if not words.strip():
         return by_said
-    if not by_words:
-        return []
+    if not by_words:                                     # "the one near the door": a place alone; their whole sentence says of what
+        return by_said if _only_a_place(words, assets) else []
     if by_said:
         if len(by_said) == 1:
             return by_said if by_said[0] in by_words else _together(by_said, by_words, assets)
@@ -50,6 +50,12 @@ def find(words: str, assets: list[Asset], said: str = "") -> list[Asset]:
     family = [a for a in assets if any(_core(a) == _core(b) for b in by_words)]
     sure = pick(said, family) if len(family) > 1 else None
     return [sure] if sure else family
+
+
+def _only_a_place(text: str, assets: list[Asset]) -> bool:
+    words = [PLACES.get(w, w) for w in loosen(split(text))]
+    places = {w for a in assets for w in _place(a)}
+    return any(w in places for w in words) and all(w in places | FILLER or digit(w) is not None for w in words)
 
 
 def names_another(text: str, now: Asset, assets: list[Asset]) -> bool:

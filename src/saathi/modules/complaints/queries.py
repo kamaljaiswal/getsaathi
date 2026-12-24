@@ -5,6 +5,7 @@ from decimal import Decimal
 
 from agentkit.identity import Caller
 from agentkit.storage import db
+from saathi.modules.complaints import rules
 
 FIELDS = "id, asset, problem, part, raised_by, also, vendor, contract, covered, status, visit_day, amount, created_at, told_at, closed_at"
 
@@ -55,13 +56,31 @@ async def add(c, me: Caller, data: dict) -> int:
     return row["id"]
 
 
+async def waiting(c, vendor: int) -> list[Complaint]:
+    """What this vendor was asked to repair and has not finished, oldest first."""
+    found = await db.rows(c, f"select {FIELDS} from complaint where vendor = %s and status in ('told', 'visit') order by id", vendor)
+    return [_complaint(r) for r in found]
+
+
+async def unfinished(c, me: Caller) -> list[Complaint]:
+    """What may be working again. A manager also sees what others say is fixed."""
+    found = await db.rows(c, f"select {FIELDS} from complaint where status in ('open', 'told', 'visit', 'refused')"
+                             " or (status = 'fixed' and %s) order by id", me.role == "manager")
+    return [_complaint(r) for r in found]
+
+
+async def move(c, x: Complaint, to: str, visit_day: date | None = None, amount: str | None = None) -> None:
+    """The only way to a new status, but for the first."""
+    if not rules.may_move(x.status, to):
+        raise ValueError(f"a complaint cannot go from {x.status} to {to}")
+    await c.execute("""update complaint set status = %s, visit_day = coalesce(%s, visit_day), amount = coalesce(%s::numeric, amount),
+        told_at = case when %s = 'told' then now() else told_at end, closed_at = case when %s = 'closed' then now() end where id = %s""",
+                    (to, visit_day, amount, to, to, x.id))
+
+
 async def back_to_open(c, id: int) -> None:
     """The vendor never got our message."""
     await c.execute("update complaint set status = 'open', told_at = null where id = %s and status = 'told'", (id,))
-
-
-async def told_again(c, id: int) -> None:
-    await c.execute("update complaint set status = 'told', told_at = now() where id = %s and status = 'open'", (id,))
 
 
 async def describe(c, id: int, problem: str) -> None:

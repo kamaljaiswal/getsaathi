@@ -10,7 +10,7 @@ from agentkit.mcp import policy
 from agentkit.messages import Inbound, Outbound
 from agentkit.sarvam.router import best
 from agentkit.storage import db, inbox, outbox
-from saathi.app import words
+from saathi.app import answers, vendor, words
 from saathi.modules import assets, complaints, people, vendors
 
 SURE = 0.7
@@ -24,9 +24,7 @@ NOT_DONE = "I have not saved or sent anything yet. Please tell me again what is 
 NOTHING = "Okay. I am not waiting for an answer from you. Tell me if something needs repair."
 CHANGED = "Okay, I have changed it."
 NEXT = "I will ask you about that one next. First:"
-STALE = "That question is already closed."
 STRANGER = "I don't know this number. Please ask your manager to add you."
-VENDOR = "Thank you. I have noted that you replied."
 ANSWERS = {                      # a draft is waiting: what is this message about?
     "correction": "Says the report above is wrong: not that machine or not that problem, but a different one instead. "
                   "For example: no, the other one; not this, that; nahi, woh wala; beda, adu alla.",
@@ -60,7 +58,7 @@ class Conversation:
         me = await people.at(m.sender)
         if me is None:
             known = await vendors.at(m.sender)
-            return [Outbound(m.sender, VENDOR if known else STRANGER)]
+            return await vendor.answer(self.router, m, known) if known else [Outbound(m.sender, STRANGER)]
         start, seen = time.perf_counter(), []
         policy.calls.set(seen)
         turn = Turn(replace(me, turn=m.id, said="" if m.kind == "tap" else m.text), m)
@@ -112,36 +110,13 @@ class Conversation:
         me, m, draft = turn.me, turn.message, turn.draft
         if draft and draft.turn == m.id:
             return True                                  # made by this very message, which is being handled again
-        if m.kind == "tap":
-            verb, _, which = m.text.partition(":")
-            which, _, version = which.partition(".")
-            if not draft or which != str(draft.id) or verb not in ("yes", "no"):
-                say(turn, STALE)
-                return True
-            if version != str(draft.version) or (verb == "yes" and draft.asks):
-                turn.out.append(drafts.show(draft, me.address))      # the question has changed since that button
-                turn.settled = True
-                return True
-            yes, no = verb == "yes", verb == "no"
-        else:
-            yes, no = words.is_yes(m.text), words.is_no(m.text)
-        if not draft:
+        yes, no = answers.plain(m)
+        if not draft and m.kind != "tap":
             return (yes or no) and await self._to_nothing(turn)
         if m.kind != "tap" and not yes and not no:
             await self._look(turn)                       # an answer may tell of a danger too
         async with db.tx(me.tenant) as c:
-            if (yes or no) and m.kind != "tap" and not await outbox.had_seen(c, me.address, draft.about, m.id):
-                turn.out.append(drafts.show(draft, me.address))      # their words were for an older question
-                turn.settled = True
-                return True
-            if draft.asks and not (no and not draft.asks.no_is_answer):
-                out = await drafts.answer(c, me, draft, m.text)
-            elif no:
-                out = await drafts.drop(c, me, draft)
-            elif yes:
-                out = await drafts.yes(c, me, draft)
-            else:
-                out = None
+            out = await answers.settle(c, me, m, draft)
             if out is None:
                 return False
             await outbox.put(c, me.tenant, m.id, out)    # with the change itself: both, or neither
@@ -228,7 +203,7 @@ class Conversation:
             elif words.claims_done(text, looked_up):
                 if not draft:                            # with a draft, its own question tells the truth
                     say(turn, NOT_DONE)
-            else:
+            elif not (draft and text.endswith("?")):     # the draft has its own question, and one is enough
                 turn.out.append(Outbound(me.address, text, english=False))
         if draft:
             turn.out.append(drafts.show(draft, me.address))

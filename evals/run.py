@@ -34,7 +34,7 @@ async def main() -> int:
     from agentkit.mcp.policy import calls
     from agentkit.storage import db
     from agentkit.sarvam.router import best
-    from saathi.app import sample, steps, wiring, words
+    from saathi.app import sample, steps, vendor, wiring, words
     from saathi.app.settings import settings
     from saathi.modules import people
     prefix = f"eval-{int(time.time())}"
@@ -47,6 +47,9 @@ async def main() -> int:
             start, seen = time.time(), []
             calls.set(seen)
             want = [case["agent"]] if isinstance(case.get("agent"), str) else case.get("agent", [])
+            if "vendor" in case:
+                says, score = best((await app.router.decide(case["say"], {"says": vendor.SAYS}))["says"])
+                return says == case["vendor"], f"{'ok  ' if says == case['vendor'] else 'MISS'} {time.time() - start:4.1f}s  {says:9} {score:<18.2f} {case['say']}"
             if "waiting" in case:                        # a report waits for a yes: is it wrong, or is this one more?
                 about, score = best((await app.router.decide(case["say"], {"answers": steps.ANSWERS}))["answers"])
                 return about == case["waiting"], f"{'ok  ' if about == case['waiting'] else 'MISS'} {time.time() - start:4.1f}s  {about:9} {score:<18.2f} {case['say']}"
