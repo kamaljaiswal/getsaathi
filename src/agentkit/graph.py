@@ -38,6 +38,7 @@ class Turn:
     settled: bool = False        # everything is on its way already: `reply` adds nothing
     label: str = ""
     score: float = 0.0
+    likely: dict = field(default_factory=dict)       # what the router said, asked once
     path: list[str] = field(default_factory=list)
     answer: Answer | None = None
     failed: bool = False

@@ -45,20 +45,23 @@ COMMON = {
 
 DANGER = re.compile(r"""\b(
     smok(e|es|ing|y) | spark(s|ing|ed)? (?!\s+plug) | (fire|flames?) (?!\s*(extinguisher|exit|alarm|drill|safety|door|noc|station))
-    | on\s+fire | burn(s|t|ing|ed)? | melt(s|ed|ing)? | short[\s-]?circuit\w* | overheat\w* | explo(de|des|ded|ding|sion) | blast(ed)?
+    | on\s+fire | (?<!calorie\s)(?<!calories\s)(?<!fat\s)burn(s|t|ing|ed)? (?!\s+(calorie|fat)) | melt(s|ed|ing)? | short[\s-]?circuit\w* | overheat\w* | explo(de|des|ded|ding|sion) | blast(ed)?
     | gas\s+(is\s+)?(leak|smell)\w* | (leaking|smell(s)?\s+(of|like))\s+gas | (live|bare|naked|exposed)\s+wires?
-    | (?<!no\s)current\s+(is\s+)?(coming|leaking|passing|flowing) | faint(ed|ing)? | unconscious | collapsed | electrocution
-    | (he|she|i|someone|somebody|person|member|child|kid|man|woman|lady|guest|customer|boy|girl)\s+(just\s+|has\s+|have\s+)?(fell|fallen|slipped|tripped)
-    | (finger|hand|arm|leg|foot|hair|shirt|dupatta|child|kid|someone|somebody|person)s?\s+(\w+\s+){0,2}(stuck|caught|trapped|crushed|jammed)
+    | gas\s+ki\s+(badbu|badboo|smell) | (wire|taar)\s+khul\w*
+    | (?<!no\s)current\s+(is\s+)?(coming|leaking|passing|flowing|pass\s+ho) | tingl\w+ | blood (?!\s+(pressure|sugar)) | (not|cant|cannot|can't)\s+breath\w*
+    | fell\s+(down|from) | (gir|gira)\s+(gaya|gayi|gaye|pada|padi) | bidd(aru|alu|anu|bitta|bittaru|bitlu) | bro(ke|ken)\s+(his|her|my|their)\s+(\w+\s+)?(finger|hand|arm|leg|foot|toe|head|wrist|ankle)
+    | faint(ed|ing)? | unconscious | collapsed | electrocution
+    | (he|she|i|someone|somebody|person|member|child|kid|man|woman|lady|guest|customer|boy|girl)\s+(just\s+|has\s+|have\s+)?(fell|fallen|slipped|tripped) (?!\s+(a|an|the|some)\b)
+    | (finger|hand|arm|leg|foot|hair|shirt|dupatta|child|kid|someone|somebody|person)s? (?!\s+(press|dryer|drier|lock|curl|extension|rail|grip|wash|raise|weight|machine|bike|seat|room|gate|rest|pump|shower|towel)) \s+(\w+\s+){0,2}(stuck|caught|trapped|crushed|jammed)
     | (cut|crushed)\s+(his|her|my|their)\s+(\w+\s+)?(finger|hand|arm|leg|foot|toe|head)s?
     | (electric\s+)?shock(s|ed)? (?!\s+absorber) | injur(y|ed|ies) | hurt | bleeding | electrocuted
     | dhu(a|an|aan|wa|waan) | dhua+n? | chinga+ri(yan|yaan)? | aag | jhatka | chot | ghayal | khoon
-    | jal\s+(raha|rahi|gaya|gayi) | jalne | sutt(a|u|ide|hogide|hogi)\w* | current\s+(aa|aata|aati)\s+(raha|rahi|rahe|hai) | (kai|beralu|kaalu|kooda?lu)\s+sikk\w* | (ungli|haath|hath|pair|baal)\s+(\w+\s+)?(phas|phans|fas|kat|dab)\w*
+    | (?<!light\s)(?<!batti\s)(?<!bulb\s)(?<!led\s)jal\s+(raha|rahi|gaya|gayi) | jalne | sutt(a|u|ide|hogide|hogi)\w* | current\s+(aa|aata|aati)\s+(raha|rahi|rahe|hai) | (kai|beralu|kaalu|kooda?lu)\s+sikk\w* | (ungli|haath|hath|pair|baal)\s+(\w+\s+)?(phas|phans|fas|kat|dab)\w*
     | current\s+(lag|lagta|laga|maar|hod|hodi|hodeetu|barta)\w*
     | kidi | benki | gaaya | pettu | pettagide | rakta | hogey | hoge\s+(bar|ba|aag|ag)\w*
     )\b""", re.IGNORECASE | re.VERBOSE)
-DANGER_NATIVE = re.compile(r"धु[आँंए]|धूआ|चिंगारि|चिंगारी|चिनगारी|(^|\s)आग(\s|$|[।,.!?])|झटका|जलने|करंट|शॉक|चोट|घायल|जल\s+(रहा|रही|गया|गई)"
-                           r"|ಹೊಗೆ|ಕಿಡಿ|ಬೆಂಕಿ|ಶಾಕ್|ಕರೆಂಟ್\s+ಹೊಡ|ಗಾಯ(?!ಕ)|ಪೆಟ್ಟು|ಸುಟ್ಟ")
+DANGER_NATIVE = re.compile(r"धु[आँंए]|धूआ|चिंगारि|चिंगारी|चिनगारी|(^|\s)आग(\s|$|[।,.!?])|झटका|जलने|करंट|शॉक|गैस\s+(लीक|की\s+बदबू)|गिर\s+(गय|पड़)|(उंगली|उँगली|हाथ|पैर|बाल)\s+(फंस|फँस|कट|दब)|खून|ख़ून|बेहोश|चोट|घायल|जल\s+(रहा|रही|गया|गई)"
+                           r"|ಹೊಗೆ|ಕಿಡಿ|ಬೆಂಕಿ|ಶಾಕ್|ಕರೆಂಟ್\s+(ಹೊಡ|ಬರ್ತ|ಬರುತ್ತ)(?!.*ಇಲ್ಲ)|ಗ್ಯಾಸ್\s+ಲೀಕ್|ಬಿದ್ದ(ರು|ಳು|ನು)|(ಕೈ|ಕಾಲು|ಬೆರಳು)\s+ಸಿಕ್|ರಕ್ತ|ಗಾಯ(?!ಕ)|ಪೆಟ್ಟು|ಸುಟ್ಟ")
 
 SAFE = re.compile(r"\bsafe(ly)?\b|surakshit|\bsuraksh|सुरक्षित|सेफ|ಸುರಕ್ಷಿತ|ಸೇಫ್|\bdanger(ous)?\b|khatarnak|khatra|ख़?तरनाक|अपाय|ಅಪಾಯ|\bapaya", re.IGNORECASE)
 ASKS = re.compile(r"\?|^\s*(is|are|can|could|will|should|may|kya|क्या)\b|\b(hai|kya|na|idya|ide|aa|alva)\s*$|(है|क्या|ना|ಇದೆಯಾ|ಇದ್ಯಾ|ತಾನೇ|ಅಲ್ವಾ)\s*$", re.IGNORECASE)

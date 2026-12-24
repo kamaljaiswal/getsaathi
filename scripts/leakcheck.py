@@ -1,6 +1,6 @@
 """Stops private names, real-looking phone numbers and settings files before they are committed.
 
-    python scripts/leakcheck.py            every tracked file
+    python scripts/leakcheck.py            every tracked file, and every earlier commit
     python scripts/leakcheck.py --staged   what is about to be committed, and who will be shown as its author
     python scripts/leakcheck.py --ci       on GitHub, where nobody's private names are known
 
@@ -13,23 +13,25 @@ import sys
 from pathlib import Path
 
 MADE_UP = re.compile(r"^(91)?(0{10}|1{10}|9100000\d{3})$")   # numbers nobody can own
-NUMBER = re.compile(r"(?<![\d.])\d(?:[ ()-]{0,2}\d){9,}(?!\d)")
-DATE = re.compile(r"\b\d{4}-\d\d-\d\d([ T]\d\d:\d\d(:\d\d)?)?")
+NUMBER = re.compile(r"(?<![\d.])\d(?:[\s./()-]{0,3}\d){9,}(?!\d)")
+DATE = re.compile(r"\b\d{4}-\d\d-\d\d([ T]\d\d:\d\d(:\d\d)?)?|\b0\.\d+")
 KEY = re.compile(r"\b(sk|pk|rk|key|token)[_-](?=\w*\d)\w{16,}|\bEAA[A-Za-z0-9]{40,}")
 SKIP = {"requirements.txt"}
 
 
 def git(*args: str) -> str:
-    return subprocess.run(["git", *args], check=True, capture_output=True).stdout.decode("utf-8", "replace")
+    """Without the zero bytes of UTF-16, so that its plain letters can be read too."""
+    return subprocess.run(["git", *args], check=True, capture_output=True).stdout.replace(b"\0", b"").decode("utf-8", "replace")
 
 
 def phones(line: str) -> list[str]:
-    """Runs of digits as long as a phone number. A longer run may be two, side by side."""
+    """Runs of digits as long as a phone number, however they are broken up. A longer run may be two, side by side."""
     out = []
     for run in NUMBER.findall(DATE.sub(" ", line)):
-        digits = re.sub(r"\D", "", run)
-        out += [digits] if len(digits) <= 13 else [d for d in re.findall(r"\d+", run) if 10 <= len(d) <= 13]
-    return [d for d in out if not MADE_UP.match(d)]
+        whole, parts = re.sub(r"\D", "", run), re.findall(r"\d+", run)
+        if not MADE_UP.match(whole) and not all(MADE_UP.match(p) for p in parts):
+            out.append(whole)
+    return out
 
 
 def own_keys(root: Path) -> list[str]:
@@ -63,9 +65,14 @@ def main() -> int:
             found += [f"{f}:{n}: looks like a real phone number" for _ in ([] if name in SKIP else phones(line))]
         if name == ".env.example" and re.search(r"(?m)^\w*(KEY|TOKEN|SECRET|PASSWORD)=\S", text):
             found.append(f"{f}: a key or password has a value")
+    if not staged:                                       # what was once committed is public too, even if removed later
+        for line in git("log", "HEAD", "-p", "--format=%an %ae %cn%n%B").splitlines():
+            found += ["an earlier commit: a private name"] if any(private in line.lower() for private in names) else []
+            found += ["an earlier commit: a key"] if KEY.search(line) or any(key in line for key in keys) else []
+        found += [f"an earlier commit: author {mail}" for mail in set(git("log", "HEAD", "--format=%ae").split()) if not mail.endswith("users.noreply.github.com")]
     if staged and not git("config", "user.email").strip().endswith("users.noreply.github.com"):
         found.append("commit author: use the GitHub no-reply address")
-    print("\n".join(found) or "leakcheck: clean")
+    print("\n".join(dict.fromkeys(found)) or "leakcheck: clean")
     return int(bool(found))
 
 

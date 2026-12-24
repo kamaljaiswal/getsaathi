@@ -36,13 +36,13 @@ def register(modules) -> None:
         ACTIONS[action.name] = action
 
 
-async def start(c, whom: Caller, action: str, data: dict) -> None:
-    """Open it, or let it wait if this person has another one open."""
+async def start(c, whom: Caller, action: str, data: dict, nth: int = 0) -> None:
+    """Open it, or let it wait if this person has another one open. `nth`: tells two equal ones of one message apart."""
     await _lock(c, whom)
     data = {**data, "turn": whom.turn}
     row = await db.one(c, "insert into draft (tenant, who, action, data, key, state) values (%s, %s, %s, %s, %s, 'queued')"
                           " on conflict (tenant, who, key) do nothing returning *",
-                       whom.tenant, whom.who, ACTIONS[action].name, Jsonb(data), json.dumps([action, data], sort_keys=True))
+                       whom.tenant, whom.who, ACTIONS[action].name, Jsonb(data), json.dumps([action, data, nth], sort_keys=True))
     if row and not await current(c, whom):
         await _prepare(c, whom, _draft(row))
 

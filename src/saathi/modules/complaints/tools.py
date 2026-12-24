@@ -9,6 +9,7 @@ from pydantic import Field
 
 from agentkit import drafts
 from agentkit.identity import Caller, caller
+from agentkit.mcp import policy
 from agentkit.mcp.server import DONE
 from agentkit.storage.db import one, tx
 from saathi.modules import assets, vendors
@@ -37,7 +38,7 @@ async def report(
     """
     data = {"words": machine.strip(), "problem": problem.strip(), "part": part.strip(), "said": me.said}
     async with tx(me.tenant) as c:
-        await drafts.start(c, me, "complaints.report", data)
+        await drafts.start(c, me, "complaints.report", data, policy.nth.get())
     return DONE
 
 

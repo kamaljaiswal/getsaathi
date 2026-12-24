@@ -40,14 +40,17 @@ def test_language(text, code):
                                   "burnt smell from T3", "motor got burnt", "wire is melting", "jalne ki badbu aa rahi hai", "जलने की बदबू",
                                   "sutta vasane barta ide", "short circuit in hall ac", "current aa raha hai T3 se", "T3 exploded", "blast hua",
                                   "electric current is coming in the handle", "gas leak near AC", "his finger is stuck in the machine",
-                                  "he fell and cut his hand", "someone fainted"])
+                                  "he fell and cut his hand", "someone fainted", "Priya fell down", "trainer fell from the machine", "gir gaya", "गिर गया",
+                                  "biddaru", "ಬಿದ್ದರು", "gas ki badbu", "गैस लीक", "wire khula hai", "current pass ho raha hai", "ಕರೆಂಟ್ ಬರ್ತಾ ಇದೆ",
+                                  "tingling when I touch it", "उंगली फंस गई", "blood on the floor", "broke his leg", "he is not breathing"])
 def test_danger(text):
     assert words.danger(text)
 
 
 @pytest.mark.parametrize("text", ["T3 is not starting", "the fire extinguisher is empty", "the shock absorber is worn", "kharab ho gaya",
                                   "fire alarm battery is low", "kab tak theek hoge", "आगे वाली मशीन बंद है", "it is a firewall", "jal board ka number", "no current is coming", "current nahi aa raha",
-                                  "the belt slipped", "the door is stuck", "a screw fell off"])
+                                  "the belt slipped", "the door is stuck", "a screw fell off", "leg press is jammed", "hand dryer is stuck", "child lock is stuck",
+                                  "calories burned display is not working", "red light jal rahi hai", "ಕರೆಂಟ್ ಬರ್ತಾ ಇಲ್ಲ", "blood pressure monitor is dead"])
 def test_no_danger(text):
     assert not words.danger(text)
 

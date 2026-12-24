@@ -43,12 +43,16 @@ class ReportFault:
 
     async def _again(self, c, me: Caller, base: dict, before: queries.Complaint, name: str, others: list[Caller]) -> Ready:
         what = f"already reported this ({name}: {before.problem})."
+        base |= {"complaint": before.id, "name": name, "all": rules.together(before.problem, base["problem"])}
+        vendor = await vendors.get(c, before.vendor) if before.vendor and before.status == "open" else None
+        if vendor and vendor.messages_ok and vendor.address:      # our first message did not reach them
+            who = "You" if me.id == before.raised_by else (await people.get(c, before.raised_by)).name
+            return Ready(f"{who} {what} {vendor.name} did not get my message. Shall I try again?", base | {"do": "again", "vendor": vendor.id})
         if me.id != before.raised_by and me.id not in before.also:
             who = await people.get(c, before.raised_by)
-            return Ready(f"{who.name} {what} Shall I add you to it?", base | {
-                "do": "join", "complaint": before.id, "name": name, "all": rules.together(before.problem, base["problem"])})
+            return Ready(f"{who.name} {what} Shall I add you to it?", base | {"do": "join"})
         ask = f"Shall I remind {rules.names([m.name for m in others])}?" if others else "Shall I note that it is still not repaired?"
-        return Ready(f"You {what} {ask}", base | {"do": "remind", "complaint": before.id, "name": name})
+        return Ready(f"You {what} {ask}", base | {"do": "remind"})
 
     async def _new(self, c, base: dict, name: str, others: list[Caller], before: queries.Complaint | None = None) -> Ask | Ready:
         d, part = await _decide(c, base["asset"], base["part"], base["problem"], base.get("chosen"))
@@ -85,8 +89,14 @@ class ReportFault:
     async def apply(self, c, me: Caller, data: dict) -> list[Outbound]:
         others = [m for m in await people.managers(c) if m.id != me.id]
         about, name = {"complaint": data.get("complaint")}, data.get("name")
+        if "all" in data:
+            await queries.describe(c, data["complaint"], data["all"])
+        if data["do"] == "again":
+            await queries.told_again(c, data["complaint"])
+            vendor = await vendors.get(c, data["vendor"])
+            return [await _to_vendor(c, vendor, data, data["all"], about), Outbound(me.address, f"Done. I have told {vendor.name}.", about=about)]
         if data["do"] == "join":
-            await queries.join(c, me, data["complaint"], data["all"])
+            await queries.join(c, me, data["complaint"])
             line = f"{me.name} also reported {name}: {data['problem']}."
             return [Outbound(me.address, "Done. I have added you to it.", about=about), *(Outbound(m.address, line, about=about) for m in others)]
         if data["do"] == "remind":
@@ -99,9 +109,7 @@ class ReportFault:
         vendor = await vendors.get(c, data["vendor"]) if data["vendor"] else None
         out = []
         if data["tell"]:
-            asset = await assets.get(c, data["asset"])
-            machine = f"{asset.name}, {asset.place}," if asset.place else name
-            out.append(Outbound(vendor.address, rules.to_vendor(vendor.name, await queries.place(c), machine, data["problem"]), about=about))
+            out.append(await _to_vendor(c, vendor, data, data["problem"], about))
             done = result = f"I have told {vendor.name}."
         else:
             done = f"I have saved it{' and told ' + rules.names([m.name for m in others]) if others else ''}."
@@ -110,6 +118,12 @@ class ReportFault:
                 done += f" Please call {vendor.name}."
         out.append(Outbound(me.address, f"Done. {done}", about=about))
         return out + [Outbound(m.address, f"{me.name} reported {name}: {data['problem']}. {result}", about=about) for m in others]
+
+
+async def _to_vendor(c, vendor, data: dict, problem: str, about: dict) -> Outbound:
+    asset = await assets.get(c, data["asset"])
+    machine = f"{asset.name}, {asset.place}," if asset.place else data["name"]
+    return Outbound(vendor.address, rules.to_vendor(vendor.name, await queries.place(c), machine, problem), about=about)
 
 
 async def not_told(c, message: Outbound, certain: bool) -> list[Outbound]:

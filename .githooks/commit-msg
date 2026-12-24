@@ -1,0 +1,9 @@
+#!/bin/sh
+# The message of a commit is public too.
+python3 - "$1" <<'E'
+import sys
+from pathlib import Path
+names = [n.strip().lower() for n in Path(".private-names").read_text().splitlines() if n.strip()]
+text = Path(sys.argv[1]).read_text().lower()
+sys.exit("A private name is in the commit message." if any(n in text for n in names) else 0)
+E

@@ -20,6 +20,7 @@ wala wali wale waala du adu idu hai ka ki ke ko ka paas mein hattira alli ide on
 नंबर वाला वाली वाले के की का पास में है ಹತ್ತಿರ ನಂಬರ್ ಅದು ಇದು ಇದೆ""".split())
 POINTS = set("one ones wala wali wale waala du adu idu वाला वाली वाले".split())      # "the hall one", "hall wala"
 DENIED = {"alla", "nahi", "nahin", "ಅಲ್ಲ", "नहीं"}
+CORRECTS = set("no not nahi nahin beda alla sorry wait actually नहीं ಬೇಡ ಅಲ್ಲ".split())
 PLACES = {"darwaza": "door", "darwaze": "door", "bagilu": "door", "baagilu": "door", "दरवाज़े": "door", "दरवाजे": "door", "ಬಾಗಿಲು": "door",
           "khidki": "window", "kitaki": "window", "kitki": "window", "खिड़की": "window", "ಕಿಟಕಿ": "window",
           "beech": "middle", "madhya": "middle", "naduve": "middle", "बीच": "middle", "ಮಧ್ಯ": "middle", "ನಡುವೆ": "middle"}
@@ -52,12 +53,12 @@ def find(words: str, assets: list[Asset], said: str = "") -> list[Asset]:
 
 
 def names_another(text: str, now: Asset, assets: list[Asset]) -> bool:
-    """Do these words name a machine other than this one? "The belt of the machine" does not name the others like it."""
+    """Do these words, meant for one machine, name another? Its tag or whole name does, or any word of it after a "no"."""
+    words = loosen(split(text))
     others = [a for a in assets if a.id != now.id]
-    if any(a.id != now.id for a in _best(text, assets, strict=False) if _has_tag(a, loosen(split(text)))):
+    if any(_has_tag(a, words) or set(loosen(split(a.name))) <= set(words) for a in others):
         return True
-    return any(_core(a) != _core(now) for a in _best(text, others, strict=False)) or (
-        bool(found := _best(text, assets, strict=False)) and now not in found)
+    return bool(words) and words[0] in CORRECTS and any(_core(a) != _core(now) for a in _best(text, others, strict=False))
 
 
 def pick(text: str, options: list[Asset]) -> Asset | None:

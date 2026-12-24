@@ -84,7 +84,10 @@ def test_naming_another_machine():
     from saathi.modules.assets import Asset, names_another
     t2, t3 = Asset(2, "T2", "Treadmill 2", "in the middle"), Asset(3, "T3", "Treadmill 3", "near the door")
     ac = Asset(4, "AC1", "Hall AC", "main hall", ("air conditioner",))
+    ro = Asset(5, "W1", "Water purifier", "reception", ("RO", "water filter"))
     for text in ("not T3, it is the hall ac", "no wait, the hall ac", "treadmill 2 not 3", "T2", "the hall ac is broken"):
-        assert names_another(text, t3, [t2, t3, ac]), text
-    for text in ("the belt is loose", "the treadmill stops by itself", "T3 makes noise", "it does not start", "noise near the door"):
-        assert not names_another(text, t3, [t2, t3, ac]), text
+        assert names_another(text, t3, [t2, t3, ac, ro]), text
+    for text in ("the belt is loose", "the treadmill stops by itself", "T3 makes noise", "it does not start", "noise near the door",
+                 "the filter is dirty", "it is leaking near the treadmill"):
+        assert not names_another(text, t3, [t2, t3, ac, ro]), text
+    assert not names_another("the filter is dirty", ac, [t2, t3, ac, ro]) and names_another("no, the filter", ac, [t2, t3, ac, ro])

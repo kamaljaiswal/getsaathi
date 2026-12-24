@@ -10,12 +10,12 @@ kharab kharaab gadbad dikkat samasya samasye pareshani tondare haalagide halagid
 kettu theek thik sahi sari nahi nahin illa
 खराब ख़राब गड़बड़ दिक्कत समस्या परेशानी ठीक नहीं ಹಾಳಾಗಿದೆ ಕೆಟ್ಟಿದೆ ಕೆಟ್ಟುಹೋಗಿದೆ ಸಮಸ್ಯೆ ತೊಂದರೆ ಖರಾಬ್ ಸರಿ ಇಲ್ಲ""".split())
 SMALL = set("""the a an is are was has have had having got it its this that there with in on of to my our i we please very machine needs need
-report hi hello sir madam bhai
+report hi hello sir madam bhai still again also now does do did
 hai hain ho gaya gayi gaye raha rahi mein ka ki ke ko se bahut bohot ek yeh ye woh
 ide idhe agide aagide agidhe aagidhe thumba tumba ondu idu adu nalli
 है हैं हो गया गई में का की के को बहुत यह ये ಇದೆ ಆಗಿದೆ ತುಂಬಾ ಇದು ಅದು""".split())
 ALIKE = {w: first for first, others in {            # the model writes problems in simple English
-    "dead": "dead start starts starting stop stops stopped work works working run runs running turn turning switching power",
+    "dead": "dead start starts starting stopped work works working power",
     "noise": "noise noises noisy loud sound sounds", "leak": "leak leaks leaking drip drips dripping",
     "cool": "cool cooling cold"}.items() for w in others.split()}
 NOT_KNOWN = re.compile(r"\b(do\s?n.?t|do not|not) (know|sure)\b|\bno idea\b|\b(pata|maloom) nahi|\bnahi pata\b|\bgott?h?illa\b|पता नहीं|ಗೊತ್ತಿಲ್ಲ", re.IGNORECASE)
@@ -45,7 +45,8 @@ def _meaning(problem: str) -> set[str]:
 
 def same(a: str, b: str) -> bool:
     """Do these speak of the same fault? Unsure means no: the person then sees both, and nothing is lost."""
-    return bool(_meaning(a) & _meaning(b)) or tidy(a).lower() == tidy(b).lower()
+    x, y = _meaning(a), _meaning(b)
+    return x == y or bool(x and y) and (x <= y or y <= x)
 
 
 def together(before: str, now: str) -> str:

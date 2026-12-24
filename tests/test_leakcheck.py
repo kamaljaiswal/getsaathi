@@ -9,7 +9,8 @@ A, B = "98450" + "12345", "98450" + "12346"
 
 
 def test_phone_numbers_are_seen_however_they_are_written():
-    for line in (f"Call me on {A}.", f"{A} {B}", f"({A[:5]}) {A[5:]}", f"n{A}", f"tel_{A}", f"+91 {A[:5]} {A[5:]}", f"91-{A}"):
+    for line in (f"Call me on {A}.", f"{A} {B}", f"({A[:5]}) {A[5:]}", f"n{A}", f"tel_{A}", f"+91 {A[:5]} {A[5:]}", f"91-{A}", f"{A[:5]}.{A[5:]}", f"{A[:5]}/{A[5:]}",
+                 f"{A[:5]}\t{A[5:]}", f"{A[:5]}\u00a0{A[5:]}", f"{A[:5]} {A[5:]} {B[:5]} {B[5:]}"):
         assert leakcheck.phones(line), line
 
 

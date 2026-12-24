@@ -10,6 +10,8 @@ from agentkit.identity import Caller, current_caller
 # When set to a list, gets {"tool": name, "ms": int} for each call that was let through. Never the inputs.
 calls: ContextVar[list | None] = ContextVar("calls", default=None)
 
+nth: ContextVar[int] = ContextVar("nth", default=0)      # inside a tool: which call of it this is, for this message
+
 
 def allowed(me: Caller | None, tool) -> bool:
     """Known caller, tool on the running agent's list, and role on the tool's list."""
@@ -28,9 +30,11 @@ class Policy(Middleware):
         tool = await context.fastmcp_context.fastmcp.get_tool(name)
         if not allowed(current_caller.get(None), tool):
             raise ToolError("Not available.")
-        start = time.perf_counter()
+        start, seen, this = time.perf_counter(), calls.get(), {"tool": name, "ms": 0}
+        if seen is not None:
+            seen.append(this)
+            nth.set(sum(x["tool"] == name for x in seen))
         try:
             return await call_next(context)
         finally:
-            if (seen := calls.get()) is not None:
-                seen.append({"tool": name, "ms": round((time.perf_counter() - start) * 1000)})
+            this["ms"] = round((time.perf_counter() - start) * 1000)

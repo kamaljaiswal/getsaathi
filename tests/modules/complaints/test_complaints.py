@@ -213,3 +213,11 @@ def test_vague(text):
 @pytest.mark.parametrize("text", ["not working", "not starting", "belt", "awaaz aa rahi hai", "kelasa madtilla", "ಸ್ಟಾರ್ಟ್ ಆಗ್ತಿಲ್ಲ"])
 def test_clear_enough(text):
     assert not rules.vague(text, "Treadmill 3")
+
+
+@pytest.mark.parametrize("a, b, same", [
+    ("not starting", "still dead", True), ("belt is torn", "the belt is torn and loose", True), ("noisy", "loud noise", True),
+    ("not starting", "does not stop", False), ("not starting", "running too fast", False), ("motor is noisy", "motor is sparking", False),
+    ("handle is loose", "handle gives shock", False), ("belt is torn", "belt is slipping badly", False)])
+def test_the_same_fault_or_another(a, b, same):
+    assert rules.same(a, b) == rules.same(b, a) == same

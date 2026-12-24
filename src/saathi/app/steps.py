@@ -120,15 +120,19 @@ class Conversation:
                 return True
             if version != str(draft.version) or (verb == "yes" and draft.asks):
                 turn.out.append(drafts.show(draft, me.address))      # the question has changed since that button
+                turn.settled = True
                 return True
             yes, no = verb == "yes", verb == "no"
         else:
             yes, no = words.is_yes(m.text), words.is_no(m.text)
         if not draft:
             return (yes or no) and await self._to_nothing(turn)
+        if m.kind != "tap" and not yes and not no:
+            await self._look(turn)                       # an answer may tell of a danger too
         async with db.tx(me.tenant) as c:
             if (yes or no) and m.kind != "tap" and not await outbox.had_seen(c, me.address, draft.about, m.id):
                 turn.out.append(drafts.show(draft, me.address))      # their words were for an older question
+                turn.settled = True
                 return True
             if draft.asks and not (no and not draft.asks.no_is_answer):
                 out = await drafts.answer(c, me, draft, m.text)
@@ -153,17 +157,23 @@ class Conversation:
         say(turn, NOTHING)
         return True
 
+    async def _look(self, turn: Turn) -> None:
+        """One call to the router for all we want to know. It also sees dangers that the word list does not know."""
+        if turn.likely or not turn.message.text.strip():
+            return
+        questions = {"wants": self.labels, "danger": DANGER} | ({"answers": ANSWERS} if turn.draft else {})
+        turn.likely = await self.router.decide(turn.message.text, questions)
+        if turn.likely["danger"].get("danger", 0) >= MAYBE_DANGER and not turn.told:
+            await self._warn(turn.me, turn.message)
+            turn.told.append(WARNING)
+
     async def route(self, turn: Turn) -> str | None:
         text = turn.message.text
         if turn.message.kind == "tap" or not text.strip():
             return None
-        questions = {"wants": self.labels, "danger": DANGER} | ({"answers": ANSWERS} if turn.draft else {})
-        got = await self.router.decide(text, questions)
-        turn.label, turn.score = best(got["wants"])
-        if got["danger"].get("danger", 0) >= MAYBE_DANGER and not turn.told:      # what the word list does not know
-            await self._warn(turn.me, turn.message)
-            turn.told.append(WARNING)
-        if turn.draft and best(got["answers"])[0] == "correction":
+        await self._look(turn)
+        turn.label, turn.score = best(turn.likely["wants"])
+        if turn.draft and best(turn.likely["answers"])[0] == "correction":
             turn.corrects = True
             return "service"
         if turn.score < SURE or turn.label not in self.labels:

@@ -60,9 +60,16 @@ async def back_to_open(c, id: int) -> None:
     await c.execute("update complaint set status = 'open', told_at = null where id = %s and status = 'told'", (id,))
 
 
-async def join(c, me: Caller, id: int, problem: str) -> None:
-    """`problem`: all that is known now, in the words of both."""
+async def told_again(c, id: int) -> None:
+    await c.execute("update complaint set status = 'told', told_at = now() where id = %s and status = 'open'", (id,))
+
+
+async def describe(c, id: int, problem: str) -> None:
+    """All that is known now, in the words of everybody who reported it."""
     await c.execute("update complaint set problem = %s where id = %s", (problem, id))
+
+
+async def join(c, me: Caller, id: int) -> None:
     await c.execute("update complaint set also = array_append(also, %s) where id = %s and raised_by <> %s and not %s = any(also)",
                     (me.id, id, me.id, me.id))
 

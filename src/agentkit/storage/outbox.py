@@ -50,9 +50,11 @@ async def asked(c, to: str) -> bool:
 
 
 async def had_seen(c, to: str, about: dict, message: str) -> bool:
-    """Had we sent them this before their message came in? Else their words answer something else."""
-    return bool(await db.one(c, "select 1 as yes from outbound where recipient = %s and about @> %s and sent_at"
-                                " <= coalesce((select created_at from inbound where id = %s), now()) limit 1", to, Jsonb(about), message))
+    """Was this the last thing they got before they wrote? Else an "ok" may be to an alarm or some other news."""
+    last = await db.one(c, "select about @> %s as this from outbound where recipient = %s and sent_at"
+                           " <= coalesce((select created_at from inbound where id = %s), now()) order by sent_at desc, id desc limit 1",
+                        Jsonb(about), to, message)
+    return bool(last and last["this"])
 
 
 async def send_one(channels: dict[str, Channel], lost: Lost | None = None) -> bool:

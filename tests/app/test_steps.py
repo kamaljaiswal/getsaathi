@@ -4,6 +4,7 @@ from itertools import count
 import pytest
 
 from agentkit import memory as kept
+from agentkit.mcp import policy
 from agentkit.messages import Inbound, Outbound, Receipt
 from agentkit.sarvam.scripted import ScriptedChat, ScriptedRouter
 from agentkit.storage import db, inbox, outbox
@@ -11,11 +12,11 @@ from saathi.app import steps, wiring
 from saathi.app.settings import settings
 from saathi.modules import complaints
 
-ROUTES = [(r"^no wait|^yes but", "correction"), (r"broken|starting|sparks|kharab", "service"), (r"warranty|amc|where|safe", "general"), (r"^(hello|good)", "greeting"), (r"cricket", "off_topic")]
+ROUTES = [(r"^no wait|^yes but", "correction"), (r"broken|cooling|starting|sparks|kharab", "service"), (r"warranty|amc|where|safe", "general"), (r"^(hello|good)", "greeting"), (r"cricket", "off_topic")]
 CHAT = [(r"no wait.*hall|yes but.*hall", ("complaints_report", {"machine": "hall ac", "problem": ""})),
         (r"also.*hall ac", ("complaints_report", {"machine": "hall ac", "problem": "not starting"})),
         (r"t3 is not starting|sparks", ("complaints_report", {"machine": "T3", "problem": "not starting"})),
-        (r"hall ac is broken", ("complaints_report", {"machine": "hall ac", "problem": "not cooling"})),
+        (r"hall ac is (broken|not cooling)", ("complaints_report", {"machine": "hall ac", "problem": "not cooling"})),
         (r"amc", ("cover_check", {"words": "hall ac"})), (r"warranty", ("desk_pass_on", {"to": "service"})),
         (r"kharab", ("desk_pass_on", {"to": "general"})),
         (r"where.*lie", "I have reported it to FitWorld."), (r"where.*fine", "Yes, it is safe to use."), (r"where", "By the door.")]
@@ -249,7 +250,7 @@ def test_a_yes_is_only_for_a_question_they_were_sent(gym, run):
     async def work():
         t = await talk()
         await t.say("T3 is not starting")
-        await t.say("also the hall ac is broken")
+        await t.say("also the hall ac is not cooling")
         assert "console:coolcare" not in await both(t, "yes", "yes") and len(await saved(gym)) == 1
         assert "Hall AC" in t.sent[-1].text
         await t.say("yes")
@@ -261,7 +262,7 @@ def test_a_yes_to_a_question_that_expired_does_not_agree_to_the_next(gym, run):
     async def work():
         t = await talk()
         await t.say("T3 is not starting")
-        await t.say("also the hall ac is broken")
+        await t.say("also the hall ac is not cooling")
         async with db.tx(gym) as c:
             await c.execute("update draft set created_at = now() - interval '25 hours' where state = 'open'")
         got = await t.say("yes")
@@ -296,7 +297,7 @@ def test_the_same_message_handled_twice_makes_one_draft(gym, run):
         t = await talk()
         await t.say("T3 is not starting")
         for _ in range(2):
-            await t.app.handle(Inbound("x", "console:ravi", "text", "also the hall ac is broken"))
+            await t.app.handle(Inbound("x", "console:ravi", "text", "also the hall ac is not cooling"))
         async with db.tx(gym) as c:
             assert len(await db.rows(c, "select 1 from draft")) == 2
     run(work())
@@ -342,6 +343,10 @@ def test_when_the_vendor_did_not_get_it_everybody_who_was_told_so_hears_of_it(gy
         assert {m.to for m in t.sent if "did not get my message about Treadmill 3" in m.text} == {"console:ravi", "console:suresh"}
         [one] = await saved(gym)
         assert one["status"] == "open" and one["told_at"] is None
+        t.send = Talk.send.__get__(t)
+        assert "Shall I try again?" in (await t.say("T3 is not starting"))[-1]
+        await t.say("yes")
+        assert "Treadmill 3" in next(m.text for m in reversed(t.sent) if "fitworld" in m.to) and (await saved(gym))[0]["status"] == "told"
     run(work())
 
 
@@ -355,4 +360,44 @@ def test_a_correction_is_not_the_answer_to_what_is_wrong(gym, run):
             assert text not in " ".join(await t.say(text))
             await t.say("no")
         assert not await saved(gym)
+    run(work())
+
+
+def test_ok_to_an_alarm_is_not_a_yes_to_an_older_question(gym, run):
+    async def work():
+        t = await talk()
+        await t.say("the hall ac is not cooling", who="suresh")
+        await t.say("T3 is on fire")
+        got = await t.say("ok", who="suresh")
+        assert not await saved(gym) and len(got) == 1 and "Hall AC" in got[0]
+        await t.say("ok", who="suresh")
+        assert len(await saved(gym)) == 1
+    run(work())
+
+
+def test_a_danger_told_as_an_answer_is_warned_of(gym, run):
+    async def work():
+        chat = [(r"^T3 kharab", ("complaints_report", {"machine": "T3", "problem": ""})), *CHAT]
+        t = Talk(await wiring.build(lambda: ScriptedChat(rules=chat), ScriptedRouter([(r"red hot", "danger"), (r"^T3", "service")])))
+        await t.say("T3 kharab hai")
+        assert (await t.say("motor is red hot inside"))[0] == steps.WARNING
+        assert any("red hot" in m.text for m in t.sent if m.to == "console:suresh")
+    run(work())
+
+
+def test_two_of_the_same_kind_in_one_message_are_two_reports(gym, run):
+    async def work():
+        from agentkit.identity import current_caller
+        from saathi.modules import people
+        t = await talk()
+        me, seen = await people.at("console:ravi"), []
+        policy.calls.set(seen)
+        from dataclasses import replace
+        from fastmcp import Client
+        current_caller.set(replace(me, turn="z", said="two treadmills are not starting", tools=frozenset({"complaints_report"})))
+        async with Client(t.app.registry) as client:
+            for _ in range(2):
+                await client.call_tool("complaints_report", {"machine": "treadmill", "problem": "not starting"})
+        async with db.tx(gym) as c:
+            assert [r["state"] for r in await db.rows(c, "select state from draft order by id")] == ["open", "queued"]
     run(work())
