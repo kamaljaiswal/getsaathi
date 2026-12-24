@@ -1,0 +1,6 @@
+#!/bin/sh
+# Turn on once after cloning: git config core.hooksPath .githooks
+set -e
+command -v gitleaks >/dev/null || { echo "Install gitleaks first."; exit 1; }
+gitleaks git --staged --no-banner --redact --log-level error .
+python3 scripts/leakcheck.py --staged
