@@ -31,7 +31,9 @@ class _VendorAnswer:
         if len({x.asset for x in chosen}) > 1:
             return Ask("complaint", assets.which([a for a in everything.values() if a.id in {x.asset for x in chosen}]))
         x = chosen[-1]
-        return await self.ready(c, x, f"{everything[x.asset].name} at {await queries.place(c)}", {**data, "complaint": x.id})
+        both = [y.problem for y in waiting if y.asset == x.asset]          # one visit is for all that is wrong with it
+        what = f"{everything[x.asset].name} ({', '.join(both)})" if len(both) > 1 else everything[x.asset].name
+        return await self.ready(c, x, f"{what} at {await queries.place(c)}", {**data, "complaint": x.id})
 
     async def read(self, c, me: Caller, data: dict, field: str, text: str) -> dict | None:
         if field == "day":
@@ -44,8 +46,8 @@ class _VendorAnswer:
 
     async def apply(self, c, me: Caller, data: dict) -> list[Outbound]:
         x = await queries.get(c, data["complaint"])
-        name = (await assets.get(c, x.asset)).name
-        return await self.done(c, me, x, name, data, {"complaint": x.id})
+        same = [await queries.get(c, y.id) for y in await queries.waiting(c, me.id) if y.asset == x.asset]
+        return await self.done(c, me, same, (await assets.get(c, x.asset)).name, data, {"complaint": x.id})
 
 
 class Visit(_VendorAnswer):
@@ -60,13 +62,14 @@ class Visit(_VendorAnswer):
             return Ask("day", f"I cannot note {days.say(day)}. {WHEN} It is for {what}.")
         return Ready(f"{what}: you come on {days.say(day)}. Is that right?", data)
 
-    async def done(self, c, me, x, name, data, about) -> list[Outbound]:
+    async def done(self, c, me, all_, name, data, about) -> list[Outbound]:
         day = date.fromisoformat(data["day"])
-        changed = "now " if x.status == "visit" and x.visit_day != day else ""
-        await queries.move(c, x, "visit", visit_day=day)
+        changed = "now " if any(x.status == "visit" and x.visit_day != day for x in all_) else ""
+        for x in all_:
+            await queries.move(c, x, "visit", visit_day=day)
         line = f"{me.name} will {changed}come for {name} on {days.say(day)}."
         return [Outbound(me.address, "Thank you. I have told them.", about=about),
-                *(Outbound(to, line, about=about) for to in await everybody(c, x))]
+                *(Outbound(p.address, line, about=about) for p in await everybody(c, all_))]
 
 
 class Refuse(_VendorAnswer):
@@ -75,10 +78,13 @@ class Refuse(_VendorAnswer):
     async def ready(self, c, x, what, data) -> Ready:
         return Ready(f"{what}: you cannot do this repair. Shall I tell them so?", data)
 
-    async def done(self, c, me, x, name, data, about) -> list[Outbound]:
-        await queries.move(c, x, "refused")
-        line = f"{me.name} cannot repair {name}. They wrote: \"{data['said'][:300]}\". Please call them, or somebody else."
-        return [Outbound(me.address, "Okay. I have told them.", about=about), *(Outbound(to, line, about=about) for to in await everybody(c, x))]
+    async def done(self, c, me, all_, name, data, about) -> list[Outbound]:
+        for x in all_:
+            await queries.move(c, x, "refused")
+        line = f"{me.name} cannot repair {name}."            # their own words may name a price, which is for managers only
+        more = f" They wrote: \"{data['said'][:300]}\". Please call them, or somebody else."
+        return [Outbound(me.address, "Okay. I have told them.", about=about),
+                *(Outbound(p.address, line + (more if p.role == "manager" else ""), about=about) for p in await everybody(c, all_))]
 
 
 class Repaired(_VendorAnswer):
@@ -88,16 +94,19 @@ class Repaired(_VendorAnswer):
     async def ready(self, c, x, what, data) -> Ready:
         return Ready(f"{what} is repaired. Is that right?", data)
 
-    async def done(self, c, me, x, name, data, about) -> list[Outbound]:
-        who = await people.get(c, x.raised_by)
-        asked = await drafts.ask(c, me, who, "complaints.close" if who.role == "manager" else "complaints.fix", {"complaint": x.id, "vendor_says": me.name})
+    async def done(self, c, me, all_, name, data, about) -> list[Outbound]:
+        here, asked = {p.id: p for p in await people.everyone(c) if p.address}, []
+        for x in all_:                                       # whoever reported it, or the managers if they have left
+            for who in [here[x.raised_by]] if x.raised_by in here else await people.managers(c):
+                asked += await drafts.ask(c, me, who, "complaints.close" if who.role == "manager" else "complaints.fix",
+                                          {"complaint": x.id, "vendor_says": me.name, "as": queries.stamp(x)})
         return [Outbound(me.address, "Thank you. I am asking them to check it.", about=about), *asked]
 
 
-async def everybody(c, x: queries.Complaint) -> list[str]:
-    """Those who should hear about it, each once."""
-    raised = [(await people.get(c, id)).address for id in (x.raised_by, *x.also)]
-    return list(dict.fromkeys(a for a in [*raised, *(m.address for m in await people.managers(c))] if a))
+async def everybody(c, all_: list[queries.Complaint]) -> list[Caller]:
+    """Those who should hear about it and are still here."""
+    raised = {id for x in all_ for id in (x.raised_by, *x.also)}
+    return [p for p in await people.everyone(c) if p.address and (p.role == "manager" or p.id in raised)]
 
 
 async def pass_on(c, me: Caller, text: str) -> list[Outbound]:
@@ -106,4 +115,4 @@ async def pass_on(c, me: Caller, text: str) -> list[Outbound]:
     about = {"complaint": waiting[-1].id} if len({x.id for x in waiting}) == 1 else {}
     what = f" about {(await assets.get(c, waiting[0].asset)).name}" if about else ""
     return [Outbound(me.address, "Thank you. I have passed it on.", about=about),
-            *(Outbound(m.address, f"{me.name} wrote{what}: \"{rules.tidy(text)}\"", about=about) for m in await people.managers(c))]
+            *(Outbound(m.address, f"{me.name} wrote{what}: \"{' '.join(text.split())[:1000]}\"", about=about) for m in await people.managers(c))]

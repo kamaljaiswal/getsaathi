@@ -1,15 +1,15 @@
 """It is working again: staff say so, a manager closes it."""
 from agentkit import drafts
+from agentkit.drafts import asking
 from agentkit.identity import Caller
 from agentkit.messages import Outbound
 from agentkit.module import Ask, Gone, Ready
 from saathi.modules import assets, people, vendors
-from saathi.modules.complaints import money, queries, rules
+from saathi.modules.complaints import money, queries, rules, state
 from saathi.modules.complaints.actions import to_vendor
 
 CLOSED = "That one is already closed."
-NOT = set("not nahi nahin still illa again agtilla aagtilla नहीं ಇಲ್ಲ".split())
-WORKS = set("working work starting running cooling fixed repaired stopped broken bad same kharab band chal chalu theek agtilla aagtilla sari चल ठीक ಸರಿ".split())
+CHANGED = "That has changed since I asked, so there is nothing to answer."
 
 
 class _Repair:
@@ -23,8 +23,10 @@ class _Repair:
         if len({x.asset for x in found}) > 1:
             return Ask("complaint", assets.which([a for a in everything.values() if a.id in {x.asset for x in found}]))
         x = found[0]
+        if data.get("as", queries.stamp(x)) != queries.stamp(x):
+            return Gone(CHANGED)
         vendor = await vendors.get(c, x.vendor) if x.vendor else None
-        return await self.ready(c, me, x, everything[x.asset].name, vendor, {**data, "complaint": x.id})
+        return await self.ready(c, me, x, await _name(c, x), vendor, {**data, "complaint": x.id})
 
     async def read(self, c, me: Caller, data: dict, field: str, text: str) -> dict | None:
         if field == "complaint":
@@ -32,6 +34,11 @@ class _Repair:
             ids = {x.asset for x in found}
             one = assets.pick(text, [a for a in await assets.everything(c) if a.id in ids])
             return {**data, "complaint": next(x.id for x in found if x.asset == one.id)} if one else None
+        everything = await assets.everything(c)
+        x = await queries.get(c, data["complaint"])
+        about = next(a for a in everything if a.id == x.asset)
+        if asking(text) or assets.names_another(text, about, everything):
+            return None
         return self.answer(data, field, text)
 
     async def tell_again(self, c, me: Caller, x, name: str, data: dict) -> list[Outbound]:
@@ -44,6 +51,13 @@ class _Repair:
         if vendor:
             out.append(await to_vendor(c, vendor, x.asset, f"still not working after the repair ({x.problem})", about))
         return out + [Outbound(m.address, f"{me.name} says that {name} is still not working. {result}", about=about) for m in others]
+
+    async def the_others(self, c, me: Caller, x, data: dict) -> None:
+        """"It works" was said of a machine with two complaints: the other one is asked about next."""
+        if "words" in data:
+            for y in await queries.unfinished(c, me):
+                if y.asset == x.asset and y.id != x.id:
+                    await drafts.start(c, me, self.name, {"complaint": y.id, "said": "", "as": queries.stamp(y)}, nth=y.id)
 
     @staticmethod
     def not_working(name: str, vendor, data: dict) -> Ready:
@@ -66,12 +80,12 @@ class Fix(_Repair):
 
     @staticmethod
     def answer(data, field, text) -> dict | None:
-        works = {"yes": True, "no": False}.get(text, False if says_broken(text) else None)
+        works = {"yes": True, "no": False}.get(text, state.works(text))
         return {**data, "works": works} if works is not None else None
 
     async def apply(self, c, me, data) -> list[Outbound]:
         x = await queries.get(c, data["complaint"])
-        name = (await assets.get(c, x.asset)).name
+        name = await _name(c, x)
         if data.get("works") is False:
             return await self.tell_again(c, me, x, name, data)
         managers = await people.managers(c)
@@ -79,7 +93,8 @@ class Fix(_Repair):
         out = [Outbound(me.address, f"Good. I am asking {rules.names([m.name for m in managers])} to close it." if managers else "Good. I have noted it.",
                         about={"complaint": x.id})]
         for m in managers:
-            out += await drafts.ask(c, me, m, "complaints.close", {"complaint": x.id, "staff_says": me.name})
+            out += await drafts.ask(c, me, m, "complaints.close", {"complaint": x.id, "staff_says": me.name, "as": queries.stamp(await queries.get(c, x.id))})
+        await self.the_others(c, me, x, data)
         return out
 
 
@@ -93,7 +108,7 @@ class Close(_Repair):
         who = data.get("staff_says") or data.get("vendor_says")
         good = f"{who} says that {name} is working." if who else f"Good, {name} is working."
         came = vendor and (x.told_at or x.visit_day)
-        if not came:
+        if not came and data.get("amount") is None:
             return Ready(f"{good} Shall I close it?", data)
         if data.get("amount") == "?":
             return Ready(f"{good} Shall I close it, with the cost not known?", data, agreed=True)
@@ -108,20 +123,21 @@ class Close(_Repair):
     def answer(data, field, text) -> dict | None:
         if text == "yes":
             return {**data, "charged": True}
+        if text != "no" and state.works(text) is False:
+            return {**data, "works": False}
         cost = "0" if text == "no" else money.amount(text)
         if cost is not None:
             return {**data, "amount": cost, "asked": True}
-        if says_broken(text):
-            return {**data, "works": False}
         return {**data, "amount": "?"} if rules.NOT_KNOWN.search(text) else None
 
     async def apply(self, c, me, data) -> list[Outbound]:
         x = await queries.get(c, data["complaint"])
-        name = (await assets.get(c, x.asset)).name
+        name = await _name(c, x)
         if data.get("works") is False:
             return await self.tell_again(c, me, x, name, data)
         cost = data.get("amount") if data.get("amount") != "?" else None
         await queries.move(c, x, "closed", amount=cost)
+        await self.the_others(c, me, x, data)
         about, note = {"complaint": x.id}, ""
         if cost is not None and x.contract:
             vendor = await vendors.get(c, x.vendor)
@@ -129,7 +145,7 @@ class Close(_Repair):
                 note = " It was covered, so you paid nothing."
             else:
                 note = f" {vendor.name} charged {money.say(cost)}, though {name} is under their warranty or AMC. You may want to ask them why."
-        raised = [await people.get(c, id) for id in dict.fromkeys((x.raised_by, *x.also))]
+        raised = [p for p in await people.everyone(c) if p.id in (x.raised_by, *x.also)]
         managers = [m for m in await people.managers(c) if m.id != me.id]
         return [Outbound(me.address, f"Closed: {name}.{note}", about=about), *(Outbound(m.address, f"{me.name} closed {name}.{note}", about=about) for m in managers),
                 *(Outbound(p.address, f"{name} is repaired and closed. Thank you.", about=about) for p in raised if p.role == "staff" and p.address)]
@@ -146,7 +162,7 @@ async def candidates(c, me: Caller, data: dict) -> list[queries.Complaint]:
     return [x for x in there if me.id in (x.raised_by, *x.also)] or there
 
 
-def says_broken(text: str) -> bool:
-    """"Still not working". Only asked about a machine that should work now."""
-    said = set(drafts.split(text))
-    return bool(said & NOT and said & WORKS)
+async def _name(c, x: queries.Complaint) -> str:
+    """Its name, and which of its faults if there are more."""
+    name = (await assets.get(c, x.asset)).name
+    return f"{name} ({x.problem})" if await queries.several(c, x.asset) else name

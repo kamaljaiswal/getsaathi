@@ -26,4 +26,12 @@ async def get(c, id: int) -> Vendor:
     r = await db.one(c, "select * from vendor where id = %s", id)
     if not r:
         raise LookupError(f"no vendor {id}")
+    return _vendor(r)
+
+
+async def everyone(c) -> list[Vendor]:
+    return [_vendor(r) for r in await db.rows(c, "select * from vendor order by id")]
+
+
+def _vendor(r: dict) -> Vendor:
     return Vendor(r["id"], r["name"], r["address"], r["language"], r["messages_ok_at"] is not None, r["calls_ok_at"] is not None)

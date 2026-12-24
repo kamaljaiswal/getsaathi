@@ -123,12 +123,12 @@ class ReportFault:
 async def to_vendor(c, vendor, asset: int, problem: str, about: dict) -> Outbound:
     asset = await assets.get(c, asset)
     machine = f"{asset.name}, {asset.place}," if asset.place else asset.name
-    return Outbound(vendor.address, rules.to_vendor(vendor.name, await queries.place(c), machine, problem), about=about)
+    return Outbound(vendor.address, rules.to_vendor(vendor.name, await queries.place(c), machine, problem), about={**about, "request": True})
 
 
 async def not_told(c, message: Outbound, certain: bool) -> list[Outbound]:
     """Our message to a vendor did not go, or may not have. Those who read "I have told them" must hear of it."""
-    x = await queries.get(c, message.about["complaint"]) if "complaint" in message.about else None
+    x = await queries.get(c, message.about["complaint"]) if "request" in message.about else None
     vendor = await vendors.get(c, x.vendor) if x and x.vendor else None
     if not vendor or vendor.address != message.to:
         return []

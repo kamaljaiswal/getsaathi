@@ -1,6 +1,12 @@
 # Everything here is made up. Dates are days from today.
 place: Pragati Gym
 main: true
+about: A small gym
+try:                             # what a visitor to the web page may say as each of them
+  ravi: ["Treadmill start aagtilla, bagilu hattira iro du", "treadmill 1 is making a loud noise", "burning smell from treadmill 2"]
+  suresh: ["what is ending this month?", "hall AC thanda nahi kar raha", "how many complaints are open?"]
+  fitworld: ["kal 11 baje aa jaunga", "kaam ho gaya"]
+  coolcare: ["Wednesday", "visit charge will be 300"]
 people:
   - {key: suresh, name: Suresh, role: manager, language: hi}
   - {key: ravi, name: Ravi, role: staff, language: kn}

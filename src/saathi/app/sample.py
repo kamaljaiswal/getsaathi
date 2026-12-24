@@ -7,21 +7,26 @@ import psycopg
 import yaml
 
 
-def load(owner_url: str, path: Path, prefix: str = "console", visitor: str | None = None, today: date | None = None) -> int:
-    """Everybody's address is "<prefix>:<key>", so a sample person can never be a real phone. Returns the tenant."""
+def load(owner_url: str, path: Path, prefix: str = "console", visitor: str | None = None, today: date | None = None,
+         hours: int | None = None, real: dict[str, str] | None = None) -> int:
+    """Everybody's address is "<prefix>:<key>", so a sample person can never be a real phone. Returns the tenant.
+
+    hours: how long it is kept. real: addresses of real people instead; whoever is not in it gets no messages.
+    """
     place = yaml.safe_load(path.read_text())
+    address = lambda key: real.get(key) if real is not None else f"{prefix}:{key}"  # noqa: E731
     with psycopg.connect(owner_url) as c:
         new = lambda sql, *a: c.execute(sql + " returning id", a).fetchone()[0]  # noqa: E731
-        t = new("insert into tenant (name, visitor) values (%s,%s)", place["place"], visitor)
+        t = new("insert into tenant (name, visitor, expires_at) values (%s, %s, now() + make_interval(hours => %s))", place["place"], visitor, hours)
         day = today or c.execute("select (now() at time zone timezone)::date from tenant where id = %s", (t,)).fetchone()[0]
         after = lambda n: None if n is None else day + timedelta(days=n)  # noqa: E731
         for p in place["people"]:
             new("insert into person (tenant, name, role, address, language) values (%s,%s,%s,%s,%s)",
-                t, p["name"], p["role"], f"{prefix}:{p['key']}", p.get("language", "en"))
+                t, p["name"], p["role"], address(p["key"]), p.get("language", "en"))
         vendors = {v["key"]: new(
             "insert into vendor (tenant, name, address, language, messages_ok_at, calls_ok_at) values (%s,%s,%s,%s,"
-            " case when %s then now() end, case when %s then now() end)", t, v["name"], f"{prefix}:{v['key']}",
-            v.get("language", "en"), v.get("messages_ok", False), v.get("calls_ok", False)) for v in place["vendors"]}
+            " case when %s then now() end, case when %s then now() end)", t, v["name"], address(v["key"]),
+            v.get("language", "en"), v.get("messages_ok", False) and bool(address(v["key"])), v.get("calls_ok", False)) for v in place["vendors"]}
         assets = {a["tag"]: new("insert into asset (tenant, tag, name, place, also_called) values (%s,%s,%s,%s,%s)",
                                 t, a["tag"], a["name"], a.get("place"), a.get("also_called", [])) for a in place["assets"]}
         for k in place["contracts"]:

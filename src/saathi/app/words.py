@@ -16,6 +16,7 @@ nahi nahin nai nahee mat chhodo chodo rehne
 beda bedi illa bidi
 नहीं नही मत ना रद्द
 ಬೇಡ ಇಲ್ಲ""".split())
+STOP = set("cancel stop dont never forget leave mat chhodo chodo rehne मत रद्द bidi".split())
 # "Do it" and "tell them" agree when said alone, and only add weight next to a yes or a no.
 DO = set("""
 do go ahead send tell save proceed
@@ -107,6 +108,11 @@ def is_yes(text: str) -> bool:
 def is_no(text: str) -> bool:
     said = set(split(text))
     return "?" not in text and "？" not in text and bool(said & NO) and said <= NO | DO | FILLER
+
+
+def stops(text: str) -> bool:
+    """A "no" that means "leave it", and answers no question."""
+    return is_no(text) and bool(set(split(text)) & STOP)
 
 
 def language(text: str) -> str | None:

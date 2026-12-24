@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Say what is broken in your own language. Saathi checks the warranty and tells the right vendor once you say yes.">
+<title>Saathi</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b5d4e'/%3E%3Cpath d='M9 17l5 5 9-11' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/page/app.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><strong>Saathi</strong><span id="place"></span></div>
+  <button id="again" class="quiet" hidden>Change place</button>
+</header>
+
+<main id="welcome" hidden>
+  <h1>Say what is broken.<br>It gets repaired.</h1>
+  <p class="lead">Write in English, Hindi or Kannada. Saathi finds the machine, checks its warranty or yearly service contract, and tells the right vendor once you say yes.</p>
+  <h2>Pick a place to try</h2>
+  <div id="places" class="places"></div>
+  <p class="small">You play everybody: the person who reports, the manager and the vendor. All people and data are made up, and nothing reaches a real phone. Please do not write anything private. Your copy is deleted after 24 hours.</p>
+</main>
+
+<main id="demo" hidden>
+  <nav class="tabs" role="tablist" aria-label="Who to be"></nav>
+  <div class="chats"></div>
+  <section id="board" class="board" aria-label="Manager's board"></section>
+  <p class="small">All people and data are made up. Nothing reaches a real phone. <span id="left"></span></p>
+</main>
+
+<div id="note" role="status" aria-live="polite"></div>
+<noscript><p class="small">This page needs JavaScript.</p></noscript>
+<script src="/page/app.js" defer></script>
+</body>
+</html>

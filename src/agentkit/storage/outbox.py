@@ -49,12 +49,34 @@ async def asked(c, to: str) -> bool:
     return bool(last and "?" in (last["text"] or ""))
 
 
+async def last_place(c, to: str, message: str) -> int | None:
+    """Whose message had they got last when they wrote this one?"""
+    last = await db.one(c, "select tenant from outbound where recipient = %s and tenant is not null and sent_at"
+                           " <= coalesce((select created_at from inbound where id = %s), now()) order by sent_at desc, id desc limit 1", to, message)
+    return last["tenant"] if last else None
+
+
 async def had_seen(c, to: str, about: dict, message: str) -> bool:
     """Was this the last thing they got before they wrote? Else an "ok" may be to an alarm or some other news."""
     last = await db.one(c, "select about @> %s as this from outbound where recipient = %s and sent_at"
                            " <= coalesce((select created_at from inbound where id = %s), now()) order by sent_at desc, id desc limit 1",
                         Jsonb(about), to, message)
     return bool(last and last["this"])
+
+
+async def became(got: Receipt, lost: Lost | None = None) -> None:
+    """The channel tells later what became of a message. News may come late or twice: it never goes back a step."""
+    async with db.tx() as c:
+        row = await db.one(c, "select id, tenant, recipient, body, about from outbound where external_id = %s", got.id)
+    if not row:
+        return
+    before = {"delivered": ["accepted", "unknown"], "read": ["accepted", "unknown", "delivered"], "failed": ["accepted", "unknown"]}[got.state]
+    async with db.tx(row["tenant"]) as c:
+        moved = await db.one(c, "update outbound set state = %s, error = %s, changed_at = now() where id = %s and state = any(%s) returning id",
+                             got.state, got.error, row["id"], before)
+        if moved and got.state == "failed" and lost and row["tenant"]:
+            message = Outbound(row["recipient"], row["body"]["text"], about=row["about"])
+            await put(c, row["tenant"], f"{row['id']}:lost", await lost(c, message, True))
 
 
 async def send_one(channels: dict[str, Channel], lost: Lost | None = None) -> bool:

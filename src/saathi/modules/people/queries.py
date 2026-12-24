@@ -17,6 +17,10 @@ async def get(c, id: int) -> Caller:
     return _caller(row)
 
 
+async def everyone(c) -> list[Caller]:
+    return [_caller(r) for r in await db.rows(c, "select * from person where active order by id")]
+
+
 async def managers(c) -> list[Caller]:
     """Those we can write to."""
     return [_caller(r) for r in await db.rows(

@@ -4,9 +4,9 @@ from saathi.modules.complaints.actions import ReportFault, not_told
 from saathi.modules.complaints.days import find as find_day
 from saathi.modules.complaints.queries import Complaint, open_on, recent, waiting
 from saathi.modules.complaints.repair import Close, Fix
-from saathi.modules.complaints.tools import router
+from saathi.modules.complaints.tools import progress, router
 from saathi.modules.complaints.visit import Refuse, Repaired, Visit, pass_on
 
-__all__ = ["MODULE", "Complaint", "find_day", "not_told", "open_on", "pass_on", "recent", "waiting"]
+__all__ = ["MODULE", "Complaint", "find_day", "not_told", "open_on", "pass_on", "progress", "recent", "waiting"]
 MODULE = Module("complaints", __path__[0], needs=("people", "vendors", "assets", "cover",), tools=router,
                 actions=(ReportFault(), Fix(), Close(), Visit(), Refuse(), Repaired()))

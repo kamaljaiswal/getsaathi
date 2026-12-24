@@ -47,6 +47,8 @@
 - {say: "the hall AC is cooling now, thanks", agent: service, tool: complaints_fix}
 - {say: "haan chal raha hai ab treadmill 3", agent: service, tool: complaints_fix}
 - {say: "water purifier repair aytu, nalli sari ide", agent: service, tool: complaints_fix}
+- {say: "Treadmill start aagtilla, bagilu hattira iro du", agent: service, tool: complaints_report}
+- {say: "laptop 11 on nahi ho raha", agent: service}
 # What a vendor writes back.
 - {say: "Tuesday morning", vendor: day}
 - {say: "kal 11 baje aaunga", vendor: day}

@@ -1,4 +1,4 @@
 #!/bin/sh
 set -e
-gitleaks git --no-banner --redact --log-level error .
+gitleaks git --no-banner --redact --verbose --log-level error .
 python3 scripts/leakcheck.py

@@ -1,5 +1,11 @@
 # Another kind of place, with no change in the code. Everything here is made up. Dates are days from today.
 place: Neem Tree Software
+about: A software company with 50 people
+try:
+  farhan: ["laptop 11 on nahi ho raha", "the wifi router is not working"]
+  anita: ["who can fix the printer? it is jammed", "which warranty ends first?"]
+  laptopcare: ["will come tomorrow", "it is repaired"]
+  printwell: ["naale bartini", "kelsa aytu"]
 people:
   - {key: anita, name: Anita, role: manager, language: en}
   - {key: farhan, name: Farhan, role: staff, language: hi}

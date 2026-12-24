@@ -59,7 +59,7 @@ async def main() -> int:
                 ok = danger == case.get("danger", False)
                 return ok, f"{'ok  ' if ok else 'MISS'} {time.time() - start:4.1f}s  danger={danger!s:<21} {case['say']}"
             label, score = best(got["wants"])
-            agent, tool = (label if score >= 0.7 else "general"), None
+            agent, tool = (label if score >= (steps.LIKELY if label in app.agents else steps.SURE) else "general"), None
             if agent in app.agents:
                 me = await people.at(f"{prefix}:suresh")
                 me, talk = replace(me, turn=case["say"], said=case["say"]), [HumanMessage(case["say"])]

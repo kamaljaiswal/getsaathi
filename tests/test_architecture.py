@@ -65,7 +65,7 @@ def test_files_stay_small():
 
 def test_no_industry_and_no_phone_number_in_the_code():
     wrong = []
-    for f in [*FILES, *SRC.rglob("*.yaml"), *SRC.rglob("*.md"), *SRC.rglob("*.sql")]:
+    for f in [*FILES, *SRC.rglob("*.html"), *SRC.rglob("*.js"), *SRC.rglob("*.yaml"), *SRC.rglob("*.md"), *SRC.rglob("*.sql")]:
         text = f.read_text()
         wrong += [f"{f.name}: {m}" for m in INDUSTRY.findall(text)] + [f"{f.name}: a number" for _ in re.findall(r"\d{10,}", text)]
     assert not wrong

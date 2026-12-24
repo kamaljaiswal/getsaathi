@@ -52,10 +52,16 @@ async def start(c, whom: Caller, action: str, data: dict, nth: int = 0) -> None:
 async def ask(c, me: Caller, whom: Caller, action: str, data: dict) -> list[Outbound]:
     """What I said needs an answer from another person: start one for them and give its question. Nothing to send if another of theirs is open: it comes after that."""
     whom = replace(whom, turn=me.turn)
+    shown = await expire(c, whom)                        # an old one must not stand in the way
     before = await current(c, whom)
     await start(c, whom, action, data)
     now = await current(c, whom)
-    return [show(now, whom.address)] if now and not before else []
+    return shown or ([show(now, whom.address)] if now and not before else [])
+
+
+async def owns(c, me: Caller, id: str) -> bool:
+    """Was this one ever put to them?"""
+    return id.isdecimal() and await db.one(c, "select 1 as yes from draft where id = %s and who = %s", int(id), me.who) is not None
 
 
 async def replace_with_new(c, me: Caller, wrong: Draft) -> bool:
@@ -139,13 +145,12 @@ async def drop(c, me: Caller, draft: Draft) -> list[Outbound]:
     return [Outbound(me.address, "Okay, I have not done anything."), *await _next(c, me)]
 
 
-async def expire(c, me: Caller) -> None:
+async def expire(c, me: Caller) -> list[Outbound]:
     """Drop what is older than a day. A younger one that waited behind it opens."""
     await _lock(c, me)
     await c.execute("update draft set state = 'dropped' where who = %s and state in ('open', 'queued')"
                     " and created_at < now() - interval '1 day'", (me.who,))
-    if not await current(c, me):
-        await _next(c, me)
+    return [] if await current(c, me) else await _next(c, me)
 
 
 async def _lock(c, me: Caller) -> None:

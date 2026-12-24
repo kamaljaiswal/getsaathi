@@ -17,3 +17,4 @@ data/
 *.mp4
 .DS_Store
 compose.private.yml
+.gstack/

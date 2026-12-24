@@ -103,6 +103,14 @@ def setup(owner_url: str) -> None;  def saver(app_url: str)   # async context ma
 # graph.py
 def build(steps: Steps, agents: dict[str, Agent], memory) -> compiled graph      # Steps is a Protocol implemented by app/steps.py
 ```
+## Channels
+```python
+# agentkit/channels/base.py   Channel: async def send(message, ref) -> Receipt
+# console.py, web.py (Web; mark, talk: what a page shows), whatsapp.py (WhatsApp; verified, parse, receipts)
+# outbox.became(receipt, lost): later news about a sent message
+```
+A new channel is one file with `send`, one line in `app/main.py`, and whatever brings its messages to `Conversation.receive`.
+
 ## app (Agents: steps.py, words.py, agents/*.yaml. Frontend: main.py, chat.py)
 ```python
 # steps.py

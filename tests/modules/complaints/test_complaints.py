@@ -65,7 +65,7 @@ def test_which_one_then_the_vendor_is_told_after_the_yes(gym, run, play):
             "ravi": "Done. I have told FitWorld.", "suresh": "Ravi reported Treadmill 3: not starting. I have told FitWorld."}
         [row] = await saved(gym)
         assert (row["status"], row["covered"], row["told_at"] is not None) == ("told", True, True)
-        assert row["vendor"] and row["contract"] and play.out[0].about == {"complaint": row["id"]}
+        assert row["vendor"] and row["contract"] and play.out[0].about == {"complaint": row["id"], "request": True}
     run(work())
 
 

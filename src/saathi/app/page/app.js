@@ -1,0 +1,181 @@
+"use strict";
+// Everything a person wrote is put on the page as text, never as HTML.
+const $ = (id) => document.getElementById(id);
+const el = (tag, props = {}, ...children) => {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children.filter((c) => c !== null && c !== undefined));
+  return node;
+};
+const ROLES = {
+  staff: ["Staff", "Say what is broken."],
+  manager: ["Manager", "Ask what ends soon, or report something."],
+  vendor: ["Vendor", "Vendors hear from Saathi only after somebody says yes."],
+};
+const chats = {};          // role -> its parts on the page
+let state = null, timer = 0, noteTimer = 0, tab = "staff", asked = 0;
+
+function note(text) {
+  $("note").textContent = text;
+  clearTimeout(noteTimer);
+  noteTimer = setTimeout(() => { $("note").textContent = ""; }, 6000);
+}
+
+async function call(path, body) {
+  const options = body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {};
+  const r = await fetch(path, options);
+  const got = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(typeof got.detail === "string" ? got.detail : "That did not work. Please try again.");
+  return got;
+}
+
+async function welcome() {
+  state = null;
+  $("demo").hidden = $("again").hidden = true;
+  $("welcome").hidden = false;
+  $("place").textContent = "";
+  $("places").replaceChildren(...(await call("/demo/places")).map((p) =>
+    el("button", { type: "button", onclick: () => start(p.id) }, el("b", { textContent: p.name }),
+      el("span", { textContent: `${p.about}. ${p.things} things to look after.` }))));
+}
+
+async function start(place) {
+  const buttons = $("places").querySelectorAll("button");
+  buttons.forEach((b) => { b.disabled = true; });
+  try {
+    await call("/demo/start", { place });
+    build();
+    await look();
+  } catch (e) { note(e.message); }
+  buttons.forEach((b) => { b.disabled = false; });
+}
+
+function build() {
+  state = null;
+  tab = "staff";
+  document.querySelector(".chats").replaceChildren(...Object.entries(ROLES).map(([role, [title]]) => {
+    const log = el("div", { className: "log", tabIndex: 0 });
+    log.setAttribute("aria-label", `${title}'s chat`);
+    const input = el("input", { maxLength: 500, autocomplete: "off", placeholder: "Write a message", enterKeyHint: "send" });
+    input.setAttribute("aria-label", `Message as ${title.toLowerCase()}`);
+    const part = chats[role] = { log, input, title: el("h2"), tries: el("div", { className: "tries" }), key: null, seen: 0,
+      pick: el("select", { hidden: true, onchange: () => { part.key = part.pick.value; part.input.value = ""; draw(); } }) };
+    part.pick.setAttribute("aria-label", `Which ${title.toLowerCase()}`);
+    const form = el("form", { onsubmit: (e) => { e.preventDefault(); send(role, input.value); } }, input, el("button", { textContent: "Send" }));
+    return part.box = el("section", { className: "chat" }, el("header", {}, part.title, part.pick), log, part.tries, form);
+  }));
+  document.querySelector(".tabs").replaceChildren(...[...Object.entries(ROLES).map(([k, v]) => [k, v[0]]), ["board", "Board"]].map(([k, name]) => {
+    const b = el("button", { type: "button", textContent: name, onclick: () => { tab = k; draw(); } });
+    b.setAttribute("role", "tab");
+    b.dataset.tab = k;
+    return b;
+  }));
+}
+
+async function send(role, text, tap = false) {
+  const part = chats[role];
+  if (!text.trim() || part.busy) return;
+  part.busy = true;
+  try {
+    await call("/demo/send", { who: part.key, text, tap });
+    if (!tap) part.input.value = "";
+    await look();
+  } catch (e) { note(e.message); }
+  part.busy = false;
+}
+
+async function look() {
+  clearTimeout(timer);
+  const mine = ++asked;
+  try {
+    const got = await call(`/demo/state?seen=${encodeURIComponent(state ? state.mark : "")}`);
+    if (mine !== asked) return;                       // a newer look is on its way
+    if (!got.started) { if (state) note("This copy has ended."); return void await welcome(); }
+    if (!got.same) { if (!chats.staff) build(); show(got); }
+  } catch (e) { if (mine !== asked) return; }
+  if (!document.hidden) timer = setTimeout(look, state && state.talk.some((m) => m.waiting) ? 700 : 2000);
+}
+
+function show(got) {
+  const before = state;
+  state = got;
+  $("welcome").hidden = true;
+  $("demo").hidden = $("again").hidden = false;
+  $("place").textContent = got.place;
+  for (const [role, part] of Object.entries(chats)) {
+    const people = got.people.filter((p) => p.role === role);
+    if (!people.some((p) => p.key === part.key)) part.key = people[0] && people[0].key;
+    // Somebody else of this role has just got a message: show them, unless you are writing.
+    const known = new Set(before ? before.talk.map((m) => m.id) : []);
+    const fresh = got.talk.filter((m) => !m.mine && !known.has(m.id) && people.some((p) => p.key === m.who)).pop();
+    if (fresh && fresh.who !== part.key && !part.input.value) part.key = fresh.who;
+    part.pick.replaceChildren(...people.map((p) => el("option", { value: p.key, textContent: p.name })));
+    part.pick.value = part.key;
+    part.pick.hidden = people.length < 2;
+  }
+  draw();
+}
+
+function draw() {
+  if (!state) return;
+  for (const [role, part] of Object.entries(chats)) drawChat(role, part);
+  drawBoard();
+  $("board").classList.toggle("off", tab !== "board");
+  $("left").textContent = `${state.left} messages left in this copy.`;
+}
+
+function drawChat(role, part) {
+  const me = state.people.find((p) => p.key === part.key);
+  if (!me) return;
+  const talk = state.talk.filter((m) => m.who === part.key);
+  const [title, hint] = ROLES[role];
+  part.title.replaceChildren(me.name, el("small", { textContent: title }));
+  const rows = [];
+  for (const m of talk) {
+    rows.push(el("div", { className: m.mine ? "msg mine" : "msg", textContent: m.text }));
+    if (m.did) rows.push(el("div", { className: "did", textContent: did(m.did) }));
+  }
+  const last = talk[talk.length - 1];
+  if (last && !last.mine && last.buttons && last.buttons.length) rows.push(el("div", { className: "answers" }, ...last.buttons.map((b) =>
+    el("button", { type: "button", textContent: b.title, onclick: () => send(role, b.id, true) }))));
+  if (talk.some((m) => m.waiting)) rows.push(el("div", { className: "typing", textContent: "Saathi is writing" }));
+  if (!rows.length) rows.push(el("p", { className: "empty", textContent: hint }));
+  part.log.replaceChildren(...rows);
+  part.log.scrollTop = part.log.scrollHeight;
+  const said = new Set(talk.filter((m) => m.mine).map((m) => m.text));
+  const tries = role === "vendor" && !talk.length ? [] : me.try.filter((t) => !said.has(t)).slice(0, 2);
+  part.tries.replaceChildren(...tries.map((t) => el("button", { type: "button", textContent: t,
+    onclick: () => { part.input.value = t; part.input.focus(); } })));
+  const heard = state.talk.filter((m) => !m.mine && state.people.some((p) => p.role === role && p.key === m.who)).length;
+  part.box.classList.toggle("off", tab !== role);
+  const button = document.querySelector(`[data-tab="${role}"]`);
+  if (tab === role || matchMedia("(min-width: 901px)").matches) part.seen = heard;
+  button.classList.toggle("new", heard > part.seen);
+  document.querySelectorAll(".tabs button").forEach((b) => b.setAttribute("aria-selected", b.dataset.tab === tab));
+}
+
+function did(d) {
+  const agents = d.agents.map((a) => a[0].toUpperCase() + a.slice(1) + " agent");
+  const time = `${(d.ms / 1000).toFixed(1)} s`;
+  return agents.length ? [...new Set(agents), ...new Set(d.tools), time].join(", ") : `Handled without an agent, ${time}`;
+}
+
+function drawBoard() {
+  const b = state.board, manager = state.people.find((p) => p.role === "manager");
+  const count = (n, one, many) => el("span", {}, el("b", { textContent: n }), ` ${n === 1 ? one : many}`);
+  const row = (t) => el("tr", {},
+    el("td", {}, t.name, el("small", { textContent: t.place })),
+    el("td", {}, t.cover || "No warranty or AMC", t.until && el("small", {}, t.soon ? el("span", { className: "tag soon", textContent: `Ends ${t.until}` }) : `Until ${t.until}`)),
+    el("td", {}, t.problem ? el("span", { className: "tag bad", textContent: t.problem }) : "Nothing reported", t.stands && el("small", { textContent: t.stands })));
+  const closed = b.closed.map((x) => el("li", { textContent: `${x.name}: ${x.problem}. ${x.paid && x.paid !== "0" ? `Paid Rs ${x.paid}` : "Paid nothing"}${x.vendor ? `, ${x.vendor}` : ""}.` }));
+  $("board").replaceChildren(
+    el("h2", { textContent: `${manager.name}'s board` }),
+    el("p", { className: "sum" }, count(b.broken, "thing to repair", "things to repair"), ", ", count(b.ending, "paper ends", "papers end"), " within 30 days, ", el("b", { textContent: `Rs ${b.spent}` }), " paid for repairs."),
+    el("div", { className: "scroll" }, el("table", {},
+      el("thead", {}, el("tr", {}, ...["What", "Covered by", "Now"].map((h) => el("th", { textContent: h, scope: "col" })))),
+      el("tbody", {}, ...b.things.map(row)))),
+    ...(closed.length ? [el("h2", { textContent: "Closed" }), el("ul", {}, ...closed)] : []));
+}
+
+$("again").onclick = () => { clearTimeout(timer); asked++; welcome().catch((e) => note(e.message)); };
+document.addEventListener("visibilitychange", () => { if (!document.hidden && state) look(); });
+look();

@@ -22,8 +22,10 @@ You need Docker and a [Sarvam API key](https://dashboard.sarvam.ai).
 
 1. `git clone https://github.com/kamaljaiswal/getsaathi.git && cd getsaathi`
 2. `cp .env.example .env`, then put your key in `.env`
-3. `docker compose run --rm --build app python -m saathi.app.chat`
-4. Speak as anybody: `ravi> treadmill is not starting`, `suresh> what is ending this month?`
+3. `docker compose up --build`, then open http://localhost:8000
+4. Pick a place. You play everybody in it: the staff, the manager and the vendor.
+
+Prefer a terminal? `docker compose run --rm --build app python -m saathi.app.chat`, then `ravi> treadmill is not starting`.
 
 The places, their people and their vendors are made up. Nothing can reach a real phone.
 
@@ -64,9 +66,15 @@ pip install -r requirements.txt pytest && PYTHONPATH=src python -m pytest -q    
 python evals/run.py                                                               # real models; needs the key
 ```
 
+## WhatsApp
+
+It stays off until the four WhatsApp values in `.env.example` are set. Point the webhook of your Meta app at `/whatsapp/webhook`, then connect people who agreed to it, with their numbers typed by you and stored only in your database:
+
+`python -m saathi.app.connect sample/gym.yaml suresh=<number> fitworld=<number>`
+
 ## What does not work yet
 
-Built so far: the whole repair, from the report to the vendor's day, "is it working now?" and closing it with what it cost. Next: a web page, the morning message, voice notes, replies in Hindi and Kannada, and WhatsApp.
+Built so far: the whole repair, from the report to the vendor's day, "is it working now?" and closing it with what it cost, on a web page and in the terminal. The WhatsApp channel is written and tested against made-up messages, not yet with a real number. Next: the morning message, voice notes, and replies in Hindi and Kannada.
 
 ## How it was made
 

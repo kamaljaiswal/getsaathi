@@ -12,6 +12,14 @@ class Settings:
     app_password: str
     fixed_today: date | None     # for tests
     has_sarvam_key: bool
+    whatsapp_token: str = ""     # all four, or WhatsApp stays off
+    whatsapp_number: str = ""    # Meta's id of our number, not the number itself
+    whatsapp_secret: str = ""
+    whatsapp_verify: str = ""
+
+    @property
+    def whatsapp(self) -> bool:
+        return all((self.whatsapp_token, self.whatsapp_number, self.whatsapp_secret, self.whatsapp_verify))
 
 
 def settings() -> Settings:
@@ -24,4 +32,6 @@ def settings() -> Settings:
         app_password=app,
         fixed_today=date.fromisoformat(env("TODAY")) if env("TODAY") else None,
         has_sarvam_key=bool(env("SARVAM_API_KEY")),
+        whatsapp_token=env("WHATSAPP_TOKEN", ""), whatsapp_number=env("WHATSAPP_PHONE_NUMBER_ID", ""),
+        whatsapp_secret=env("META_APP_SECRET", ""), whatsapp_verify=env("WHATSAPP_VERIFY_TOKEN", ""),
     )

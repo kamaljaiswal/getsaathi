@@ -13,7 +13,8 @@ from agentkit.storage import db, inbox, outbox
 from saathi.app import answers, vendor, words
 from saathi.modules import assets, complaints, people, vendors
 
-SURE = 0.7
+SURE = 0.7                       # to answer without an agent
+LIKELY = 0.55                    # to choose an agent: it can still pass it on
 MAYBE_DANGER = 0.3              # a warning too many is better than one too few
 WARNING = "Please stop using it, switch it off if that is safe, and keep people away."
 NOT_SAFE = "I cannot say that it is safe. Please stop using it and ask a technician to look at it."
@@ -66,7 +67,7 @@ class Conversation:
         out = await graph.run(self.graph, thread, turn)
         await kept.prune(self.memory, thread)
         async with db.tx(me.tenant) as c:
-            await db.log(c, me, "turn", intent=turn.label, score=turn.score, path=turn.path, tools=list(seen),
+            await db.log(c, me, "turn", intent=turn.label, score=turn.score, path=turn.path, message=m.id, tools=list(seen),
                          ms=round((time.perf_counter() - start) * 1000))
         return out
 
@@ -151,7 +152,7 @@ class Conversation:
         if turn.draft and best(turn.likely["answers"])[0] == "correction":
             turn.corrects = True
             return "service"
-        if turn.score < SURE or turn.label not in self.labels:
+        if turn.score < (LIKELY if turn.label in self.agents else SURE) or turn.label not in self.labels:
             return "general"
         if turn.label in self.agents:
             return turn.label

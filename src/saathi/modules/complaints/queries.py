@@ -36,6 +36,12 @@ async def open_on(c, asset: int) -> list[Complaint]:
     return [_complaint(r) for r in found]
 
 
+async def several(c, asset: int) -> bool:
+    """Is or was there more than one lately? Then its name alone does not say which."""
+    return (await db.one(c, "select count(*) as n from complaint where asset = %s and status <> 'cancelled'"
+                            " and coalesce(closed_at, now()) > now() - interval '1 day'", asset))["n"] > 1
+
+
 async def get(c, id: int) -> Complaint | None:
     row = await db.one(c, f"select {FIELDS} from complaint where id = %s for update", id)
     return _complaint(row) if row else None
@@ -76,6 +82,11 @@ async def move(c, x: Complaint, to: str, visit_day: date | None = None, amount: 
     await c.execute("""update complaint set status = %s, visit_day = coalesce(%s, visit_day), amount = coalesce(%s::numeric, amount),
         told_at = case when %s = 'told' then now() else told_at end, closed_at = case when %s = 'closed' then now() end where id = %s""",
                     (to, visit_day, amount, to, to, x.id))
+
+
+def stamp(x: Complaint) -> str:
+    """How it stood when we asked somebody about it."""
+    return f"{x.status} {x.told_at}"
 
 
 async def back_to_open(c, id: int) -> None:

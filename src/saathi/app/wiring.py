@@ -41,7 +41,7 @@ async def build(chat=None, router=None, memory=None):
     return Conversation(registry, agents, router or sarvam_router.Clef(), memory or InMemorySaver())
 
 
-async def _again(step, idle: float) -> None:
+async def again(step, idle: float) -> None:
     """Do the step for as long as there is work; look again after a short rest."""
     while True:
         try:
@@ -60,8 +60,8 @@ async def running(channels: dict, chat=None, router=None, workers: int = 4):
     try:
         async with kept.saver(cfg.app_url) as memory:
             app = await build(chat, router, memory)
-            jobs = [asyncio.create_task(_again(lambda: inbox.run_one(app.handle), 0.3)) for _ in range(workers)]
-            jobs += [asyncio.create_task(_again(lambda: outbox.send_one(channels, complaints.not_told), 0.2)) for _ in range(2)]
+            jobs = [asyncio.create_task(again(lambda: inbox.run_one(app.handle), 0.3)) for _ in range(workers)]
+            jobs += [asyncio.create_task(again(lambda: outbox.send_one(channels, complaints.not_told), 0.2)) for _ in range(2)]
             try:
                 yield app
             finally:
