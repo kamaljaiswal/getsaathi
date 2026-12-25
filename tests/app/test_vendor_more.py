@@ -195,13 +195,13 @@ def test_a_manager_with_another_question_open_hears_that_one_waits(gym, run):
         t = await told(gym)
         suresh = await people.at("console:suresh")
         async with db.tx(gym) as c:
-            await drafts.start(c, suresh, "assets.register", {})                  # "What is it called?" stays open
+            await drafts.start(c, suresh, "assets.register", {})                  # "You are adding a new asset. What is it called?" stays open
         before = len(t.sent)
         await t.say("it is working now")
         await t.say("yes")
         got = [m.text for m in t.sent[before:] if m.to == "console:suresh"]
         assert got[0].startswith("Ravi says that Treadmill 3") and "after you answer this" in got[0], got
-        assert got[1] == "What is it called?"                                    # and what he has to answer first
+        assert got[1] == "You are adding a new asset. What is it called?"                                    # and what he has to answer first
         assert any("Treadmill 3" in m and "close" in m.lower() for m in await t.say("no", who="suresh"))
     run(work())
 

@@ -29,7 +29,7 @@ class Register:
         if data.get("source") and await db.one(c, "select 1 as yes from asset where source = %s", data["source"]):
             return Gone(f"{tidy(data['name'])} is already added.")
         if not named(data.get("name", "")):
-            return Ask("name", "What is it called?")
+            return Ask("name", "You are adding a new asset. What is it called?")
         there = await queries.everything(c)
         name, tag = new_name(data["name"], there), new_tag(data["name"], there)
         if not data.get("place"):

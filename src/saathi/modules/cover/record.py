@@ -48,7 +48,7 @@ class Record:
                 if me.role != "manager":
                     return Gone(f"I do not have {data['thing']} on record yet. Once it is added, please tell me about its warranty or AMC again.")
                 return Ask("asset", f"I do not have {data['thing']} yet. For which one is it?")
-            return Ask("asset", assets.which(found) if found else "For which one is it?")
+            return Ask("asset", assets.which(found) if found else "For which one is this warranty or AMC?")
         asset, kind = None if name else found[0], kind_of(data.get("kind", ""))
         name = name or asset.name
         if not kind:

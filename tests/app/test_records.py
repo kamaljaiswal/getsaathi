@@ -31,7 +31,7 @@ def chat(gym, run, *says, who="suresh"):
 
 def test_a_new_thing_is_asked_about_shown_and_saved(gym, run):
     _, got = chat(gym, run, "we have something new", "generator", "I don't know", "behind the desk", "yes")
-    assert got[0] == ["What is it called?"] and got[1] == ["Where is Generator kept?"]
+    assert got[0] == ["You are adding a new asset. What is it called?"] and got[1] == ["Where is Generator kept?"]
     assert "Where is Generator kept?" in got[2][-1]
     assert got[3] == ["New: Generator behind the desk, with the tag G1. Shall I add it?"]
     assert got[4] == ["Added: Generator. Its tag is G1. Does it have a warranty or an AMC? Tell me with whom, and until when."]
@@ -74,7 +74,7 @@ def test_unclear_cover_is_asked_about_and_may_stay_unknown(gym, run):
 
 def test_each_missing_thing_is_asked_one_at_a_time(gym, run):
     _, got = chat(gym, run, "add an amc", "water purifier", "with PureServ", "1 year", "no", "yes")
-    assert [g[-1] for g in got[:4]] == ["For which one is it?", "With whom is the AMC for Water purifier?",
+    assert [g[-1] for g in got[:4]] == ["For which one is this warranty or AMC?", "With whom is the AMC for Water purifier?",
                                        "Until when is the AMC? A date, or how long, such as 1 year.", "Is any part left out of the AMC?"]
     assert "It covers everything. PureServ is new here, so I will add the name. Shall I save it?" in got[4][0]
     assert "I cannot write to PureServ yet, so please call them when it breaks." in got[5][0]
