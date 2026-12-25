@@ -45,10 +45,11 @@ def test_a_vendor_names_a_day(voice, run):
             post = lambda name, **said: b.post(f"/voice/{name}", json={"pass": token} | said, headers=KEY)  # noqa: E731
             assert (await post("visit_day", day="soon")).json() == {"done": False, "say": "Which day can you come?"}
             assert (await post("visit_day", day="tomorrow", machine="bench press")).json()["done"] is False
-            assert (await post("visit_day", day="tomorrow", at="11 am")).json()["done"] is True
+            booked = (await post("visit_day", day="Mangalwar", at="11 am")).json()
+            assert booked["done"] is True and booked["say"].startswith("Noted for Tuesday ")
             async with db.tx(t) as c:
-                got = await db.one(c, "select status, visit_day - %s::date as away, visit_time from complaint", await db.today(c))
-            assert (got["status"], got["away"], got["visit_time"].hour) == ("visit", 1, 11)
+                got = await db.one(c, "select status, extract(isodow from visit_day) as weekday, visit_time from complaint")
+            assert (got["status"], got["weekday"], got["visit_time"].hour) == ("visit", 2, 11)
             await work_off()
             assert "FitWorld will come for Treadmill 3" in await last_to(t, "ravi") or "Treadmill 3" in await last_to(t, "suresh")
     run(work())

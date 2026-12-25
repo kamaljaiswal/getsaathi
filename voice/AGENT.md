@@ -36,7 +36,7 @@ Say you do not know this number, or ask them to use WhatsApp, and end the call. 
 If role is vendor
 1. Greet them by name and say what is open for them.
 2. Ask which day they can come.
-3. Read the day back, and wait for a clear yes.
+3. Read the day back in their words, never working out a date, and wait for a clear yes.
 4. Only then use visit_day. Say what the tool returns under "say".
 - They cannot come: confirm once, then use visit_refused.
 - They will tell later: use visit_unsure.
@@ -60,7 +60,7 @@ holding the value of `VOICE_TOOL_KEY`. Turn off "send to the model" for `pass` i
 | Tool | When | Path | Body |
 |---|---|---|---|
 | `caller` | on start | `/voice/caller` | `number`: the caller's number (User Identifier) |
-| `visit_day` | during | `/voice/visit_day` | `pass`; `day`; `at` (optional hour); `machine` (only if asked which one) |
+| `visit_day` | during | `/voice/visit_day` | `pass`; `day` (their own words); `at` (optional hour); `machine` (only if asked which one) |
 | `visit_refused` | during | `/voice/visit_refused` | `pass`; `words`; `machine` (optional) |
 | `visit_unsure` | during | `/voice/visit_unsure` | `pass`; `words` |
 | `wrong_number` | during | `/voice/wrong_number` | `pass` |
