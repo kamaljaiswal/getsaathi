@@ -125,4 +125,4 @@ Built so far: answers in English, Hindi or Kannada; adding a thing, its warranty
 
 This code was written from 25 December 2026. An earlier private prototype gave the design and the lessons.
 
-[MIT licence](LICENSE)
+Copyright (c) 2026. All rights reserved: see [LICENSE](LICENSE).

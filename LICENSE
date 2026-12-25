@@ -1,22 +1,16 @@
-MIT License
+Copyright (c) 2026 kamaljaiswal. All rights reserved.
 
-Copyright (c) 2026 kamaljaiswal
+This repository is public so that the organisers and judges of the Sarvam
+Year-End Hackathon 2026 can review it. They may read it and run it on their
+own computers for that purpose.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+No other permission is given. Nobody may use, copy, change, share, sell or
+build on this code or its documents, in whole or in part, without the written
+permission of the copyright holder. GitHub's Terms of Service still let others
+view and fork a public repository there; that gives no further right.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+Photos and other material by others keep their own licences; see
+sample/photos/CREDITS.md. Libraries the code depends on keep theirs.
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-
+The software is provided "as is", without warranty of any kind. The copyright
+holder is not liable for any claim or damage from it.
