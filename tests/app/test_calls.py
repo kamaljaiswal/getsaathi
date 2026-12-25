@@ -18,7 +18,6 @@ KEY = {"Authorization": "Bearer a stand-in key"}
 def ready(site, monkeypatch):  # noqa: F811
     for name in ("VOICE_TOOL_KEY", "SAMVAAD_API_KEY", "SAMVAAD_ORG_ID", "SAMVAAD_WORKSPACE_ID", "SAMVAAD_APP_ID"):
         monkeypatch.setenv(name, "a stand-in key")
-    calls._used.clear()
 
 
 def test_the_pass_says_who_pressed_it(ready, run):
@@ -54,8 +53,12 @@ def test_no_button_without_every_setting(site, run, monkeypatch):  # noqa: F811
     run(work())
 
 
-def test_the_limits():
-    calls._used.clear()
-    assert [calls._room(1, "today") for _ in range(3)] == [None] * 3
-    assert "3 calls" in calls._room(1, "today")
-    assert calls._room(2, "today") is None
+def test_only_two_calls_at_once(ready, monkeypatch):
+    async def somebody(ws, name):
+        return {"t": 1, "i": 1, "r": "staff"}
+
+    monkeypatch.setattr(calls, "_who", somebody)
+    monkeypatch.setattr(calls, "_now", calls.AT_ONCE)
+    with TestClient(app) as client:
+        with client.websocket_connect("/demo/call?who=ravi", headers={"origin": "http://testserver"}) as ws:
+            assert "on a call just now" in ws.receive_json()["sorry"]

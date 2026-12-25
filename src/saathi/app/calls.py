@@ -1,7 +1,8 @@
 """The call button of the simulation: the browser's microphone, through us, to the voice agent and back.
 
 The key stays here. The browser never says who it is: we know from the visitor's copy and the chat they pressed
-it in, and give the agent a signed pass instead. Each started minute costs money, so there are limits.
+it in, and give the agent a signed pass instead. Each started minute costs money; how many calls
+are made is not limited, only how long one lasts and how many run at once.
 """
 import asyncio
 import base64
@@ -18,14 +19,11 @@ from saathi.app import voice, web
 from saathi.app.settings import settings
 
 LONGEST = 185                    # seconds; the agent ends itself at 180
-FOR_A_COPY = 3
-A_DAY = 30                       # calls from all visitors
 AT_ONCE = 2                      # the workspace carries four
 BIGGEST = 64 * 1024              # one piece of sound from the browser
 RATE = 16000
 router = APIRouter()
 log = logging.getLogger(__name__)
-_used: dict[tuple, int] = {}     # (day,) and (day, tenant). One worker; a restart forgets, which costs little
 _now = 0
 
 
@@ -82,19 +80,6 @@ async def _who(ws: WebSocket, name: str) -> dict | None:
     return {"t": tenant, "i": row["id"], "r": found["role"]}
 
 
-def _room(tenant: int, day) -> str | None:
-    """Why not now, or None and the call is counted."""
-    if _now >= AT_ONCE:
-        return "Others are on a call just now. Please try again in a minute."
-    if _used.get((day,), 0) >= A_DAY:
-        return "Calls are used up for today. Please write instead."
-    if _used.get((day, tenant), 0) >= FOR_A_COPY:
-        return f"This copy has used its {FOR_A_COPY} calls. You can still write."
-    for key in [(day,), (day, tenant)]:
-        _used[key] = _used.get(key, 0) + 1
-    return None
-
-
 @router.websocket("/demo/call")
 async def call(ws: WebSocket, who: str = "") -> None:
     global _now
@@ -102,9 +87,9 @@ async def call(ws: WebSocket, who: str = "") -> None:
         return await ws.close(1008)
     await ws.accept()
     me = settings().web_calls and len(who) <= 40 and await _who(ws, who)
-    async with db.tx() as c:
-        day = (await db.one(c, "select current_date as d"))["d"]
-    why = "Please start a place first." if not me else _room(me["t"], day)
+    why = "Please start a place first." if not me else None
+    if me and _now >= AT_ONCE:
+        why = "Others are on a call just now. Please try again in a minute."
     if why:
         await ws.send_json({"sorry": why})
         return await ws.close()
