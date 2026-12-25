@@ -229,7 +229,7 @@ class Conversation:
         if turn.failed:                                  # if this message got as far as a draft, say that, not that all failed
             begun = changed or later or draft and draft.turn == turn.message.id
             say(turn, PARTLY if begun else RESEND if draft else FAILED)
-        if draft and not replies.already_asked(turn, draft):
+        if draft and (later or not replies.already_asked(turn, draft)):     # "First:" needs its question
             turn.out.append(drafts.show(draft, me.address))
         if not turn.out and not turn.told:
             say(turn, UNCLEAR)

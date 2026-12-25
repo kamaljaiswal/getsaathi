@@ -7,7 +7,7 @@ from test_steps import Talk
 from agentkit.messages import Outbound, Receipt
 from agentkit.sarvam.scripted import ScriptedChat, ScriptedRouter
 from agentkit.storage import db, outbox
-from saathi.app import morning, wiring, words
+from saathi.app import morning, steps, wiring, words
 
 FIRST = "Hall AC: the AMC with CoolCare ends on 4 January, which is in 7 days. Shall I ask CoolCare to renew it?"
 CHAT = [(r"renewed", ("cover_record", {"thing": "hall ac", "kind": "amc", "until": "1 year"})), (r"renew", ("cover_renew", {"words": "hall ac"})), (r"ac is", ("complaints_report", {"machine": "hall ac", "problem": "not cooling"}))]
@@ -247,8 +247,17 @@ def test_the_reminder_is_not_repeated_under_every_answer(gym, run):
     async def work():
         t = await begin()
         await wake(t, gym)
-        got = await heard(t, "suresh", "hall ac is not cooling")
-        assert got["suresh"] and FIRST not in got["suresh"]
-        got = await heard(t, "suresh", "yes")            # a yes to the fault, not to the reminder
-        assert not got["coolcare"] or "renew" not in got["coolcare"][0]
+        got = (await heard(t, "suresh", "what is for lunch"))["suresh"]
+        assert got and FIRST not in got
+        got = await heard(t, "suresh", "yes")            # it may have been a yes to something else: asked again first
+        assert not got["coolcare"] and got["suresh"] == [FIRST]
+    run(work())
+
+
+def test_a_fault_reported_over_a_reminder_shows_what_comes_first(gym, run):
+    async def work():
+        t = await begin()
+        await wake(t, gym)
+        got = (await heard(t, "suresh", "hall ac is not cooling"))["suresh"]
+        assert steps.NEXT in got[0] and got[-1] == FIRST
     run(work())
