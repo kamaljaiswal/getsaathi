@@ -12,6 +12,8 @@ from agentkit.sarvam.documents import Reader
 from agentkit.sarvam.router import best
 from agentkit.storage import db, inbox, outbox
 from saathi.app import answers, morning, papers, vendor, words
+from saathi.app.phrases import (CHANGED, FAILED, LANGUAGES, NEXT, NOT_DONE, NOT_SAFE, NOTHING, OFF_TOPIC, PARTLY, RESEND, STRANGER,  # noqa: F401
+                                UNCLEAR, WARNING)
 from saathi.app.questions import ANSWERS, DANGER, DETAILS
 from saathi.modules import assets, complaints, people, vendors
 
@@ -19,17 +21,6 @@ SURE = 0.7                       # to answer without an agent
 LIKELY = 0.55                    # to choose an agent: it can still pass it on
 CLEARLY = 0.3                   # by this much a correction must lead over "one more", for the open report is then dropped
 MAYBE_DANGER = 0.3              # a warning too many is better than one too few
-WARNING = "Please stop using it, switch it off if that is safe, and keep people away."
-NOT_SAFE = "I cannot say that it is safe. Please stop using it and ask a technician to look at it."
-FAILED = "I could not do this now, please try again."
-UNCLEAR = "I did not understand. Please say it another way."
-OFF_TOPIC = "I can only help with the things you look after: their repairs, and their warranty or AMC."
-NOT_DONE = "I have not saved or sent anything yet. Please tell me again what you need."
-NOTHING = "Okay. I am not waiting for an answer from you. Tell me if something needs repair."
-CHANGED = "Okay, I have changed it."
-NEXT = "I will ask you about that one next. First:"
-STRANGER = "I don't know this number. Please ask your manager to add you."
-LANGUAGES = {"en": "English", "hi": "Hindi", "kn": "Kannada"}
 
 
 class Conversation:
@@ -61,6 +52,7 @@ class Conversation:
         await kept.prune(self.memory, thread)
         async with db.tx(me.tenant) as c:
             await db.log(c, me, "turn", intent=turn.label, score=turn.score, path=turn.path, message=m.id, tools=list(seen),
+                         **({"failed": turn.failed} if turn.failed else {}),
                          ms=round((time.perf_counter() - start) * 1000))
         return out + await morning.while_here(turn.me)
 
@@ -218,8 +210,9 @@ class Conversation:
             say(turn, CHANGED)
         elif later:
             say(turn, NEXT)
-        if turn.failed:
-            say(turn, FAILED)
+        if turn.failed:                                  # if this message got as far as a draft, say that, not that all failed
+            begun = changed or later or draft and draft.turn == turn.message.id
+            say(turn, PARTLY if begun else RESEND if draft else FAILED)
         elif turn.answer and turn.answer.text:
             text = turn.answer.text
             looked_up = any(call["tool"] == "complaints_mine" for call in policy.calls.get() or [])

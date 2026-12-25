@@ -24,6 +24,13 @@ async def ask_managers(c, me: Caller, action: str, data: dict, what: str) -> lis
     return out
 
 
+async def say_lapsed(c, data: dict, what: str) -> list[Outbound]:
+    """No manager answered in time: whoever asked should not go on waiting."""
+    asked = await get(c, data["by"]) if data.get("by") else None
+    return [Outbound(asked.address, f"Nobody has approved {what}, so it is not saved. If it is still needed, please talk to {await who(c)}, then tell me again.")
+            ] if asked and asked.address else []
+
+
 async def say_refused(c, me: Caller, data: dict, what: str) -> list[Outbound]:
     """A manager said no: whoever asked should not wait for it."""
     asked = await get(c, data["by"]) if data.get("by") else None

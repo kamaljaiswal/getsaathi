@@ -157,6 +157,9 @@ class Record:
             told += [Outbound(asked.address, f"{me.name} approved it. {said}")] if asked.address else []
         return told
 
+    async def lapsed(self, c, me: Caller, data: dict) -> list[Outbound]:
+        return await people.say_lapsed(c, data, f"the {rules.KINDS[kind_of(data['kind'])]} for {await _name(c, data)}")
+
     async def refused(self, c, me: Caller, data: dict) -> list[Outbound]:
         return await people.say_refused(c, me, data, f"the {rules.KINDS[kind_of(data['kind'])]} for {await _name(c, data)}")
 

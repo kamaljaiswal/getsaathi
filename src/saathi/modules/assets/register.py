@@ -67,6 +67,9 @@ class Register:
             out += [Outbound(asked.address, f"{me.name} approved it. {name} is added, with the tag {tag}. If it has a warranty or an AMC, tell me with whom, and until when.")] if asked.address else []
         return out
 
+    async def lapsed(self, c, me: Caller, data: dict) -> list[Outbound]:
+        return await people.say_lapsed(c, data, tidy(data["name"]))
+
     async def refused(self, c, me: Caller, data: dict) -> list[Outbound]:
         return await people.say_refused(c, me, data, tidy(data["name"]))
 

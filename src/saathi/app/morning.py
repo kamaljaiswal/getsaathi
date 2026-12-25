@@ -1,7 +1,7 @@
 """What Saathi says without being asked. A module may have lines for it; the most pressing one becomes a question that waits for a yes."""
 import logging
 from dataclasses import replace
-from datetime import datetime
+from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from agentkit import drafts
@@ -11,6 +11,8 @@ from agentkit.storage import db, outbox
 from saathi.modules import complaints, cover, people
 
 HOURS = range(9, 19)             # nobody is disturbed early or late
+AFTER = timedelta(hours=6)     # a day has at least this much daytime left when the reminder goes
+STILL = "This is still waiting for your answer:"
 log = logging.getLogger("saathi")
 
 
@@ -31,10 +33,28 @@ async def ask(c, only: Caller | None = None) -> list[Outbound]:
     return out
 
 
+async def waiting(c) -> list[Outbound]:
+    """Somebody is waiting for an answer. Remind whoever has it, once; after a day it lapses and the one waiting is told."""
+    out = []
+    for row in await db.rows(c, "select distinct who from draft where state in ('open', 'queued') and data ? 'awaited'"
+                                " and created_at < now() - %s", AFTER):
+        whom = await people.get(c, int(row["who"].split(":")[1]))
+        opened = await drafts.expire(c, whom)
+        draft = await drafts.current(c, whom)
+        if not whom.address:
+            continue
+        out += opened
+        if not draft or not draft.data.get("awaited") or draft.data.get("reminded") or not hasattr(drafts.ACTIONS[draft.action], "lapsed"):
+            continue
+        if await db.one(c, "update draft set data = data || '{\"reminded\": true}' where id = %s and created_at < now() - %s returning id", draft.id, AFTER):
+            out += [] if opened else [Outbound(whom.address, STILL), drafts.show(draft, whom.address)]
+    return out
+
+
 async def one_place(tenant: int) -> int:
     """How many messages it put in the queue."""
     async with db.tx(tenant) as c:
-        out = await ask(c)
+        out = await waiting(c) + await ask(c)
         await outbox.put(c, tenant, f"morning:{tenant}:{await db.today(c)}", out)
     return len(out)
 

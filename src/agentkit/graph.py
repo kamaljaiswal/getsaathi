@@ -12,7 +12,7 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.graph.message import add_messages
 from langgraph.runtime import Runtime
 
-from agentkit.agent import Agent, Answer
+from agentkit.agent import Agent, AgentFailed, Answer
 from agentkit.identity import Caller
 from agentkit.messages import Inbound, Outbound
 
@@ -41,7 +41,7 @@ class Turn:
     likely: dict = field(default_factory=dict)       # what the router said, asked once
     path: list[str] = field(default_factory=list)
     answer: Answer | None = None
-    failed: bool = False
+    failed: str = ""             # which agent could not answer, and why; never what anybody wrote
     corrects: bool = False       # it says that the open draft is wrong
     passed: bool = False         # handed over once: never twice
     next: str | None = None      # the agent to ask now
@@ -106,8 +106,9 @@ def build(steps: Steps, agents: dict[str, Agent], memory):
             try:
                 turn.answer = await agents[name].answer(turn.me, [header, *past, HumanMessage(turn.message.text)])
             except Exception as e:                       # its words may hold the person's: only the kind is logged
-                log.warning("agent %s failed: %s", name, type(e).__name__)
-                turn.answer, turn.failed = None, True
+                why = str(e) if isinstance(e, AgentFailed) else type(e).__name__
+                log.warning("agent %s failed: %s", name, why)
+                turn.answer, turn.failed = None, f"{name}: {why}"
                 return {}
             to = turn.answer.pass_to
             if to in agents and to != name and not turn.passed:

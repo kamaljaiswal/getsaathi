@@ -41,6 +41,15 @@ class _Repair:
             return None
         return self.answer(data, field, text)
 
+    async def lapsed(self, c, me: Caller, data: dict) -> list[Outbound]:
+        """Somebody said that it works and nobody confirmed it: the managers hear that it is still open."""
+        who = data.get("vendor_says") or data.get("staff_says")
+        if not who or "complaint" not in data:
+            return []
+        x = await queries.get(c, data["complaint"])
+        line = f"{who} said that {await _name(c, x)} is working again, but nobody has confirmed it, so it is not closed. Please check it and tell me."
+        return [Outbound(m.address, line, about={"complaint": x.id}) for m in await people.managers(c)]
+
     async def tell_again(self, c, me: Caller, x, name: str, data: dict) -> list[Outbound]:
         """It was not repaired after all."""
         about, others = {"complaint": x.id}, [m for m in await people.managers(c) if m.id != me.id]
