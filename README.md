@@ -80,7 +80,7 @@ flowchart LR
 | Sarvam 105B | understands the message and picks the tool |
 | Mayura | says our answers in Hindi or Kannada, in the letters the person writes in |
 | Clef | chooses which agent should answer, sees when you are correcting it, and watches for danger |
-| Document AI | reads a bill, when a workflow is named in `.env` |
+| Document AI | reads a warranty card or AMC paper from its photo, and a bill when a workflow is named in `.env` |
 | Voice agents | talk with staff, managers and vendors |
 
 The code is in modules, one folder for each subject: `people`, `vendors`, `assets`, `cover`, `complaints`. The reusable part is `src/agentkit`. See [docs/CONTRACT.md](docs/CONTRACT.md).
