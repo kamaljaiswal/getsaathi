@@ -7,7 +7,7 @@ from saathi.modules.cover import dates, rules
 
 DAY = re.compile(r"\d{4}-\d{2}-\d{2}")
 REST = re.compile(r"((all|the) )*((other|remaining) parts?|everything else)\b.*")       # no part: all that is not named
-NEW = set("new naya nayi naye hosa hosadu नया नई नयी ಹೊಸ ಹೊಸದು ಹೊಸದು".split())
+NEW = set("new naya nayi naye hosa hosadu नया नई नयी ಹೊಸ ಹೊಸದು ಹೊಸದು নতুন નવું പുതിയ नवीन ନୂଆ ਨਵਾਂ புதிய புதுசு కొత్త".split())
 
 
 def _text(what: str) -> dict:

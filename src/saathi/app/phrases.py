@@ -11,4 +11,4 @@ NOTHING = "Okay. I am not waiting for an answer from you. Tell me if something n
 CHANGED = "Okay, I have changed it."
 NEXT = "I will ask you about that one next. First:"
 STRANGER = "I don't know this number. Please ask your manager to add you."
-LANGUAGES = {"en": "English", "hi": "Hindi", "kn": "Kannada"}
+NOT_HEARD = "I could not hear this voice note. Please send one shorter than 30 seconds, or type it."

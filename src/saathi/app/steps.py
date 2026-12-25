@@ -10,10 +10,11 @@ from agentkit.mcp import policy
 from agentkit.messages import Inbound, Outbound
 from agentkit.sarvam.documents import Reader
 from agentkit.sarvam.router import best
+from agentkit.sarvam.speech import Saaras
 from agentkit.storage import db, inbox, outbox
-from saathi.app import answers, correcting, morning, papers, replies, vendor, words
-from saathi.app.phrases import (CHANGED, FAILED, LANGUAGES, NEXT, NOT_DONE, NOT_SAFE, NOTHING, OFF_TOPIC, PARTLY, RESEND, STRANGER,  # noqa: F401
-                                UNCLEAR, WARNING)
+from saathi.app import answers, correcting, hearing, morning, papers, replies, tongues, vendor, words
+from saathi.app.phrases import (CHANGED, FAILED, NEXT, NOT_DONE, NOT_HEARD, NOT_SAFE, NOTHING, OFF_TOPIC, PARTLY, RESEND,  # noqa: F401
+                                STRANGER, UNCLEAR, WARNING)
 from saathi.app.questions import ANSWERS, DANGER, DETAILS
 from saathi.modules import assets, complaints, guidance, people, vendors
 
@@ -29,7 +30,7 @@ class Conversation:
     def __init__(self, registry, agents, router, memory):
         self.registry, self.agents, self.router, self.memory = registry, agents, router, memory
         self.unsure, self.urgent = (next(n for n, a in agents.items() if what in a.manifest.takes) for what in ("unsure", "danger"))
-        self.reader, self.channels = Reader(), {}        # for photos: who reads them, and where they come from
+        self.reader, self.ear, self.channels = Reader(), Saaras(), {}      # who reads photos, who hears voice notes, where they come from
         self.labels = {name: a.manifest.wants for name, a in agents.items()} | {
             "greeting": "Only a greeting or thanks, such as hello, good morning, namaste, namaskara. Nothing is asked.",
             "off_topic": "Has nothing to do with this place or its work: news, sport, jokes, recipes, homework."}
@@ -42,8 +43,12 @@ class Conversation:
 
     async def handle(self, m: Inbound) -> list[Outbound]:
         me = await people.at(m.sender)
+        known = [] if me else await vendors.at(m.sender)
+        if m.kind == "voice" and (me or known):              # a stranger's voice is never sent anywhere
+            m = await hearing.as_words(self.ear, self.channels, m) or m
+            if m.kind == "voice":
+                return [Outbound(m.sender, NOT_HEARD)]
         if me is None:
-            known = await vendors.at(m.sender)
             return await vendor.answer(self.router, m, known) if known else [Outbound(m.sender, STRANGER)]
         start, seen = time.perf_counter(), []
         policy.calls.set(seen)
@@ -76,14 +81,14 @@ class Conversation:
         async with db.tx(me.tenant) as c:
             await c.execute("select pg_advisory_xact_lock(hashtext(%s))", (source,))
             if not await db.one(c, "select 1 as sent from outbound where source = %s limit 1", source):
-                await self._heard(c, me, m.text)
+                await hearing.language(c, me, m.text)
                 alarm = f"{me.name} wrote about a possible danger: \"{m.text[:300]}\". I asked them to stop using it and keep people away. Please check now."
                 others = [x for x in await people.managers(c) if x.id != me.id]
                 await outbox.put(c, me.tenant, source, [Outbound(me.address, WARNING), *(Outbound(x.address, alarm) for x in others)], urgent=True)
 
     async def load(self, turn: Turn) -> None:
         async with db.tx(turn.me.tenant) as c:
-            turn.me = me = await self._heard(c, turn.me, turn.me.said)
+            turn.me = me = await hearing.language(c, turn.me, turn.me.said)
             await drafts.expire(c, me)
             turn.draft = await drafts.current(c, me)
             turn.news = await outbox.from_others(c, me.tenant, me.address)
@@ -91,14 +96,6 @@ class Conversation:
             names = {a.id: a.name for a in await assets.everything(c)}
             turn.facts = [f"{names.get(x.asset, 'a machine')}: {x.problem} ({x.status})" for x in await complaints.recent(c, me, 5)
                           if x.status != "closed"]
-
-    async def _heard(self, c, me: Caller, text: str) -> Caller:
-        """We answer in the language and the letters they last wrote in."""
-        spoken, letters = words.language(text), words.in_own_letters(text)
-        if not spoken or (spoken, letters) == (me.language, me.own_letters):
-            return me
-        await people.remember_language(c, me.id, spoken, letters)
-        return replace(me, language=spoken, own_letters=letters)
 
     async def settle(self, turn: Turn) -> bool:
         me, m, draft = turn.me, turn.message, turn.draft
@@ -198,7 +195,8 @@ class Conversation:
     def header(self, turn: Turn, focus: str) -> str:
         me = turn.me
         how = "" if me.language == "en" or me.own_letters else ", written in English letters"
-        parts = [f"Reply in {LANGUAGES.get(me.language, me.language)}{how}.", f"You are talking with {me.name} ({me.role})."]
+        writes = tongues.NAMES[me.language] if me.language in tongues.AGENTS_WRITE else "English"    # translated on the way out
+        parts = [f"Reply in {writes}{how}.", f"You are talking with {me.name} ({me.role})."]
         if focus:
             parts.append(f"The talk was last about: {focus}.")
         if turn.draft:
@@ -231,7 +229,7 @@ class Conversation:
         if turn.failed:                                  # if this message got as far as a draft, say that, not that all failed
             begun = changed or later or draft and draft.turn == turn.message.id
             say(turn, PARTLY if begun else RESEND if draft else FAILED)
-        if draft:
+        if draft and not replies.already_asked(turn, draft):
             turn.out.append(drafts.show(draft, me.address))
         if not turn.out and not turn.told:
             say(turn, UNCLEAR)

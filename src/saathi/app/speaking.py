@@ -9,10 +9,11 @@ from dataclasses import replace
 
 from agentkit.identity import Caller
 from agentkit.messages import Outbound
+from saathi.app import tongues
 from saathi.modules import people, vendors
 
-SPOKEN = ("hi", "kn")
-YES_NO = {("hi", True): ("हाँ", "नहीं"), ("hi", False): ("Haan", "Nahi"), ("kn", True): ("ಹೌದು", "ಬೇಡ"), ("kn", False): ("Haudu", "Beda")}
+SPOKEN = tuple(tongues.LETTERS)
+ROMAN = {"hi": ("Haan", "Nahi"), "kn": ("Haudu", "Beda")}     # for those who write in English letters
 QUOTE = re.compile(r'"[^"]*"')     # what somebody wrote stays as they wrote it
 HOLD = "[{}]"
 SOON, PATIENT = 3, 9            # seconds. A warning does not wait long for its translation
@@ -48,7 +49,7 @@ class Speaker:
             said = said.replace(HOLD.format(i), q)
         if urgent:                                       # a danger: nobody should depend on a translation alone
             said = f"{said}\n\n{message.text}"
-        titles = dict(zip(("yes", "no"), YES_NO[who.language, who.own_letters]))
+        titles = dict(zip(("yes", "no"), tongues.BUTTONS[who.language] if who.own_letters else ROMAN.get(who.language, ("Yes", "No"))))
         return replace(message, text=said, buttons=tuple(replace(b, title=titles.get(b.id.split(":")[0], b.title)) for b in message.buttons))
 
 

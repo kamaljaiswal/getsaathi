@@ -1,7 +1,8 @@
 """Which of the agents' words go out. A claim that our code did not make true is never passed on."""
+from agentkit import drafts
 from agentkit.graph import Turn
 from agentkit.messages import Outbound
-from saathi.app import words
+from saathi.app import tongues, words
 from saathi.app.phrases import NOT_DONE, NOT_SAFE, WARNING
 
 
@@ -16,6 +17,13 @@ def from_agents(turn: Turn, draft, looked_up: bool) -> None:
         elif words.claims_done(text, looked_up):
             own = None if draft else Outbound(turn.me.address, NOT_DONE)
         else:
-            own = None if draft and text.endswith("?") else Outbound(turn.me.address, text, english=False)
+            own = None if draft and text.endswith("?") else Outbound(turn.me.address, text, english=turn.me.language not in tongues.AGENTS_WRITE)
         if own and all(o.text != own.text for o in turn.out):
             turn.out.append(own)
+
+
+def already_asked(turn: Turn, draft) -> bool:
+    """A reminder we sent unasked is not repeated under every answer. A later plain yes asks it again before anything is done."""
+    before = turn.draft
+    return bool(turn.out and turn.label != "greeting" and before and (before.id, before.version) == (draft.id, draft.version)
+                and hasattr(drafts.ACTIONS[draft.action], "declined"))

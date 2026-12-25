@@ -2,6 +2,8 @@
 import re
 import unicodedata
 
+from saathi.app import tongues
+
 THUMBS_UP, THUMBS_DOWN = {"👍", "👌", "✅"}, {"👎", "❌"}
 
 YES = THUMBS_UP | set("""
@@ -31,11 +33,11 @@ anna akka ree ri eega
 प्लीज़ प्लीज दो दीजिए है भाई अभी धन्यवाद
 ದಯವಿಟ್ಟು ಅಣ್ಣ ರೀ ಈಗ""".split())
 
-NATIVE = {"hi": re.compile(r"[\u0900-\u0963\u0966-\u097f]"), "kn": re.compile(r"[\u0c80-\u0cff]")}
 # Only words that belong to one of the three: "hi", "me", "to", "main", "the" and "is" are left out where they mislead.
 COMMON = {
     "en": set("""the is are not it was has have near under what which when who please can does did and but with this there
-        third second first window door middle working broken leaking starting stopped making tell need any yesterday today list all show items machines our""".split()),
+        third second first window door middle working broken leaking starting stopped making tell need any yesterday today list all show items machines our
+        send my your give want could would how why from for of i""".split()),
     "hi": set("""hai hain nahi nahin nahee ho raha rahi rahe gaya gayi kya kab kaun kaunsa kahan kharab chalu chal band karo kardo
         haan haanji theek thik wala wali paas ke ka ki mein aur mera hua hui tha bhai pani awaaz aawaz bata batao dusra teesra
         pehla bilkul abhi kal aaj kyun mat""".split()),
@@ -62,6 +64,7 @@ DANGER = re.compile(r"""\b(
     | kidi | benki | gaaya | pettu | pettagide | rakta | hogey | hoge\s+(bar|ba|aag|ag)\w*
     )\b""", re.IGNORECASE | re.VERBOSE)
 DANGER_NATIVE = re.compile(r"धु[आँंए]|धूआ|चिंगारि|चिंगारी|चिनगारी|(^|\s)आग(\s|$|[।,.!?])|झटका|जलने|करंट|शॉक|गैस\s+(लीक|की\s+बदबू)|गिर\s+(गय|पड़)|(उंगली|उँगली|हाथ|पैर|बाल)\s+(फंस|फँस|कट|दब)|खून|ख़ून|बेहोश|चोट|घायल|जल\s+(रहा|रही|गया|गई)"
+                           r"|" + tongues.DANGER +
                            r"|ಹೊಗೆ|ಕಿಡಿ|ಬೆಂಕಿ|ಶಾಕ್|ಕರೆಂಟ್\s+(ಹೊಡ|ಬರ್ತ|ಬರುತ್ತ)(?!.*ಇಲ್ಲ)|ಗ್ಯಾಸ್\s+ಲೀಕ್|ಬಿದ್ದ(ರು|ಳು|ನು)|(ಕೈ|ಕಾಲು|ಬೆರಳು)\s+ಸಿಕ್|ರಕ್ತ|ಗಾಯ(?!ಕ)|ಪೆಟ್ಟು|ಸುಟ್ಟ")
 
 LATER = re.compile(r"\b(later|not\s+now|not\s+today|next\s+week|remind\s+me|baad\s+m(e|ein)|abhi\s+nah(i|in)|aamele|amele|nantara|eega\s+beda)\b|बाद\s+में|अभी\s+नहीं|ಆಮೇಲೆ|ನಂತರ|ಈಗ\s+ಬೇಡ", re.IGNORECASE)
@@ -97,7 +100,8 @@ def split(text: str) -> list[str]:
 
 
 _nfc = lambda words: frozenset(unicodedata.normalize("NFC", w) for w in words)      # noqa: E731
-YES, NO, DO, FILLER = _nfc(YES), _nfc(NO), _nfc(DO), _nfc(FILLER)
+YES, NO, DO, FILLER = _nfc(YES | set(tongues.YES)), _nfc(NO | set(tongues.NO)), _nfc(DO | set(tongues.DO)), _nfc(FILLER)
+STOP = _nfc(STOP | set(tongues.STOP))
 
 
 def is_yes(text: str) -> bool:
@@ -121,11 +125,14 @@ def later(text: str) -> bool:
     return bool(LATER.search(text)) and len(split(text)) <= 8 and "?" not in text
 
 
-def language(text: str) -> str | None:
-    """en, hi or kn, or None when it could be any ("ok", "T3")."""
-    native = {code: len(found.findall(text)) for code, found in NATIVE.items()}
+def language(text: str, before: str = "") -> str | None:
+    """The language of these words, or None when it could be any ("ok", "T3"). `before`: the one they used until now."""
+    native = {code: len(found.findall(text)) for code, found in tongues.NATIVE.items()}
     if any(native.values()):
-        return max(native, key=native.get)
+        most = max(native, key=native.get)
+        if most == "hi" and (tongues.MARATHI.search(text) or before == "mr" and not tongues.HINDI.search(text)):
+            return "mr"
+        return most
     said = split(text)
     hits = {code: sum(w in words for w in said) for code, words in COMMON.items()}
     best = max(("hi", "kn"), key=hits.get)
@@ -135,7 +142,7 @@ def language(text: str) -> str | None:
 
 
 def in_own_letters(text: str) -> bool:
-    return any(found.search(text) for found in NATIVE.values())
+    return any(found.search(text) for found in tongues.NATIVE.values())
 
 
 def danger(text: str) -> bool:

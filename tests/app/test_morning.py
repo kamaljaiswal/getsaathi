@@ -241,3 +241,14 @@ def test_renewed_already_is_an_answer(gym, run):
         await t.say("yes", "suresh")
         assert await wake(t, gym) == []
     run(work())
+
+
+def test_the_reminder_is_not_repeated_under_every_answer(gym, run):
+    async def work():
+        t = await begin()
+        await wake(t, gym)
+        got = await heard(t, "suresh", "hall ac is not cooling")
+        assert got["suresh"] and FIRST not in got["suresh"]
+        got = await heard(t, "suresh", "yes")            # a yes to the fault, not to the reminder
+        assert not got["coolcare"] or "renew" not in got["coolcare"][0]
+    run(work())
