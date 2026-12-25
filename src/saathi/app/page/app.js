@@ -39,7 +39,7 @@ async function call(path, body) {
 
 async function welcome() {
   state = null;
-  $("demo").hidden = $("panel").hidden = $("morning").hidden = $("again").hidden = true;
+  $("demo").hidden = $("panel").hidden = $("morning").hidden = $("again").hidden = $("reset").hidden = true;
   $("welcome").hidden = false;
   $("place").textContent = "";
   wear(null);
@@ -143,7 +143,7 @@ function show(got) {
   const before = state;
   state = got;
   $("welcome").hidden = true;
-  $("demo").hidden = $("panel").hidden = $("morning").hidden = $("again").hidden = false;
+  $("demo").hidden = $("panel").hidden = $("morning").hidden = $("again").hidden = $("reset").hidden = false;
   $("place").textContent = got.place;
   wear(got.brand);
   for (const [role, part] of Object.entries(chats)) {
@@ -234,6 +234,14 @@ view("in-english", "with-english");
 view("steps-on", "with-steps");
 $("morning").onclick = () => call("/demo/morning", {}).then(() => { tab = "manager"; return look(); }).then(draw).catch((e) => note(e.message));
 $("panel").onclick = () => call("/demo/panel", {}).then(() => { location.href = "/admin/"; }).catch((e) => note(e.message));
+// The same place, as new: everything said and done in this copy is left behind.
+$("reset").onclick = async () => {
+  if (!confirm("Start again? All chats and repairs in this copy are cleared.")) return;
+  const same = (await call("/demo/places")).find((p) => p.name === state.place);
+  hangUp(); clearTimeout(timer); asked++; everyThing = false;
+  await start(same.id);
+  look();
+};
 $("again").onclick = () => { hangUp(); clearTimeout(timer); asked++; welcome().catch((e) => note(e.message)); };
 document.addEventListener("visibilitychange", () => { if (!document.hidden && state) look(); });
 look();
