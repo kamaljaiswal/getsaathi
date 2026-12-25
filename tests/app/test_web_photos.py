@@ -62,3 +62,20 @@ def test_what_is_not_taken(site, run, monkeypatch):  # noqa: F811
         async with db.tx() as c:                         # without a place, no photo can be read
             assert (await db.one(c, "select count(*) as n from file"))["n"] == 0
     run(work())
+
+
+def test_one_paper_is_one_box(site, run):  # noqa: F811
+    async def work():
+        await begin()
+        app.state.talk.reader = Stand(CARD, None)
+        async with visitor() as v:
+            await v.post("/demo/start", json={"place": "gym"})
+            await v.post("/demo/photo?who=suresh&text=card of T1", content=picture(), headers=JPEG)
+            await work_off()
+            await say(v, "suresh", "yes")
+            await v.post("/demo/panel", headers={"X-Saathi": "1"})
+            t1 = next(a for a in (await v.get("/api/assets")).json()["assets"] if a["tag"] == "T1")
+            [paper] = (await v.get(f"/api/assets/{t1['id']}")).json()["papers"]
+        lines = {x["k"]: x["v"] for x in paper["lines"]}
+        assert paper["to"] == "4 Dec 2028" and lines["Drive motor"] == "Covered to 4 Dec 2031" and lines["Running belt"] == "Covered to 4 Jun 2027"
+    run(work())

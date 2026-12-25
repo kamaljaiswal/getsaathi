@@ -58,16 +58,26 @@ async def one(c, me: Caller, id: int) -> dict | None:
         why += f" {d.vendor.name} gets no messages from me, so please call them."
     done = await repairs.everything(c, me, id)
     out = {"id": a.id, "tag": a.tag, "name": a.name, "place": a.place or "", "call": _call(d), "why": why,
-           "papers": [_paper(k, firms[k.vendor].name, today) for k in papers], "open": done["open"], "closed": done["closed"]}
+           "papers": [_paper(k, firms[k.vendor].name, today, _own(k, papers)) for k in papers if not _inside(k, papers)], "open": done["open"], "closed": done["closed"]}
     if me.role == "manager":
         out["spent"] = float((await complaints.spent(c, me)).get(id, 0))
     return out | _state((await complaints.broken(c)).get(id))
 
 
-def _paper(k: cover.Contract, vendor: str, today: date) -> dict:
+def _own(k: cover.Contract, papers: list[cover.Contract]) -> dict[str, date]:
+    """Parts that the same photo gives a period of their own, and when each ends."""
+    return {part: o.ends for o in papers if k.file and o.file == k.file and o.covers_rest is False and k.covers_rest is not False for part in o.parts}
+
+
+def _inside(k: cover.Contract, papers: list[cover.Contract]) -> bool:
+    """Is it only such a part? It is shown with the rest of its paper."""
+    return bool(k.file) and k.covers_rest is False and any(o.file == k.file and o.covers_rest is not False for o in papers)
+
+
+def _paper(k: cover.Contract, vendor: str, today: date, own: dict[str, date]) -> dict:
     """What it says, line by line. What it does not say is said too."""
     stands = "Ended" if k.ends < today else "Not started" if k.starts and k.starts > today else "In force"
-    lines = [{"k": part.capitalize(), "v": "Covered" if yes else "Not covered"} for part, yes in k.parts.items()]
+    lines = [{"k": part.capitalize(), "v": f"{'Ended' if own[part] < today else 'Covered to'} {_day(own[part])}" if part in own else "Covered" if yes else "Not covered"} for part, yes in k.parts.items()]
     lines.append({"k": "Everything else" if lines else "Repairs", "v": {True: "Covered", False: "Not covered", None: "The paper does not say"}[k.covers_rest]})
     if k.exclusions:
         lines.append({"k": "Left out", "v": k.exclusions})
