@@ -19,7 +19,7 @@ async def lifespan(app: FastAPI):
     wiring.prepare()
     channels = {"web": Web()}
     if cfg.whatsapp:
-        channels[NAME] = WhatsApp(cfg.whatsapp_token, cfg.whatsapp_number)
+        channels[NAME] = WhatsApp(cfg.whatsapp_token, cfg.whatsapp_number, cfg.whatsapp_allowed)
     async with wiring.running(channels) as app.state.talk:
         cleaning = asyncio.create_task(wiring.again(lambda: web.clean(app.state.talk.memory), 3600))
         try:

@@ -16,10 +16,17 @@ class Settings:
     whatsapp_number: str = ""    # Meta's id of our number, not the number itself
     whatsapp_secret: str = ""
     whatsapp_verify: str = ""
+    whatsapp_allowed: frozenset[str] = frozenset()   # only these may write or be written to; empty is nobody
 
     @property
     def whatsapp(self) -> bool:
         return all((self.whatsapp_token, self.whatsapp_number, self.whatsapp_secret, self.whatsapp_verify))
+
+
+def _numbers(typed: str) -> frozenset[str]:
+    """"+91 111..., 91222..." as Meta writes them: digits only. Anything too short or long is left out."""
+    digits = ("".join(ch for ch in one if ch.isascii() and ch.isdigit()) for one in typed.split(","))
+    return frozenset(d for d in digits if 8 <= len(d) <= 15)
 
 
 def settings() -> Settings:
@@ -34,4 +41,5 @@ def settings() -> Settings:
         has_sarvam_key=bool(env("SARVAM_API_KEY")),
         whatsapp_token=env("WHATSAPP_TOKEN", ""), whatsapp_number=env("WHATSAPP_PHONE_NUMBER_ID", ""),
         whatsapp_secret=env("META_APP_SECRET", ""), whatsapp_verify=env("WHATSAPP_VERIFY_TOKEN", ""),
+        whatsapp_allowed=_numbers(env("WHATSAPP_ALLOWED", "")),
     )

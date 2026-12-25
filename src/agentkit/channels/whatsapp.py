@@ -57,11 +57,14 @@ def body_for(message: Outbound) -> dict:
 
 
 class WhatsApp:
-    def __init__(self, token: str, number: str, transport: httpx.AsyncBaseTransport | None = None):
+    def __init__(self, token: str, number: str, allowed: frozenset[str], transport: httpx.AsyncBaseTransport | None = None):
+        self.allowed = allowed
         self.url = f"https://graph.facebook.com/v23.0/{number}/messages"
         self.http = httpx.AsyncClient(timeout=10, headers={"Authorization": f"Bearer {token}"}, transport=transport)
 
     async def send(self, message: Outbound, ref: str) -> Receipt:
+        if message.to.split(":", 1)[1] not in self.allowed:
+            return Receipt("failed", error="number not approved")
         try:
             r = await self.http.post(self.url, json=body_for(message))
         except (httpx.ConnectError, httpx.ConnectTimeout):       # it never left

@@ -68,7 +68,7 @@ python evals/run.py                                                             
 
 ## WhatsApp
 
-It stays off until the four WhatsApp values in `.env.example` are set. Point the webhook of your Meta app at `/whatsapp/webhook`, then connect people who agreed to it, with their numbers typed by you and stored only in your database:
+It stays off until the four WhatsApp values in `.env.example` are set. Point the webhook of your Meta app at `/whatsapp/webhook`, list the numbers that may use it in `WHATSAPP_ALLOWED` (empty means nobody), then connect people who agreed to it, with their numbers typed by you and stored only in your database:
 
 `python -m saathi.app.connect sample/gym.yaml suresh=<number> fitworld=<number>`
 

@@ -10,9 +10,11 @@ from agentkit.channels import whatsapp
 from agentkit.messages import Button, Outbound, Receipt
 from agentkit.storage import db, inbox, outbox
 from saathi.app.main import app
+from saathi.app.settings import settings
 
 RAVI, OUR = "911111111111", "our-number-id"
-SET = {"WHATSAPP_TOKEN": "t", "WHATSAPP_PHONE_NUMBER_ID": OUR, "META_APP_SECRET": "s", "WHATSAPP_VERIFY_TOKEN": "v"}
+SET = {"WHATSAPP_TOKEN": "t", "WHATSAPP_PHONE_NUMBER_ID": OUR, "META_APP_SECRET": "s", "WHATSAPP_VERIFY_TOKEN": "v",
+       "WHATSAPP_ALLOWED": f"+{RAVI[:2]} {RAVI[2:]}, 12"}
 
 
 def event(*messages, number=OUR, statuses=()):
@@ -71,6 +73,21 @@ def test_off_without_its_settings(on, run, monkeypatch):
     run(work())
 
 
+@pytest.mark.parametrize("allowed", ["", "910000000000", RAVI[:-1], "12"])
+def test_only_approved_numbers(on, run, monkeypatch, allowed):
+    """Empty means nobody. Meta still gets its 200, or it would keep sending."""
+    monkeypatch.setenv("WHATSAPP_ALLOWED", allowed)
+    asked = []
+
+    async def work():
+        async with client() as c:
+            assert await post(c, event(text("a", "hi"))) == 200
+        assert await kept() == []
+        out = whatsapp.WhatsApp("t", OUR, settings().whatsapp_allowed, httpx.MockTransport(lambda r: asked.append(r)))
+        assert (await out.send(Outbound(f"whatsapp:{RAVI}", "hello"), "1")).state == "failed" and not asked
+    run(work())
+
+
 def test_what_comes_in(on, run):
     async def work():
         tap = {"id": "b", "from": RAVI, "type": "interactive", "interactive": {"type": "button_reply", "button_reply": {"id": "yes:1.2", "title": "Yes"}}}
@@ -95,7 +112,7 @@ def test_what_meta_answers(run, gym, status, body, state):
         return httpx.Response(status, json=body)
 
     async def work():
-        out = whatsapp.WhatsApp("t", OUR, httpx.MockTransport(meta))
+        out = whatsapp.WhatsApp("t", OUR, frozenset({RAVI}), httpx.MockTransport(meta))
         got = await out.send(Outbound(f"whatsapp:{RAVI}", "Shall I?", buttons=(Button("yes:1.0", "Yes"), Button("no:1.0", "No"))), "1")
         assert got.state == state and asked[0]["to"] == RAVI
         assert [b["reply"]["title"] for b in asked[0]["interactive"]["action"]["buttons"]] == ["Yes", "No"]
@@ -139,7 +156,6 @@ def test_connecting_a_place(gym, run):
     from pathlib import Path
 
     from saathi.app import connect, sample
-    from saathi.app.settings import settings
     from saathi.modules import people, vendors
     place = {"people": [{"key": "suresh", "role": "manager"}, {"key": "ravi", "role": "staff"}], "vendors": [{"key": "fitworld"}]}
     for wrong in (["ravi=911111111111"], ["suresh=01111111"], ["suresh=+911111111111"], ["who=911111111111"],
