@@ -131,9 +131,13 @@ async def _answer(said: Said, action: str, data: dict) -> dict:
             return {"done": False, "say": job}
         ready = await ACTS[action].prepare(c, me, data | job)
         if isinstance(ready, (Ask, Gone)):
-            return {"done": False, "say": ready.text}
+            return {"done": False, "say": spoken(ready)}
         await _send(c, me, await ACTS[action].apply(c, me, ready.data))
     return {"done": True, "say": "Thank you. I have told them."}
+
+
+def spoken(reply: Ask | Gone) -> str:
+    return reply.question if isinstance(reply, Ask) else reply.text
 
 
 async def _send(c, me: Caller, out: list) -> None:

@@ -8,7 +8,7 @@ from agentkit import quiet
 from agentkit.channels.web import Web
 from agentkit.channels.whatsapp import NAME, WhatsApp
 from agentkit.storage import db
-from saathi.app import calls, costs, front, guidance, panel, signin, voice, web, webhook, wiring
+from saathi.app import calls, costs, front, guidance, panel, signin, voice, voice_report, web, webhook, wiring
 from saathi.app.settings import settings
 
 
@@ -36,6 +36,7 @@ app.include_router(panel.router)
 app.include_router(guidance.router)
 app.include_router(costs.router)
 app.include_router(voice.router)
+app.include_router(voice_report.router)
 app.include_router(calls.router)
 app.include_router(front.router)
 

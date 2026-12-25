@@ -51,6 +51,55 @@ def test_what_we_have(voice, run):
     run(work())
 
 
+def test_staff_report_a_fault(voice, run):
+    async def work():
+        async with browser() as b:
+            t = await begin(b)
+            token = (await ring(b, t, STAFF))["pass"]
+
+            async def tell(**said):
+                return (await b.post("/voice/report", json={"pass": token} | said, headers=KEY)).json()
+
+            async def count():
+                async with db.tx(t) as c:
+                    return (await db.one(c, "select count(*) as n from complaint"))["n"]
+
+            assert (await tell(machine="treadmill", problem="belt is torn"))["say"].startswith("Which")
+            assert (await tell(machine="treadmill 1"))["say"] == "What is wrong with Treadmill 1?"
+            fault = {"machine": "treadmill 1", "problem": "belt is torn"}
+            asked = await tell(**fault, yes="yes")                          # a yes before the question saves nothing
+            assert asked["done"] is False and asked["say"].endswith("?") and asked["draft"] and await count() == 1
+            assert (await tell(**fault, draft=asked["draft"]))["done"] is False and await count() == 1
+            assert (await tell(draft=token, yes="yes"))["done"] is False    # a pass is not a slip
+            saved = await tell(draft=asked["draft"], yes="yes")
+            assert saved["done"] is True and saved["say"].startswith("Done.") and await count() == 2
+            again = await tell(draft=asked["draft"], yes="yes")             # said twice, saved once
+            assert again["done"] is False and "already" in again["say"] and await count() == 2
+            firm = (await ring(b, t, VENDOR))["pass"]
+            assert (await b.post("/voice/report", json={"pass": firm} | fault, headers=KEY)).status_code == 403
+            assert (await b.post("/voice/report", json={"pass": asked["draft"]} | fault, headers=KEY)).status_code == 403
+            await work_off()
+    run(work())
+
+
+def test_danger_told_on_a_call(voice, run):
+    async def work():
+        async with browser() as b:
+            t = await begin(b)
+            token = (await ring(b, t, STAFF))["pass"]
+            said = {"pass": token, "machine": "treadmill 1", "problem": "smoke is coming out"}
+            for _ in range(2):
+                reply = (await b.post("/voice/report", json=said, headers=KEY)).json()
+                assert reply["say"].startswith("Please stop using it") and reply["done"] is False
+            async with db.tx(t) as c:
+                sent = await db.one(c, "select count(*) as n from outbound where source like 'voice:danger:%%' and urgent")
+            assert "smoke" in await last_to(t, "suresh")
+            async with db.tx(t) as c:
+                twice = await db.one(c, "select count(distinct source) as n from outbound where source like 'voice:danger:%%'")
+            assert twice["n"] == 1
+    run(work())
+
+
 def test_a_vendor_names_a_day(voice, run):
     async def work():
         async with browser() as b:

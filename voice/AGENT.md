@@ -1,6 +1,6 @@
 # The voice agent
 
-What to set up in Sarvam's voice agents. The server side is in `src/saathi/app/voice.py`.
+What to set up in Sarvam's voice agents. The server side is in `src/saathi/app/voice.py` and `voice_report.py`.
 
 - Name: Saathi
 - First language: Hindi. Also English and Kannada.
@@ -45,13 +45,16 @@ Never say something is done unless the tool returned done true.
 
 If role is staff or manager
 Tell them what is open for them. For how many things there are, or how one stands, use things.
-You cannot record anything for them on a call yet:
-ask them to send it on WhatsApp.
+A new fault:
+1. Use report with the thing and what is wrong. Ask them exactly what it returns under "say".
+2. Only after a clear yes, use report again with yes set to "yes". Say what it returns.
+Never say it is saved or anybody is told unless the tool returned done true.
+For any other change, ask them to send it on WhatsApp. Never promise to call back.
 ```
 
 ## Variables
 
-`role`, `name`, `language`, `open`, `pass`. All are text, and empty until filled.
+`role`, `name`, `language`, `open`, `pass`, `draft`. All are text, and empty until filled.
 
 ## Tools
 
@@ -66,6 +69,8 @@ holding the value of `VOICE_TOOL_KEY`. Turn off "send to the model" for `pass` i
 | `visit_unsure` | during | `/voice/visit_unsure` | `pass`; `words` |
 | `wrong_number` | during | `/voice/wrong_number` | `pass` |
 | `things` | during | `/voice/things` | `pass`; `machine` (optional) |
+| `report` | during | `/voice/report` | `pass`; `draft` (agent variable); `machine`; `problem`; `vendor` (only if asked); `yes` (after their yes) |
 
 `caller` fills `role`, `name`, `language`, `open` and `pass` from the reply. For an unknown number the
 reply has `role` and `say` only. The other tools reply with `done` and `say`.
+`report` also returns `draft`: save it to the variable `draft`. Without it, and a yes, nothing is saved.
