@@ -6,6 +6,7 @@ from agentkit.drafts import split
 from saathi.modules.cover import dates, rules
 
 DAY = re.compile(r"\d{4}-\d{2}-\d{2}")
+REST = re.compile(r"((all|the) )*((other|remaining) parts?|everything else)\b.*")       # no part: all that is not named
 NEW = set("new naya nayi naye hosa hosadu नया नई नयी ಹೊಸ ಹೊಸದು ಹೊಸದು".split())
 
 
@@ -22,8 +23,9 @@ FIELDS = {"type": "object", "properties": {
     "end": _text("End date as YYYY-MM-DD, only if one is written. Never work it out"),
     "model": _text("Model name or number of the thing, exactly as written. Empty if none is written"),
     "serial": _text("Serial number of the thing, exactly as written. Not an invoice or card number. Empty if none is written"),
-    "months": {"type": "number", "description": "Period in months for the whole thing, or for all other parts. Empty if not written"},
-    "parts": {"type": "array", "description": "Only parts with a period of their own", "items": {"type": "object", "properties": {
+    "months": {"type": "number", "description": "Period in months for whatever is not listed in parts. If the paper gives one to 'other parts', it is that one, "
+               "even if the headline says longer. Empty if not written"},
+    "parts": {"type": "array", "description": "Every part whose period is not the same as months. Never 'other parts'", "items": {"type": "object", "properties": {
         "part": _text("The part in one or two plain English words, such as 'motor'"), "months": {"type": "number", "description": "Its period in months"}}}},
     "not_covered": {"type": "array", "description": "Parts or damage that are not covered, in English, one to three words each", "items": {"type": "string"}}}}
 
@@ -35,7 +37,9 @@ def meaning(got: dict, file: int) -> dict | None:
     if kind not in ("warranty", "amc") or not (company or months or end):
         return None
     parts = [[_clean(p.get("part"), 40).lower(), _months(p.get("months"))] for p in got.get("parts") or [] if isinstance(p, dict)]
-    parts = [p for p in parts if p[0] and p[1] and p[1] != months][:8]
+    parts = [p for p in parts if p[0] and p[1]]
+    months = next((n for name, n in parts if REST.fullmatch(name)), months)     # never longer than the paper gives the rest
+    parts = [p for p in parts if p[1] != months and not REST.fullmatch(p[0])][:8]
     left = [w for w in (_clean(x, 40) for x in got.get("not_covered") or []) if w][:8]
     data = {"kind": kind, "vendor": company, "thing": _clean(got.get("thing"), 40), "until": end or (f"{months} months" if months else ""),
             "since": _day(got.get("start")), "left_out": "nothing" if parts or left else "?", "exclusions": ", ".join(left), "periods": parts,

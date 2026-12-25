@@ -272,3 +272,10 @@ def test_a_card_does_not_change_what_is_on_record(gym, run):
         await t.say("yes", "suresh")
         assert await rows(gym, "select model, serial from asset where tag = 'T2'") == [{"model": "OLD-1", "serial": "SN-9"}]
     run(work())
+
+
+@pytest.mark.parametrize("name", ["other parts", "all other parts (seat, knobs)", "remaining parts", "everything else"])
+def test_the_period_of_other_parts_is_for_everything_not_named(name):
+    got = CARD | {"months": 24, "parts": [{"part": "frame", "months": 24}, {"part": "display", "months": 12}, {"part": name, "months": 12}]}
+    data = cover.meaning(got, 1)
+    assert data["until"] == "12 months" and data["periods"] == [["frame", 24]]
