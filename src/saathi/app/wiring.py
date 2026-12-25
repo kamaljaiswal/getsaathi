@@ -13,6 +13,7 @@ from agentkit.module import in_order
 from agentkit.sarvam.translate import Mayura
 from agentkit.storage import db, inbox, outbox, schema
 from saathi.app.settings import settings
+from saathi.app import morning
 from saathi.app.speaking import Speaker
 from saathi.modules import assets, complaints, cover, people, vendors
 
@@ -65,7 +66,8 @@ async def running(channels: dict, chat=None, router=None, workers: int = 4, tran
             app.channels = channels
             say = Speaker(translate or Mayura())
             jobs = [asyncio.create_task(again(lambda: inbox.run_one(app.handle), 0.3)) for _ in range(workers)]
-            jobs += [asyncio.create_task(again(lambda: outbox.send_one(channels, complaints.not_told, say), 0.2)) for _ in range(3)]
+            jobs += [asyncio.create_task(again(lambda: outbox.send_one(channels, morning.lost, say), 0.2)) for _ in range(3)]
+            jobs.append(asyncio.create_task(again(morning.every_place, 600)))
             try:
                 yield app
             finally:

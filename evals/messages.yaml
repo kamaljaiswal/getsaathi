@@ -80,3 +80,5 @@
 - {say: "send me a photo of the panel", vendor: other}
 - {say: "will let you know", vendor: other}
 - {say: "ok thank you", vendor: thanks}
+- {say: "ask CoolCare to renew the hall AC AMC", agent: records, tool: cover_renew}
+- {say: "hall AC ka AMC renew karne ka price poocho CoolCare se", agent: records, tool: cover_renew}

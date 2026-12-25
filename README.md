@@ -83,7 +83,7 @@ It is written in Next.js in `web/`, and served as plain files by the Python app.
 
 ## What does not work yet
 
-Built so far: answers in English, Hindi or Kannada; adding a thing, its warranty or its AMC by telling it in a chat or in the panel, or by sending a photo of the warranty card or AMC paper, with a manager's yes; the whole repair, from the report to the vendor's day, "is it working now?" and closing it with what it cost, on a web page and in the terminal; signing in to the panel, with its Home, Assets and Repairs pages. The WhatsApp channel is written and tested against made-up messages, not yet with a real number. Next: the panel's other pages (people, vendors, reports), the morning message and voice notes.
+Built so far: answers in English, Hindi or Kannada; adding a thing, its warranty or its AMC by telling it in a chat or in the panel, or by sending a photo of the warranty card or AMC paper, with a manager's yes; the whole repair, from the report to the vendor's day, "is it working now?" and closing it with what it cost, on a web page and in the terminal; signing in to the panel, with its Home, Assets and Repairs pages. The WhatsApp channel is written and tested against made-up messages, not yet with a real number. Before a warranty or an AMC ends, a manager is asked 30, 7 and 1 days ahead whether to ask the vendor for a renewal. Next: the panel's other pages (people, vendors, reports) and voice notes.
 
 ## How it was made
 

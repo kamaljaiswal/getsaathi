@@ -1,0 +1,65 @@
+"""What Saathi says without being asked. A module may have lines for it; the most pressing one becomes a question that waits for a yes."""
+import logging
+from dataclasses import replace
+from datetime import datetime
+from zoneinfo import ZoneInfo
+
+from agentkit import drafts
+from agentkit.identity import Caller
+from agentkit.messages import Outbound
+from agentkit.storage import db, outbox
+from saathi.modules import complaints, cover, people
+
+HOURS = range(9, 19)             # nobody is disturbed early or late
+log = logging.getLogger("saathi")
+
+
+async def ask(c, only: Caller | None = None) -> list[Outbound]:
+    """One question, for each manager who has none open. The first yes counts for all. `only`: they are writing to us just now."""
+    out = []
+    for line in (await cover.due(c, retry_now=only is not None))[:1]:
+        turn = only.turn if only else f"morning:{line.data['contract']}:{line.data['step']}:{await db.today(c)}"
+        for whom in [only] if only else await people.managers(c):
+            free = await drafts.expire(c, whom)
+            out += free
+            if await drafts.current(c, whom):
+                continue
+            asked = await drafts.ask(c, replace(whom, turn=turn), whom, line.action, line.data)
+            out += [replace(o, about={**o.about, "renewal": line.data["contract"], "step": line.data["step"]}) for o in asked]
+            if asked:
+                await cover.was_asked(c, whom, line.data)
+    return out
+
+
+async def one_place(tenant: int) -> int:
+    """How many messages it put in the queue."""
+    async with db.tx(tenant) as c:
+        out = await ask(c)
+        await outbox.put(c, tenant, f"morning:{tenant}:{await db.today(c)}", out)
+    return len(out)
+
+
+async def every_place(now: datetime | None = None) -> None:
+    """Every few minutes, for every real place where it is daytime. In the simulation a button does it."""
+    async with db.tx() as c:
+        places = await db.rows(c, "select id, timezone from tenants() where visitor is null and not expired")
+    for p in places:
+        if (now or datetime.now(ZoneInfo(p["timezone"]))).hour not in HOURS:
+            continue
+        try:
+            await one_place(p["id"])
+        except Exception:                                # one place must not stop the others
+            log.exception("the morning round failed for a place")
+
+
+async def while_here(me: Caller) -> list[Outbound]:
+    """A question that could not reach them, now that they write to us."""
+    if me.role != "manager":
+        return []
+    async with db.tx(me.tenant) as c:
+        return await ask(c, me) if await cover.missed(c) and not await drafts.current(c, me) else []
+
+
+async def lost(c, message: Outbound, certain: bool) -> list[Outbound]:
+    """A message did not arrive. Who must hear of it?"""
+    return await (cover if "renewal" in message.about else complaints).not_told(c, message, certain)

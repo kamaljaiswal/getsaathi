@@ -93,4 +93,6 @@ async def _open(c, me: Caller, m: Inbound, data: dict) -> str | None:
         known = {"thing", "asset"} if (now.data.get("thing") or now.data.get("asset")) and not named else set()
         await drafts.fill(c, me, now.action, {k: v for k, v in data.items() if k not in known}, lambda was: not was.get("file"))
         return None
-    return await drafts.start(c, me, "cover.record", data)
+    gone = await drafts.start(c, me, "cover.record", data)
+    await cover.is_renewed(c, me)
+    return gone

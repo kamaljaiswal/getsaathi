@@ -3,8 +3,9 @@ from agentkit.module import Module
 from saathi.modules.cover.queries import decide, ending, papers
 from saathi.modules.cover.paper import FIELDS, meaning
 from saathi.modules.cover.record import Record
+from saathi.modules.cover.renew import Renew, about, due, is_renewed, missed, not_told, was_asked
 from saathi.modules.cover.rules import KINDS, Contract, Decision, choose, phrase
 from saathi.modules.cover.tools import router
 
-__all__ = ["FIELDS", "KINDS", "MODULE", "Contract", "Decision", "choose", "decide", "ending", "meaning", "papers", "phrase"]
-MODULE = Module("cover", __path__[0], needs=("people", "assets", "vendors",), tools=router, actions=(Record(),))
+__all__ = ["FIELDS", "KINDS", "MODULE", "Contract", "Decision", "about", "choose", "decide", "due", "ending", "is_renewed", "meaning", "missed", "not_told", "papers", "phrase", "was_asked"]
+MODULE = Module("cover", __path__[0], needs=("people", "assets", "vendors",), tools=router, actions=(Record(), Renew()))

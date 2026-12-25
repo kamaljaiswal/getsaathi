@@ -114,10 +114,12 @@ async def everybody(c, all_: list[queries.Complaint]) -> list[Caller]:
     return [p for p in await people.everyone(c) if p.address and (p.role == "manager" or p.id in raised)]
 
 
-async def pass_on(c, me: Caller, text: str) -> list[Outbound]:
+async def pass_on(c, me: Caller, text: str, subject: str = "") -> list[Outbound]:
     """Something else, such as a price or a question: the managers read it in the vendor's own words."""
     waiting = await queries.waiting(c, me.id)
     about = {"complaint": waiting[-1].id} if len({x.id for x in waiting}) == 1 else {}
-    what = f" about {(await assets.get(c, waiting[0].asset)).name}" if about else ""
+    if subject:
+        about = {}
+    what = f" about {subject or (await assets.get(c, waiting[0].asset)).name}" if subject or about else ""
     return [Outbound(me.address, "Thank you. I have passed it on.", about=about),
             *(Outbound(m.address, f"{me.name} wrote{what}: \"{' '.join(text.split())[:1000]}\"", about=about) for m in await people.managers(c))]

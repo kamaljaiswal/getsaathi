@@ -19,7 +19,7 @@ from agentkit import memory as kept, photos, signin
 from agentkit.channels import web
 from agentkit.messages import Inbound
 from agentkit.storage import db, files
-from saathi.app import sample
+from saathi.app import morning, sample
 from saathi.app.board import board
 from saathi.app.settings import settings
 from saathi.modules import cover, people, vendors
@@ -171,6 +171,17 @@ async def _came(request: Request, who: str, kind: str, text: str, photo: bytes |
                 await files.keep(c, tenant, id, photo)
         await request.app.state.talk.receive(Inbound(id, sender, kind, text))
     return {"left": MESSAGES - used["n"] - 1}
+
+
+@router.post("/demo/morning")
+async def next_morning(request: Request) -> dict:
+    """What the real app does by itself every day. In a copy, a button does it."""
+    _, tenant = await _tenant(request)
+    if not tenant:
+        raise HTTPException(401, ENDED)
+    if not await morning.one_place(tenant):
+        raise HTTPException(409, "Nothing new to remind of now.")
+    return {"ok": True}
 
 
 @router.get("/demo/photo/{message}")

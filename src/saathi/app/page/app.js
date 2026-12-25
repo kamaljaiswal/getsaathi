@@ -30,7 +30,7 @@ async function call(path, body) {
 
 async function welcome() {
   state = null;
-  $("demo").hidden = $("panel").hidden = $("again").hidden = true;
+  $("demo").hidden = $("panel").hidden = $("morning").hidden = $("again").hidden = true;
   $("welcome").hidden = false;
   $("place").textContent = "";
   $("places").replaceChildren(...(await call("/demo/places")).map((p) =>
@@ -132,7 +132,7 @@ function show(got) {
   const before = state;
   state = got;
   $("welcome").hidden = true;
-  $("demo").hidden = $("panel").hidden = $("again").hidden = false;
+  $("demo").hidden = $("panel").hidden = $("morning").hidden = $("again").hidden = false;
   $("place").textContent = got.place;
   for (const [role, part] of Object.entries(chats)) {
     const people = got.people.filter((p) => p.role === role);
@@ -212,6 +212,7 @@ function drawBoard() {
     ...(closed.length ? [el("h2", { textContent: "Closed" }), el("ul", {}, ...closed)] : []));
 }
 
+$("morning").onclick = () => call("/demo/morning", {}).then(() => { tab = "manager"; return look(); }).then(draw).catch((e) => note(e.message));
 $("panel").onclick = () => call("/demo/panel", {}).then(() => { location.href = "/admin/"; }).catch((e) => note(e.message));
 $("again").onclick = () => { clearTimeout(timer); asked++; welcome().catch((e) => note(e.message)); };
 document.addEventListener("visibilitychange", () => { if (!document.hidden && state) look(); });

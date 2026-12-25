@@ -64,6 +64,7 @@ DANGER = re.compile(r"""\b(
 DANGER_NATIVE = re.compile(r"धु[आँंए]|धूआ|चिंगारि|चिंगारी|चिनगारी|(^|\s)आग(\s|$|[।,.!?])|झटका|जलने|करंट|शॉक|गैस\s+(लीक|की\s+बदबू)|गिर\s+(गय|पड़)|(उंगली|उँगली|हाथ|पैर|बाल)\s+(फंस|फँस|कट|दब)|खून|ख़ून|बेहोश|चोट|घायल|जल\s+(रहा|रही|गया|गई)"
                            r"|ಹೊಗೆ|ಕಿಡಿ|ಬೆಂಕಿ|ಶಾಕ್|ಕರೆಂಟ್\s+(ಹೊಡ|ಬರ್ತ|ಬರುತ್ತ)(?!.*ಇಲ್ಲ)|ಗ್ಯಾಸ್\s+ಲೀಕ್|ಬಿದ್ದ(ರು|ಳು|ನು)|(ಕೈ|ಕಾಲು|ಬೆರಳು)\s+ಸಿಕ್|ರಕ್ತ|ಗಾಯ(?!ಕ)|ಪೆಟ್ಟು|ಸುಟ್ಟ")
 
+LATER = re.compile(r"\b(later|not\s+now|not\s+today|next\s+week|remind\s+me|baad\s+m(e|ein)|abhi\s+nah(i|in)|aamele|amele|nantara|eega\s+beda)\b|बाद\s+में|अभी\s+नहीं|ಆಮೇಲೆ|ನಂತರ|ಈಗ\s+ಬೇಡ", re.IGNORECASE)
 SAFE = re.compile(r"\bsafe(ly)?\b|surakshit|\bsuraksh|सुरक्षित|सेफ|ಸುರಕ್ಷಿತ|ಸೇಫ್|\bdanger(ous)?\b|khatarnak|khatra|ख़?तरनाक|अपाय|ಅಪಾಯ|\bapaya", re.IGNORECASE)
 ASKS = re.compile(r"\?|^\s*(is|are|can|could|will|should|may|kya|क्या)\b|\b(hai|kya|na|idya|ide|aa|alva)\s*$|(है|क्या|ना|ಇದೆಯಾ|ಇದ್ಯಾ|ತಾನೇ|ಅಲ್ವಾ)\s*$", re.IGNORECASE)
 CALLS_SAFE = re.compile(r"\b(is|are|it's|its|(will|should|must)\s+be|looks?|seems?|perfectly|quite|completely)\s+(\w+\s+)?safe\b|\bsafe\s+(to|for|hai)\b|\byou\s+can\s+(safely\b|(keep|still|continue)\s+(to\s+)?(us|run|operat)\w*)"
@@ -113,6 +114,11 @@ def is_no(text: str) -> bool:
 def stops(text: str) -> bool:
     """A "no" that means "leave it", and answers no question."""
     return is_no(text) and bool(set(split(text)) & STOP)
+
+
+def later(text: str) -> bool:
+    """Not now, but ask me again: not the same as no."""
+    return bool(LATER.search(text)) and len(split(text)) <= 8 and "?" not in text
 
 
 def language(text: str) -> str | None:

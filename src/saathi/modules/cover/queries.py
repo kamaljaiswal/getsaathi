@@ -1,5 +1,5 @@
 """The papers: warranties and AMCs."""
-from datetime import timedelta
+from datetime import date, timedelta
 
 from agentkit.storage import db
 from saathi.modules import vendors
@@ -32,3 +32,9 @@ async def ending(c, within: int) -> list[Contract]:
                         and newer.vendor = k.vendor and newer.ends > k.ends
                         and (newer.covers_rest is not false or k.covers_rest is false)) order by ends, id""",
                                                  today, today + timedelta(days=within))]
+
+
+async def follows(c, k: Contract) -> date | None:
+    """Until when another paper covers the whole thing after this one ends, if one does."""
+    row = await db.one(c, "select max(ends) as ends from contract where asset = %s and id <> %s and ends > %s and covers_rest is not false", k.asset, k.id, k.ends)
+    return row["ends"]

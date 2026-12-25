@@ -7,8 +7,8 @@ from fastapi import APIRouter, HTTPException, Request, Response
 
 from agentkit.channels import whatsapp
 from agentkit.storage import outbox
+from saathi.app import morning
 from saathi.app.settings import settings
-from saathi.modules import complaints
 
 log = logging.getLogger("saathi")
 router = APIRouter()
@@ -47,5 +47,5 @@ async def came(request: Request) -> dict:
             continue
         await request.app.state.talk.receive(m)
     for got in whatsapp.receipts(payload, settings().whatsapp_number):
-        await outbox.became(got, complaints.not_told)
+        await outbox.became(got, morning.lost)
     return {"ok": True}

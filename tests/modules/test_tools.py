@@ -47,7 +47,7 @@ def person(gym, run, who) -> Caller:
 def test_no_real_tool_shows_the_caller_and_each_names_its_roles(gym, run):
     from saathi.app.wiring import MODULES
     tools = run(server.build(MODULES).list_tools(run_middleware=False))
-    assert {t.name for t in tools} == TOOLS | {"desk_pass_on", "complaints_fix", "assets_register", "cover_record"}
+    assert {t.name for t in tools} == TOOLS | {"desk_pass_on", "complaints_fix", "assets_register", "cover_record", "cover_renew"}
     for t in tools:
         assert "me" not in t.parameters["properties"] and t.meta["roles"] and t.description
 

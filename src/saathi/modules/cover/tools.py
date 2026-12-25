@@ -9,10 +9,12 @@ from agentkit import drafts
 from agentkit.identity import Caller, caller
 from agentkit.mcp import policy
 from agentkit.mcp.server import DONE
+from agentkit.storage import db
 from agentkit.storage.db import tx
 from saathi.modules import assets, vendors
 from saathi.modules.cover import queries, rules
 from saathi.modules.cover.record import leaves_out
+from saathi.modules.cover.renew import is_renewed
 
 router = FastMCP("cover", mask_error_details=True)
 
@@ -55,6 +57,26 @@ async def due(
     return "\n".join(lines) or f"No warranty or AMC ends in the next {days} days."
 
 
+@router.tool(meta={"roles": ["manager"], "kind": "draft"})
+async def renew(
+    words: Annotated[str, Field(description="The person's own words for the machine, such as 'T3' or 'the hall one', in English letters.")],
+    me: Caller = Depends(caller),
+) -> str:
+    """Start to ask the vendor for a price to renew a warranty or an AMC that is still to be renewed. They agree before anything is sent.
+
+    Not for one that is renewed already: that is saved with cover_record.
+    """
+    async with tx(me.tenant) as c:
+        found = assets.find(words, await assets.everything(c)) if words.strip() else []
+        if len(found) != 1:
+            return assets.which(found) if found else "Which machine is it for?"
+        today = await db.today(c)
+        paper = next((k for k in await queries.papers(c, found[0].id) if k.ends >= today and k.covers_rest is not False), None)
+        if not paper:
+            return f"{found[0].name} has no warranty or AMC in force, so there is nothing to renew."
+        return await drafts.start(c, me, "cover.renew", {"contract": paper.id}, policy.nth.get()) or DONE
+
+
 @router.tool(meta={"roles": ["staff", "manager"], "kind": "draft"})
 async def record(
     thing: Annotated[str, Field(description="What it is for, in the person's own words, such as 'T3' or 'the generator', in English letters. Empty if they did not say.")] = "",
@@ -88,5 +110,7 @@ async def record(
             if not await drafts.fill(c, me, "assets.register", {}, lambda was: bool(named & set(was.get("name", "").lower().split()))):
                 await drafts.start(c, me, "assets.register", {"name": thing, "unlisted": True}, policy.nth.get())
         if not await drafts.fill(c, me, "cover.record", data, same):
-            return await drafts.start(c, me, "cover.record", data, policy.nth.get()) or DONE
+            gone = await drafts.start(c, me, "cover.record", data, policy.nth.get())
+            await is_renewed(c, me)
+            return gone or DONE
     return DONE

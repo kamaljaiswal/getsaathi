@@ -159,9 +159,9 @@ async def drop(c, me: Caller, draft: Draft) -> list[Outbound]:
     if not now:
         return await _already(c, me, draft)
     await _close(c, now, "dropped")
-    refused = getattr(ACTIONS[now.action], "refused", None)             # it may tell whoever asked for it
-    told = await refused(c, me, now.data) if refused else []
-    return [Outbound(me.address, "Okay, I have not done anything."), *told, *await _next(c, me)]
+    action = ACTIONS[now.action]
+    told = await action.refused(c, me, now.data) if hasattr(action, "refused") else []      # it may tell whoever asked for it
+    return [Outbound(me.address, action.declined(now.data) if hasattr(action, "declined") else "Okay, I have not done anything."), *told, *await _next(c, me)]
 
 
 async def expire(c, me: Caller) -> list[Outbound]:

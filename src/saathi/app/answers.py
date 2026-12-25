@@ -29,6 +29,9 @@ async def settle(c, me: Caller, m: Inbound, draft: drafts.Draft | None) -> list[
     asks, decides = draft.asks, bool(draft.asks and draft.asks.no_is_answer)
     if m.kind != "tap" and (yes or no or decides) and not await outbox.had_seen(c, me.address, draft.about, m.id):
         return [drafts.show(draft, me.address)] if yes or no else None      # their words were for an older question
+    if m.kind != "tap" and hasattr(drafts.ACTIONS[draft.action], "declined") and words.later(m.text):
+        await drafts.fill(c, me, draft.action, {"later": True}, lambda was: was.get("contract") == draft.data.get("contract"))
+        return await drafts.drop(c, me, await drafts.current(c, me))
     if m.kind != "tap" and words.stops(m.text):
         return await drafts.drop(c, me, draft)
     if asks and (decides or not no):

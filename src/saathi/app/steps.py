@@ -11,7 +11,7 @@ from agentkit.messages import Inbound, Outbound
 from agentkit.sarvam.documents import Reader
 from agentkit.sarvam.router import best
 from agentkit.storage import db, inbox, outbox
-from saathi.app import answers, papers, vendor, words
+from saathi.app import answers, morning, papers, vendor, words
 from saathi.app.questions import ANSWERS, DANGER, DETAILS
 from saathi.modules import assets, complaints, people, vendors
 
@@ -62,7 +62,7 @@ class Conversation:
         async with db.tx(me.tenant) as c:
             await db.log(c, me, "turn", intent=turn.label, score=turn.score, path=turn.path, message=m.id, tools=list(seen),
                          ms=round((time.perf_counter() - start) * 1000))
-        return out
+        return out + await morning.while_here(turn.me)
 
     # The steps
 

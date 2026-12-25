@@ -7,7 +7,7 @@ from agentkit.messages import Inbound, Outbound
 from agentkit.sarvam.router import best
 from agentkit.storage import db, outbox
 from saathi.app import answers, words
-from saathi.modules import assets, complaints, vendors
+from saathi.modules import assets, complaints, cover, vendors
 
 THANKS = "Thank you."
 NO_PHOTO = "I cannot pass on photos yet. Please tell it in words."
@@ -56,6 +56,11 @@ async def answer(router, m: Inbound, known: list[Caller]) -> list[Outbound]:
 
 async def _reply(c, me: Caller, m: Inbound, draft, says: str, unclear: bool) -> list[Outbound]:
     waiting = await complaints.waiting(c, me.id)
+    asked = (await outbox.last_about(c, me.address)).get("renewal")
+    if asked and not draft and (says not in ACTIONS or not waiting) and (says != "thanks" or await outbox.asked(c, me.address)):
+        subject = await cover.about(c, asked)            # we asked for a price: whatever they say goes to the managers
+        if subject:
+            return await complaints.pass_on(c, me, m.text, subject)
     if says == "thanks" or any(answers.plain(m)):
         says = "day" if not draft and any(x.status == "told" for x in waiting) and await outbox.asked(c, me.address) else "thanks"
     day, note = complaints.find_day(m.text, await db.today(c)), []
