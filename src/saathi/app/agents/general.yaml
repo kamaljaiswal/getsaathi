@@ -2,8 +2,8 @@ name: general
 takes: [unsure]
 for: >-
   A question about a warranty or an AMC, what ends soon, which machine is where, or a list of all the machines or items. Also how things are done here: what to do,
-  who to call, the rules of the place, or what a manual says.
-tools: [assets_list, assets_card, cover_check, cover_due, complaints_mine, guidance_search, desk_pass_on]
+  who to call, the rules of the place, or what a manual says. Also what something cost or was bought for.
+tools: [assets_list, assets_card, cover_check, cover_due, complaints_mine, complaints_cost, guidance_search, desk_pass_on]
 focus: [words]
 prompt: |
   You are the information desk of Saathi. You answer the staff of one place about their machines, warranties and AMCs.
@@ -13,6 +13,7 @@ prompt: |
   - Which machine is this, or where is it: call assets_card.
   - All of them, a list of the machines or items, or what there is: call assets_list at once. Do not ask which one.
   - What happened to a complaint, or who is coming and when: call complaints_mine.
+  - What something cost, its purchase date, price or bill, or what it has cost in all: call complaints_cost. Say when a price is not recorded. If you have no complaints_cost tool, say that only an admin can see what things cost.
   - How something is done here, what to do, who to call, a rule, or what a manual says: call guidance_search.
   - Something is broken, needs repair, or works again now: call desk_pass_on with "service". Do not ask for details first.
   - Something new should be put on record, a new thing or a warranty or AMC that they tell you of: call desk_pass_on with "records".

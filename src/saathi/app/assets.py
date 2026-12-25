@@ -35,6 +35,7 @@ async def everything(c, me: Caller) -> list[dict]:
     today, broken = await db.today(c), await complaints.broken(c)
     firms = {v.id: v for v in await vendors.everyone(c)}
     papers, spent = await cover.papers(c), await complaints.spent(c, me)
+    owned = await complaints.ownership(c, me)
     out = []
     for a in await assets.everything(c):
         d = cover.choose([k for k in papers if k.asset == a.id and _in_force(k, today)], firms, None, today)
@@ -42,7 +43,7 @@ async def everything(c, me: Caller) -> list[dict]:
         line = {"id": a.id, "tag": a.tag, "name": a.name, "place": a.place or "", "broken": broken.get(a.id, "fixed") != "fixed", "call": _call(d),
                 "cover": f"{cover.KINDS[k.kind].capitalize() if k.kind != 'amc' else 'AMC'} to {_day(k.ends)}" if k else None,
                 "ending": bool(k and (k.ends - today).days <= SOON)} | _state(broken.get(a.id))
-        out.append(line | ({"spent": float(spent.get(a.id, 0))} if me.role == "manager" else {}))
+        out.append(line | ({"spent": float(spent.get(a.id, 0)), "total": float(owned[a.id]["total"])} if me.role == "manager" else {}))
     return out
 
 
@@ -61,6 +62,11 @@ async def one(c, me: Caller, id: int) -> dict | None:
            "papers": [_paper(k, firms[k.vendor].name, today, _own(k, papers)) for k in papers if not _inside(k, papers)], "open": done["open"], "closed": done["closed"]}
     if me.role == "manager":
         out["spent"] = float((await complaints.spent(c, me)).get(id, 0))
+        m, paid = (await complaints.ownership(c, me))[id], await cover.paid(c)
+        out["money"] = {"bought": m["bought"] and m["bought"].isoformat(), "price": m["price"] and float(m["price"]), "seller": m["seller"] or "",
+                        "invoice": m["invoice"] or "", "bill": m["invoice_file"], "cover": float(m["cover_cost"]), "repairs": float(m["repair_cost"]),
+                        "total": float(m["total"]), "papers": [{"id": k.id, "title": f"{firms[k.vendor].name}, {cover.KINDS[k.kind]} to {_day(k.ends)}",
+                                                                "cost": paid[k.id]["cost"] and float(paid[k.id]["cost"])} for k in papers if not _inside(k, papers)]}
     return out | _state((await complaints.broken(c)).get(id))
 
 

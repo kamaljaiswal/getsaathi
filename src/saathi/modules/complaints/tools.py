@@ -14,6 +14,7 @@ from agentkit.mcp.server import DONE
 from agentkit.storage.db import one, tx
 from saathi.modules import assets, vendors
 from saathi.modules.complaints import days, money, queries, repair
+from saathi.modules.complaints.ownership import ownership
 
 router = FastMCP("complaints", mask_error_details=True)
 
@@ -88,3 +89,24 @@ async def mine(me: Caller = Depends(caller)) -> str:
                 line += f" Cost: Rs {x.amount:,.2f}."
             lines.append(line)
     return "\n".join(lines) or "There are no fault reports to show."
+
+
+@router.tool(meta={"roles": ["manager"], "kind": "read"})
+async def cost(
+    machine: Annotated[str, Field(description="The person's own words for the machine, in English letters. Empty for all of them.")] = "",
+    me: Caller = Depends(caller),
+) -> str:
+    """Say what a thing has cost: purchase price, warranty and AMC cost, repairs, and the total. For "what has it cost us?"."""
+    async with tx(me.tenant) as c:
+        everything = await assets.everything(c)
+        found = assets.find(machine, everything) if machine.strip() else everything
+        if not found:
+            return f"I found no machine called {machine}."
+        owned = await ownership(c, me)
+    lines = []
+    for a in found[:20]:
+        m = owned[a.id]
+        price = "price not recorded" if m["price"] is None else f"bought for Rs {m['price']:,.0f}" + (f" on {day(m['bought'])}" if m["bought"] else "")
+        bill = f", bill {m['invoice']}" if m["invoice"] else ""
+        lines.append(f"{a.name}: {price}{bill}; warranty and AMC Rs {m['cover_cost']:,.0f}; repairs Rs {m['repair_cost']:,.0f}; total Rs {m['total']:,.0f}.")
+    return "\n".join(lines)

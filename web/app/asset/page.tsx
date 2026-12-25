@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback } from "react";
 import { RepairCard } from "@/components/RepairCard";
+import { Cost } from "@/components/Cost";
 import { Shell } from "@/components/Shell";
 import { api, type Paper, rupees } from "@/lib/api";
 import { usePage } from "@/lib/usePage";
@@ -31,6 +32,7 @@ function One() {
             {!a.open.length && <div className="empty"><p className="soft">{a.state === "Working" ? "Nothing. It works, as far as anybody has said." : "Somebody else has reported it already."}</p></div>}
           </div>
         </section>
+        {a.money && <Cost asset={a.id} money={a.money} on={on} />}
         <div className="columns">
           <section className="half">
             <div className="row between"><h2>What is covered</h2><button disabled={on.waiting} onClick={() => on.act(() => api.cover(a.id))}>Add warranty or AMC</button></div>

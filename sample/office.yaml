@@ -13,13 +13,13 @@ vendors:
   - {key: laptopcare, name: LaptopCare, language: en, messages_ok: true, calls_ok: true}
   - {key: printwell, name: PrintWell, language: kn, messages_ok: true}
 assets:
-  - {tag: L11, name: Laptop 11, place: with Farhan}
-  - {tag: L12, name: Laptop 12, place: with Anita}
-  - {tag: P1, name: Printer, place: near the pantry, also_called: [xerox machine]}
+  - {tag: L11, name: Laptop 11, place: with Farhan, bought: -400, price: 62000, seller: Metro Supplies, invoice: NT-2201}
+  - {tag: L12, name: Laptop 12, place: with Anita, bought: -500, price: 58000, seller: Metro Supplies, invoice: NT-2150}
+  - {tag: P1, name: Printer, place: near the pantry, also_called: [xerox machine], bought: -600, price: 21000, seller: Metro Supplies, invoice: NT-2010}
   - {tag: R1, name: Wi-Fi router, place: server rack, also_called: [internet box]}
 contracts:
   - {asset: L11, vendor: laptopcare, kind: warranty, starts: -400, ends: 330, parts: {battery: false}, covers_rest: true}
-  - {asset: P1, vendor: printwell, kind: amc, starts: -300, ends: 12, covers_rest: true}
+  - {asset: P1, vendor: printwell, kind: amc, starts: -300, ends: 12, covers_rest: true, cost: 4500}
 
 answers:
   - {question: "What should I do if something gives a spark or a burning smell?", answer: "Stop using it, keep people away and tell the manager at once. Do not try to repair it."}

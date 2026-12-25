@@ -22,7 +22,7 @@ from agentkit.storage import db, files
 from saathi.app import morning, sample
 from saathi.app.board import board
 from saathi.app.settings import settings
-from saathi.modules import cover, people, vendors
+from saathi.modules import assets, cover, people, vendors
 
 PAGE = Path(__file__).parent / "page"
 PLACES = Path(__file__).parents[3] / "sample"
@@ -235,7 +235,7 @@ async def clean(memory) -> None:
         all_ = await db.rows(c, "select id, visitor is not null and expired as old from tenants()")
     for place in all_:
         async with db.tx(place["id"]) as c:
-            await files.forget_unused(c, [k.file for k in await cover.papers(c) if k.file])
+            await files.forget_unused(c, [k.file for k in await cover.papers(c) if k.file] + [b["invoice_file"] for b in (await assets.all_bought(c)).values() if b["invoice_file"]])
     old = [r["id"] for r in all_ if r["old"]]
     for tenant in old:
         async with db.tx(tenant) as c:

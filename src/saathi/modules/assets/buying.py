@@ -1,0 +1,19 @@
+"""What we paid for a thing, and its bill. For admins only: whoever calls has checked that."""
+from datetime import date
+from decimal import Decimal
+
+from agentkit.storage import db
+
+
+async def all_bought(c) -> dict[int, dict]:
+    found = await db.rows(c, "select id, bought, price, seller, invoice, invoice_file from asset")
+    return {r.pop("id"): r for r in found}
+
+
+async def buy(c, id: int, bought: date | None, price: Decimal | None, seller: str | None, invoice: str | None) -> bool:
+    return bool(await db.one(c, "update asset set bought = %s, price = %s, seller = %s, invoice = %s where id = %s returning id",
+                             bought, price, seller, invoice, id))
+
+
+async def bill(c, id: int, file: int) -> bool:
+    return bool(await db.one(c, "update asset set invoice_file = %s where id = %s returning id", file, id))

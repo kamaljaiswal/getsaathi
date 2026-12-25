@@ -14,14 +14,14 @@ vendors:
   - {key: fitworld, name: FitWorld, language: hi, messages_ok: true, calls_ok: true}
   - {key: coolcare, name: CoolCare, language: en, messages_ok: true}
 assets:
-  - {tag: T1, name: Treadmill 1, place: by the window}
-  - {tag: T2, name: Treadmill 2, place: in the middle}
-  - {tag: T3, name: Treadmill 3, place: near the door}
-  - {tag: AC1, name: Hall AC, place: main hall, also_called: [air conditioner]}
+  - {tag: T1, name: Treadmill 1, place: by the window, bought: -700, price: 85000, seller: Metro Supplies, invoice: INV-101}
+  - {tag: T2, name: Treadmill 2, place: in the middle, bought: -700, price: 85000, seller: Metro Supplies, invoice: INV-101}
+  - {tag: T3, name: Treadmill 3, place: near the door, bought: -400, price: 92000, seller: Metro Supplies, invoice: INV-140}
+  - {tag: AC1, name: Hall AC, place: main hall, also_called: [air conditioner], bought: -900, price: 48000, seller: Metro Supplies, invoice: INV-077}
   - {tag: W1, name: Water purifier, place: reception, also_called: [RO, water filter]}
 contracts:
   - {asset: T3, vendor: fitworld, kind: warranty, starts: -548, ends: 184, parts: {belt: false}, covers_rest: true}
-  - {asset: AC1, vendor: coolcare, kind: amc, starts: -358, ends: 7, covers_rest: true}
+  - {asset: AC1, vendor: coolcare, kind: amc, starts: -358, ends: 7, covers_rest: true, cost: 6000}
 
 answers:
   - {question: "What should I do if a machine gives a spark or a burning smell?", answer: "Stop using it, do not touch it, keep people away and tell Suresh at once."}

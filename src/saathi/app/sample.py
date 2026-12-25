@@ -28,12 +28,13 @@ def load(owner_url: str, path: Path, prefix: str = "console", visitor: str | Non
             "insert into vendor (tenant, name, address, language, messages_ok_at, calls_ok_at) values (%s,%s,%s,%s,"
             " case when %s then now() end, case when %s then now() end)", t, v["name"], address(v["key"]),
             v.get("language", "en"), v.get("messages_ok", False) and bool(address(v["key"])), v.get("calls_ok", False)) for v in place["vendors"]}
-        assets = {a["tag"]: new("insert into asset (tenant, tag, name, place, also_called) values (%s,%s,%s,%s,%s)",
-                                t, a["tag"], a["name"], a.get("place"), a.get("also_called", [])) for a in place["assets"]}
+        assets = {a["tag"]: new("insert into asset (tenant, tag, name, place, also_called, bought, price, seller, invoice) values (%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+                                t, a["tag"], a["name"], a.get("place"), a.get("also_called", []), after(a.get("bought")), a.get("price"), a.get("seller"),
+                                a.get("invoice")) for a in place["assets"]}
         for k in place["contracts"]:
-            new("insert into contract (tenant, asset, vendor, kind, starts, ends, parts, covers_rest, exclusions)"
-                " values (%s,%s,%s,%s,%s,%s,%s,%s,%s)", t, assets[k["asset"]], vendors[k["vendor"]], k["kind"],
-                after(k.get("starts")), after(k["ends"]), json.dumps(k.get("parts", {})), k.get("covers_rest"), k.get("exclusions"))
+            new("insert into contract (tenant, asset, vendor, kind, starts, ends, parts, covers_rest, exclusions, cost)"
+                " values (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)", t, assets[k["asset"]], vendors[k["vendor"]], k["kind"],
+                after(k.get("starts")), after(k["ends"]), json.dumps(k.get("parts", {})), k.get("covers_rest"), k.get("exclusions"), k.get("cost"))
         for f in place.get("answers", []):
             c.execute("insert into faq (tenant, question, answer) values (%s, %s, %s)", (t, f["question"], f["answer"]))
     return t

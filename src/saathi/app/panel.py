@@ -73,7 +73,9 @@ async def one_asset(id: int, signed=Depends(here)) -> dict:
 async def photo(id: int, signed=Depends(here)) -> Response:
     """The photo of a paper that is on record in this place."""
     async with db.tx(signed[0].tenant) as c:
-        kept = await files.photo(c, id) if any(k.file == id for k in await cover.papers(c)) else None
+        paper = any(k.file == id for k in await cover.papers(c))
+        bill = signed[0].role == "manager" and any(b["invoice_file"] == id for b in (await things.all_bought(c)).values())     # bills: admins only
+        kept = await files.photo(c, id) if paper or bill else None
     if not kept:
         raise HTTPException(404, "This photo is not here.")
     return Response(kept, media_type="image/jpeg", headers=web.PRIVATE)
