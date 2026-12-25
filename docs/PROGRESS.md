@@ -2,7 +2,7 @@
 
 ## Day 1: 25 December 2026
 
-[Watch the 60-second trailer](Saathi-trailer.mp4). It shows made-up sample data. It was recorded during the day, before WhatsApp text and voice notes were added, so it lists WhatsApp as next.
+[Watch the 60-second trailer](https://github.com/kamaljaiswal/getsaathi/releases/download/day-1/Saathi-trailer.mp4). It shows made-up sample data. It was recorded during the day, before WhatsApp text and voice notes were added, so it lists WhatsApp as next.
 
 ### Built
 - **Repairs, start to finish:** report a fault, ask the vendor, get a visit day, check that it works, close it with its cost.

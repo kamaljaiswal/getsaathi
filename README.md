@@ -140,7 +140,7 @@ Built so far: answers in English, Hindi, Kannada, Tamil, Telugu, Bengali, Marath
 
 ## Progress
 
-[Day by day](docs/PROGRESS.md), with the [60-second trailer](docs/Saathi-trailer.mp4).
+[Day by day](docs/PROGRESS.md), with the [60-second trailer](https://github.com/kamaljaiswal/getsaathi/releases/download/day-1/Saathi-trailer.mp4).
 
 ## How it was made
 
