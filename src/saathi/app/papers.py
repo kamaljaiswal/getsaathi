@@ -1,4 +1,5 @@
 """A photo of a paper: fetch it, see whether it can be read, have it read, and open a draft. Nothing is saved before the person's yes."""
+import asyncio
 import logging
 
 import httpx
@@ -32,7 +33,7 @@ async def take(reader, channels: dict, me: Caller, m: Inbound) -> list[str]:
             return [ENOUGH]
     if not kept:                                         # the web page brings the photo itself
         try:
-            photo = photos.clean(await channels[m.sender.split(":", 1)[0]].media(m.media or ""))
+            photo = await asyncio.to_thread(photos.clean, await channels[m.sender.split(":", 1)[0]].media(m.media or ""))
         except photos.NoPhoto:
             return [NO_PHOTO]
         async with db.tx(me.tenant) as c:

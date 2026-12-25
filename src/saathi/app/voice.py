@@ -11,6 +11,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel, Field
 
 from agentkit import passes
+from agentkit.channels.whatsapp import NAME
 from agentkit.identity import Caller
 from agentkit.module import Ask, Gone
 from agentkit.storage import db, outbox
@@ -60,7 +61,8 @@ async def caller(who: Ringing) -> dict:
     number = "".join(ch for ch in who.number if ch.isascii() and ch.isdigit())
     if number not in settings().whatsapp_allowed:            # the same approved numbers as for chat
         return NOBODY
-    found = [person] if (person := await people.at(number)) else await vendors.at(number)
+    address = f"{NAME}:{number}"                             # as a number is kept
+    found = [person] if (person := await people.at(address)) else await vendors.at(address)
     mine = [(me, await _open(me)) for me in found]
     busy = [(me, jobs) for me, jobs in mine if jobs]
     if not found or len(busy) > 1:                           # two places wait for them: a person must sort it out

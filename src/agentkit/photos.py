@@ -1,13 +1,18 @@
 """A photo that somebody sent: is it one, is it sharp enough to read, and a smaller copy without its hidden data."""
 import io
+import threading
 
 from PIL import Image, ImageFilter, ImageOps, ImageStat
 
 BIGGEST = 8_000_000              # bytes that we take
 PIXELS = 50_000_000              # a small file can unpack into a huge picture
+UNPACKED = 24_000_000            # the most we hold of one in memory
 SIDE = 2200                      # enough to read small print
 KINDS = ("JPEG", "PNG", "WEBP")
 SHARP_ENOUGH = 8                 # measured on made-up papers: unreadable ones had 6 or less, readable ones 10 or more
+
+
+_one_at_a_time = threading.Lock()  # several huge pictures at once would use up the memory
 
 
 class NoPhoto(ValueError):
@@ -19,18 +24,26 @@ def clean(raw: bytes) -> bytes:
     if len(raw) > BIGGEST:
         raise NoPhoto("too big")
     try:
-        image = Image.open(io.BytesIO(raw), formats=KINDS)
-        if image.size[0] * image.size[1] > PIXELS:
-            raise NoPhoto("too big")
-        image = ImageOps.exif_transpose(image).convert("RGB")
-        image.thumbnail((SIDE, SIDE))
-        out = io.BytesIO()
-        Image.frombytes("RGB", image.size, image.tobytes()).save(out, "JPEG", quality=88)      # only the picture itself
-        return out.getvalue()
+        with _one_at_a_time:
+            return _copy(raw)
     except NoPhoto:
         raise
     except Exception as e:
         raise NoPhoto(type(e).__name__) from None
+
+
+def _copy(raw: bytes) -> bytes:
+    image = Image.open(io.BytesIO(raw), formats=KINDS)
+    if image.size[0] * image.size[1] > PIXELS:
+        raise NoPhoto("too big")
+    image.draft("RGB", (SIDE, SIDE))        # a JPEG can be unpacked already smaller
+    if image.size[0] * image.size[1] > UNPACKED:
+        raise NoPhoto("too big")
+    image = ImageOps.exif_transpose(image).convert("RGB")
+    image.thumbnail((SIDE, SIDE))
+    out = io.BytesIO()
+    Image.frombytes("RGB", image.size, image.tobytes()).save(out, "JPEG", quality=88)      # only the picture itself
+    return out.getvalue()
 
 
 def sharpness(photo: bytes) -> float:

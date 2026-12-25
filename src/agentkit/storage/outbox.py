@@ -11,6 +11,7 @@ from agentkit.storage import db
 
 TRIES = 5
 STUCK = timedelta(minutes=5)     # "sending" for longer than this: we stopped in the middle
+URGENT_AN_HOUR = 30              # for one place: past this somebody is flooding, and its messages wait their turn
 Say = Callable[..., Awaitable[Outbound]]              # (tenant, message, urgent): in their language
 Lost = Callable[..., Awaitable[list[Outbound]]]      # (c, message, certain)
 log = logging.getLogger(__name__)
@@ -30,6 +31,10 @@ async def put(c, tenant: int | None, source: str, messages: list[Outbound], urge
     """Numbers follow what `source` already has."""
     if not messages:
         return
+    if urgent:                       # still sent, only no longer ahead of everybody else's
+        ahead = await db.one(c, "select count(*) as n from outbound where urgent and tenant = %s"
+                                " and changed_at > now() - interval '1 hour'", tenant)
+        urgent = ahead["n"] < URGENT_AN_HOUR
     last = (await db.one(c, "select coalesce(max(n), 0) as n from outbound where source = %s", source))["n"]
     for n, m in enumerate(messages, last + 1):
         body = {"text": m.text, "english": m.english, "buttons": [{"id": b.id, "title": b.title} for b in m.buttons]}

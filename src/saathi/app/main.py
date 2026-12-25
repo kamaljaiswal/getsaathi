@@ -9,6 +9,7 @@ from agentkit.channels.web import Web
 from agentkit.channels.whatsapp import NAME, WhatsApp
 from agentkit.storage import db
 from saathi.app import calls, costs, front, guidance, panel, signin, voice, voice_report, web, webhook, wiring
+from saathi.app.limits import BodyLimit
 from saathi.app.settings import settings
 
 
@@ -29,6 +30,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+app.add_middleware(BodyLimit)
 app.include_router(web.router)
 app.include_router(webhook.router)
 app.include_router(signin.router)

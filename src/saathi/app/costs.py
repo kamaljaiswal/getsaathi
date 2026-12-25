@@ -98,6 +98,7 @@ async def bill(id: int, request: Request, who: Caller = Depends(admin)) -> dict:
     async with db.tx(who.tenant) as c:
         if not any(a.id == id for a in await assets.everything(c)):
             raise HTTPException(404, "This one is not here.")
+        await c.execute("select pg_advisory_xact_lock(hashtext(%s))", (f"files:{who.tenant}",))     # so two at once cannot pass the count
         made_up = (await db.one(c, "select visitor is not null as v from tenant where id = %s", who.tenant))["v"]
         if await files.lately(c) >= (MADE_UP_A_DAY if made_up else A_DAY):
             raise HTTPException(429, "That is enough files for one day.")

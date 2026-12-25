@@ -19,8 +19,8 @@ def voice(site, monkeypatch):  # noqa: F811
 
 async def ring(b, tenant, number):
     """The sample's addresses are made up words; give two of them numbers for the test."""
-    await make(tenant, "update vendor set address = %s where name = 'FitWorld'", VENDOR)
-    await make(tenant, "update person set address = %s where name = 'Ravi'", STAFF)
+    await make(tenant, "update vendor set address = %s where name = 'FitWorld'", f"whatsapp:{VENDOR}")
+    await make(tenant, "update person set address = %s where name = 'Ravi'", f"whatsapp:{STAFF}")
     return (await b.post("/voice/caller", json={"number": f"+{number}"}, headers=KEY)).json()
 
 

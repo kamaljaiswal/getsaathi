@@ -1,11 +1,44 @@
 """The words of a file that an admin adds, cut into passages."""
-import io
 import re
+import subprocess
+import sys
+import threading
 
 BIGGEST = 2_000_000              # bytes
 LONGEST = 200_000                # characters
 PAGES = 100
 PASSAGE = 900                    # characters, about
+SECONDS = 10                     # to get the words out of a PDF
+MEMORY = 512 * 1024 * 1024
+
+# A small PDF can be made to take for ever, so it is read by a program of its own that we can stop.
+_APART = f"""
+import io, sys
+try:
+    import resource
+    resource.setrlimit(resource.RLIMIT_AS, ({MEMORY}, {MEMORY}))
+except (ImportError, ValueError, OSError):
+    pass
+from pypdf import PdfReader
+pages = PdfReader(io.BytesIO(sys.stdin.buffer.read())).pages
+if len(pages) > {PAGES}:
+    sys.exit(3)
+sys.stdout.buffer.write("\\n\\n".join(page.extract_text() or "" for page in pages).encode("utf-8", "replace"))
+"""
+_one_at_a_time = threading.Lock()
+
+
+def _pdf(raw: bytes) -> str:
+    try:
+        with _one_at_a_time:      # no environment: it has no use for our keys
+            done = subprocess.run([sys.executable, "-I", "-c", _APART], input=raw, capture_output=True, timeout=SECONDS, env={})
+    except subprocess.TimeoutExpired:
+        raise Unreadable("This PDF takes too long to read. Please save it again, or add it as text.") from None
+    if done.returncode == 3:
+        raise Unreadable(f"This file is too long. The limit is {PAGES} pages.")
+    if done.returncode:
+        raise Unreadable("I could not open this PDF.")
+    return done.stdout.decode("utf-8", "replace")
 
 
 class Unreadable(Exception):
@@ -17,16 +50,7 @@ def read(name: str, raw: bytes) -> str:
     if len(raw) > BIGGEST:
         raise Unreadable("This file is too big. The limit is 2 MB.")
     if name.lower().endswith(".pdf"):
-        from pypdf import PdfReader
-        try:
-            pages = PdfReader(io.BytesIO(raw)).pages
-            if len(pages) > PAGES:
-                raise Unreadable(f"This file is too long. The limit is {PAGES} pages.")
-            text = "\n\n".join(page.extract_text() or "" for page in pages)
-        except Unreadable:
-            raise
-        except Exception:
-            raise Unreadable("I could not open this PDF.") from None
+        text = _pdf(raw)
     elif name.lower().endswith((".txt", ".md")):
         try:
             text = raw.decode("utf-8-sig")
