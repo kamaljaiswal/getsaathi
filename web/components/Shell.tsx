@@ -10,6 +10,7 @@ const RANK = { owner: "Owner", admin: "Admin", staff: "Staff" };
 const PAGES = [                                             // each new page adds its line. `also`: pages below it
   { href: "/", label: "Home", icon: "M4 11l8-7 8 7v9h-6v-6h-4v6H4z" },
   { href: "/assets", also: "/asset", label: "Assets", icon: "M4 7l8-4 8 4v10l-8 4-8-4zM4 7l8 4 8-4M12 11v10" },
+  { href: "/guidance", label: "Guidance", icon: "M5 4h9a4 4 0 0 1 4 4v12H9a4 4 0 0 1-4-4zM9 9h5M9 13h5" },
   { href: "/repairs", label: "Repairs", icon: "M14 6a4 4 0 0 0 5 5l-8 8a2.8 2.8 0 0 1-4-4l8-8M19 11a4 4 0 0 0 1-5l-3 3-2-2 3-3a4 4 0 0 0-4 2" },
 ];
 

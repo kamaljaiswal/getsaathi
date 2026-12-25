@@ -69,3 +69,13 @@ def test_no_industry_and_no_phone_number_in_the_code():
         text = f.read_text()
         wrong += [f"{f.name}: {m}" for m in INDUSTRY.findall(text)] + [f"{f.name}: a number" for _ in re.findall(r"\d{10,}", text)]
     assert not wrong
+
+
+def test_the_image_installs_what_the_project_needs():
+    """The server installs requirements.txt, not pyproject.toml: a library left out breaks only there."""
+    import re
+    import tomllib
+    root = Path(__file__).parent.parent
+    name = lambda line: re.split(r"[<>=\[ ;]", line, maxsplit=1)[0].lower()  # noqa: E731
+    pinned = {name(x) for x in (root / "requirements.txt").read_text().split()}
+    assert {name(x) for x in tomllib.loads((root / "pyproject.toml").read_text())["project"]["dependencies"]} <= pinned

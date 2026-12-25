@@ -128,3 +128,12 @@ def test_every_agent_has_the_shared_rules(gym, run):
         app = await built()
         assert all("Rules for every desk" in a.manifest.prompt for a in app.agents.values())
     run(work())
+
+
+def test_an_admin_can_have_everything_listed(gym, run):
+    async def work():
+        app = await built()
+        app.agents["general"].model = lambda: ScriptedChat(rules=[(".", ("assets_list", {}))])
+        [got] = await Talk(app).say("where is everything, list all", "suresh")
+        assert "on record" in got and "Treadmill 1 (T1)" in got and "Hall AC (AC1)" in got
+    run(work())

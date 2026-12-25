@@ -2,14 +2,14 @@
 from agentkit.graph import Turn
 from agentkit.messages import Outbound
 from saathi.app import words
-from saathi.app.phrases import NOT_DONE, NOT_SAFE
+from saathi.app.phrases import NOT_DONE, NOT_SAFE, WARNING
 
 
 def from_agents(turn: Turn, draft, looked_up: bool) -> None:
     """Every agent that was asked may have a part to say. With a draft, its own question tells the truth and is enough."""
     for answer in turn.answers:
         text = answer.text
-        if not text:
+        if not text or words.calls_it_safe(text) and WARNING in turn.told:       # they are warned already: once is enough
             continue
         if words.calls_it_safe(text):
             own = Outbound(turn.me.address, NOT_SAFE)

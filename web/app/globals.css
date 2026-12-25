@@ -89,3 +89,8 @@ tbody th span { display: block; font-weight: 400; } .num { text-align: right; fo
   th, td { display: block; border: 0; padding: 3px 0; text-align: left; } td.num { text-align: left; } td::before { content: attr(data-name) ": "; color: var(--soft); font-size: 14px; }
   .filters input { flex: 1 0 100%; }
 }
+
+/* The guidance forms */
+form.card label { min-width: 5.5rem; }
+form.card input, form.card textarea { flex: 1; min-width: 0; font: inherit; padding: .5rem .6rem; border: 1px solid #c9ced6; border-radius: 6px; }
+.line .what p { margin: .2rem 0 0; }

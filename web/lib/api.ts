@@ -22,6 +22,7 @@ export type Asset = State & {
   id: number; tag: string; name: string; place: string; call: string | null; why: string; papers: Paper[]; open: Repair[]; closed: Repair[]; spent?: number;
 };
 export type Repairs = { open: Repair[]; closed: Repair[] };
+export type Guidance = { answers: { id: number; question: string; answer: string }[]; documents: { id: number; title: string; parts: number }[] };
 export type Told = { question: Question | null; told: string[] };
 
 export class Problem extends Error {
@@ -31,8 +32,9 @@ export class Problem extends Error {
 async function call<T>(path: string, body?: object): Promise<T> {
   let r: Response;
   try {
+    const file = body instanceof Blob;                                   // a file is sent as it is
     r = await fetch(path, body
-      ? { method: "POST", headers: { "Content-Type": "application/json", "X-Saathi": "1" }, body: JSON.stringify(body) }
+      ? { method: "POST", headers: { "Content-Type": file ? "application/octet-stream" : "application/json", "X-Saathi": "1" }, body: file ? body : JSON.stringify(body) }
       : { cache: "no-store" });
   } catch {
     throw new Problem("There is no connection. Please try again.", 0);
@@ -48,6 +50,10 @@ export const api = {
   assets: () => call<{ assets: AssetLine[]; question: Question | null }>("/api/assets"),
   asset: (id: string) => call<Asset & { question: Question | null }>(`/api/assets/${encodeURIComponent(id)}`),
   repairs: () => call<Repairs & { question: Question | null }>("/api/repairs"),
+  guidance: () => call<Guidance & { question: Question | null }>("/api/guidance"),
+  addAnswer: (question: string, answer: string) => call<Told>("/api/guidance/answers", { question, answer }),
+  addDocument: (file: File) => call<Told>(`/api/guidance/documents?name=${encodeURIComponent(file.name)}`, file),
+  removeGuidance: (what: "answers" | "documents", id: number) => call<Told>(`/api/guidance/${what}/${id}/remove`, {}),
   sendCode: (number: string) => call("/api/signin/code", { number }),
   signIn: (number: string, code: string) => call("/api/signin", { number, code }),
   signOut: () => call("/api/signout", {}),

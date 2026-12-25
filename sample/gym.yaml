@@ -22,3 +22,7 @@ assets:
 contracts:
   - {asset: T3, vendor: fitworld, kind: warranty, starts: -548, ends: 184, parts: {belt: false}, covers_rest: true}
   - {asset: AC1, vendor: coolcare, kind: amc, starts: -358, ends: 7, covers_rest: true}
+
+answers:
+  - {question: "What should I do if a machine gives a spark or a burning smell?", answer: "Stop using it, do not touch it, keep people away and tell Suresh at once."}
+  - {question: "Where is the main power switch?", answer: "The main switch is behind the reception desk."}

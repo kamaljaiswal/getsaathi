@@ -14,6 +14,7 @@ from saathi.modules.assets import queries, rules
 from saathi.modules.assets.register import tidy
 
 router = FastMCP("assets", mask_error_details=True)
+MOST = 40                          # in one chat message
 
 
 @router.tool(meta={"roles": ["staff", "manager"], "kind": "read"})
@@ -37,6 +38,16 @@ async def card(
     place = f" Place: {a.place}." if a.place else ""
     names = f" Also called: {', '.join(a.also_called)}." if a.also_called else ""
     return f"{a.name}, tag {a.tag}.{place}{names}"
+
+
+@router.tool(name="list", meta={"roles": ["staff", "manager"], "kind": "read"})
+async def every(me: Caller = Depends(caller)) -> str:
+    """List every thing that this place has on record. For "show all", "list the items" or "what do we have?"."""
+    async with tx(me.tenant) as c:
+        found = await queries.everything(c)
+    lines = [f"{a.name} ({a.tag}){f', {a.place}' if a.place else ''}" for a in found[:MOST]]
+    more = f"\nAnd {len(found) - MOST} more: the panel's Assets page shows all." if len(found) > MOST else ""
+    return f"{len(found)} on record:\n" + "\n".join(lines) + more if found else "Nothing is on record yet."
 
 
 @router.tool(meta={"roles": ["staff", "manager"], "kind": "draft"})

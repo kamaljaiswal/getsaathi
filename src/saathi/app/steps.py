@@ -15,7 +15,7 @@ from saathi.app import answers, morning, papers, replies, vendor, words
 from saathi.app.phrases import (CHANGED, FAILED, LANGUAGES, NEXT, NOT_DONE, NOT_SAFE, NOTHING, OFF_TOPIC, PARTLY, RESEND, STRANGER,  # noqa: F401
                                 UNCLEAR, WARNING)
 from saathi.app.questions import ANSWERS, DANGER, DETAILS
-from saathi.modules import assets, complaints, people, vendors
+from saathi.modules import assets, complaints, guidance, people, vendors
 
 SURE = 0.7                       # to answer without an agent
 LIKELY = 0.55                    # to choose an agent: it can still pass it on
@@ -32,7 +32,7 @@ class Conversation:
         self.reader, self.channels = Reader(), {}        # for photos: who reads them, and where they come from
         self.labels = {name: a.manifest.wants for name, a in agents.items()} | {
             "greeting": "Only a greeting or thanks, such as hello, good morning, namaste, namaskara. Nothing is asked.",
-            "off_topic": "Has nothing to do with machines, repairs, warranties or AMCs: news, sport, jokes, homework."}
+            "off_topic": "Has nothing to do with this place or its work: news, sport, jokes, recipes, homework."}
         self.graph = graph.build(self, agents, memory)
 
     async def receive(self, m: Inbound) -> None:
@@ -87,6 +87,7 @@ class Conversation:
             await drafts.expire(c, me)
             turn.draft = await drafts.current(c, me)
             turn.news = await outbox.from_others(c, me.tenant, me.address)
+            turn.ready = await guidance.answers(c)
             names = {a.id: a.name for a in await assets.everything(c)}
             turn.facts = [f"{names.get(x.asset, 'a machine')}: {x.problem} ({x.status})" for x in await complaints.recent(c, me, 5)
                           if x.status != "closed"]
@@ -132,6 +133,8 @@ class Conversation:
         if turn.likely or not turn.message.text.strip():
             return
         questions = {"wants": self.labels, "danger": DANGER} | ({"answers": ANSWERS | (DETAILS if self._grows(turn) else {})} if turn.draft else {})
+        if turn.ready and not turn.draft:
+            questions["ready"] = {str(a.id): a.question for a in turn.ready} | {"none": "None of these questions."}
         turn.likely = await self.router.decide(turn.message.text, questions)
         if turn.likely["danger"].get("danger", 0) >= MAYBE_DANGER and not turn.told:
             await self.warn(turn.me, turn.message)
@@ -149,6 +152,10 @@ class Conversation:
         if about in ("correction", "details"):
             turn.corrects = about == "correction"
             return self._owner(turn.draft)
+        ready, sure = best(turn.likely.get("ready", {}))
+        if sure >= SURE and ready != "none" and turn.label not in set(self.agents) - {self.unsure} and not turn.told:
+            say(turn, next(a.answer for a in turn.ready if str(a.id) == ready))      # the admin's own words, and no model's
+            return None
         if turn.score < (LIKELY if turn.label in self.agents else SURE) or turn.label not in self.labels:
             return self.unsure
         if turn.label in self.agents:

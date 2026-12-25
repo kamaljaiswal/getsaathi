@@ -20,3 +20,7 @@ assets:
 contracts:
   - {asset: L11, vendor: laptopcare, kind: warranty, starts: -400, ends: 330, parts: {battery: false}, covers_rest: true}
   - {asset: P1, vendor: printwell, kind: amc, starts: -300, ends: 12, covers_rest: true}
+
+answers:
+  - {question: "What should I do if something gives a spark or a burning smell?", answer: "Stop using it, keep people away and tell the manager at once. Do not try to repair it."}
+  - {question: "Where is the main power switch?", answer: "The main switch is beside the front door."}

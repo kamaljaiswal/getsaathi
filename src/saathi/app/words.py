@@ -35,7 +35,7 @@ NATIVE = {"hi": re.compile(r"[\u0900-\u0963\u0966-\u097f]"), "kn": re.compile(r"
 # Only words that belong to one of the three: "hi", "me", "to", "main", "the" and "is" are left out where they mislead.
 COMMON = {
     "en": set("""the is are not it was has have near under what which when who please can does did and but with this there
-        third second first window door middle working broken leaking starting stopped making tell need any yesterday today""".split()),
+        third second first window door middle working broken leaking starting stopped making tell need any yesterday today list all show items machines our""".split()),
     "hi": set("""hai hain nahi nahin nahee ho raha rahi rahe gaya gayi kya kab kaun kaunsa kahan kharab chalu chal band karo kardo
         haan haanji theek thik wala wali paas ke ka ki mein aur mera hua hui tha bhai pani awaaz aawaz bata batao dusra teesra
         pehla bilkul abhi kal aaj kyun mat""".split()),

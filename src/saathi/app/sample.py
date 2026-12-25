@@ -34,4 +34,6 @@ def load(owner_url: str, path: Path, prefix: str = "console", visitor: str | Non
             new("insert into contract (tenant, asset, vendor, kind, starts, ends, parts, covers_rest, exclusions)"
                 " values (%s,%s,%s,%s,%s,%s,%s,%s,%s)", t, assets[k["asset"]], vendors[k["vendor"]], k["kind"],
                 after(k.get("starts")), after(k["ends"]), json.dumps(k.get("parts", {})), k.get("covers_rest"), k.get("exclusions"))
+        for f in place.get("answers", []):
+            c.execute("insert into faq (tenant, question, answer) values (%s, %s, %s)", (t, f["question"], f["answer"]))
     return t
