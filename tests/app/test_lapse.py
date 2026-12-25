@@ -121,9 +121,9 @@ def fails(t, after_tools=False):
     for agent in t.app.agents.values():
         real = agent.answer
 
-        async def answer(me, messages, real=real):
+        async def answer(me, messages, done=(), real=real):
             if after_tools:
-                await real(me, messages)
+                await real(me, messages, done)
             raise AgentFailed("too many model calls")
         agent.answer = answer
 

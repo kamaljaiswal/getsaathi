@@ -4,6 +4,7 @@ import importlib
 import logging
 import pkgutil
 from contextlib import asynccontextmanager
+from dataclasses import replace
 from pathlib import Path
 
 from langgraph.checkpoint.memory import InMemorySaver
@@ -51,7 +52,8 @@ async def build(chat=None, router=None, memory=None):
     from saathi.app.steps import Conversation
     in_order(MODULES)
     drafts.register(MODULES)
-    manifests = [Manifest.load(f) for f in sorted(AGENTS.glob("*.yaml"))]
+    rules = (AGENTS / "rules.md").read_text(encoding="utf-8").strip()     # the same for every agent, so written once
+    manifests = [replace(m, prompt=f"{m.prompt}\n\n{rules}") for m in (Manifest.load(f) for f in sorted(AGENTS.glob("*.yaml")))]
     registry = server.build(MODULES, desks(manifests))
     await server.check(registry)
     agents = {m.name: Agent(m, registry, chat or sarvam_chat.model) for m in manifests}

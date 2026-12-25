@@ -132,3 +132,14 @@ def test_another_tenant_sees_nothing(ask, gym, run):
         finally:
             current_caller.reset(token)
     assert run(inside()) == "I found no machine called T3."
+
+
+def test_a_message_about_two_things_keeps_each_to_its_own_words():
+    from saathi.modules.assets import find
+    from saathi.modules.assets.queries import Asset
+    from dataclasses import fields
+    make = lambda i, tag, name, place: Asset(**{f.name: {"id": i, "tag": tag, "name": name, "place": place, "also_called": []}.get(f.name) for f in fields(Asset)})
+    things = [make(1, "T1", "Treadmill 1", "by the window"), make(3, "T3", "Treadmill 3", "near the door"), make(4, "AC1", "Hall AC", "main hall")]
+    said = "when does the hall AC AMC end? also the treadmill near the door is making noise"
+    assert [a.tag for a in find("the treadmill near the door", things, said)] == ["T3"]
+    assert [a.tag for a in find("hall ac", things, said)] == ["AC1"]

@@ -69,13 +69,13 @@ class Agent:
                 parts.append(re.sub(r"\A---\n.*?\n---\n", "", content.text, flags=re.DOTALL).strip())
         self._prompt = "\n\n".join(parts)
 
-    async def answer(self, me: Caller, messages: list[BaseMessage]) -> Answer:
-        """Raises on any failure. A SystemMessage among the messages is added to the prompt."""
+    async def answer(self, me: Caller, messages: list[BaseMessage], done: tuple[str, ...] = ()) -> Answer:
+        """Raises on any failure. A SystemMessage among the messages is added to the prompt. `done`: desks asked already."""
         if self._prompt is None:
             await self.check()
         prompt = "\n\n".join([self._prompt, *(m.text for m in messages if isinstance(m, SystemMessage))])
         talk = [m for m in messages if not isinstance(m, SystemMessage)]
-        run = _Run(self.manifest)
+        run = _Run(self.manifest, {self.manifest.name, *done})
         # Set before the client connects: the server's task copies the context at that moment.
         token = current_caller.set(replace(me, tools=frozenset(self.manifest.tools)))
         try:
@@ -84,20 +84,25 @@ class Agent:
                 done = await agent.ainvoke({"messages": talk})
         finally:
             current_caller.reset(token)
-        if run.ended:
+        if run.over:
             return Answer("", True, run.pass_to, run.focus)
         last = done["messages"][-1]
-        return Answer(last.text.strip() if isinstance(last, AIMessage) else "", focus=run.focus)
+        return Answer(last.text.strip() if isinstance(last, AIMessage) else "", pass_to=run.pass_to, focus=run.focus)
 
 
 class _Run(AgentMiddleware):
     """The limits and the result of one answer."""
 
-    def __init__(self, manifest: Manifest):
+    def __init__(self, manifest: Manifest, taken: set[str]):
         super().__init__()
-        self.manifest = manifest
+        self.manifest, self.taken = manifest, taken          # taken: desks that are not to be asked (again)
         self.calls, self.wrote_plain = 0, False
-        self.ended, self.pass_to, self.focus = False, None, ""
+        self.ended, self.looked, self.pass_to, self.focus = False, False, None, ""
+
+    @property
+    def over(self) -> bool:
+        """Code speaks next. Not if something was looked up as well: that still has to be said."""
+        return self.ended and not self.looked
 
     async def toolbox(self, client: Client) -> list[StructuredTool]:
         return [self._tool(client, t) for t in await client.list_tools() if t.name in self.manifest.tools]
@@ -110,9 +115,8 @@ class _Run(AgentMiddleware):
                 if text.startswith("Error calling tool"):
                     raise AgentFailed(f"{tool.name} broke")      # ours to mend: the model must not talk around it
                 return f"That did not work: {text}"
-            self._note(text)
             self.focus = next((str(inputs[f]) for f in self.manifest.focus if inputs.get(f)), self.focus)
-            return text
+            return self._note(tool.name, text)
         return StructuredTool.from_function(coroutine=call, name=tool.name, description=tool.description or tool.name,
                                             args_schema=self._schema(tool))
 
@@ -120,21 +124,27 @@ class _Run(AgentMiddleware):
         """The tool's inputs. The agent is not offered its own desk to pass on to."""
         schema = tool.model_dump(by_alias=True)["inputSchema"]
         if tool.name == "desk_pass_on" and "enum" in (to := schema["properties"]["to"]):     # one desk only has no list
-            to["enum"] = [name for name in to["enum"] if name != self.manifest.name]
+            to["enum"] = [name for name in to["enum"] if name not in self.taken]
         return schema
 
-    def _note(self, text: str) -> None:
-        """A tool may end the run, and may name the agent that should go on."""
+    def _note(self, tool: str, text: str) -> str:
+        """A tool may end the run, and may name the agent that should go on. Gives what the model is to read."""
         try:
             said = json.loads(text)
         except ValueError:
-            return
-        if isinstance(said, dict) and said.get("ended") is True:
-            self.ended, self.pass_to = True, said.get("pass_to") or self.pass_to
+            said = None
+        if not (isinstance(said, dict) and said.get("ended") is True):
+            self.looked = True
+            return text
+        self.ended = True
+        if tool == "desk_pass_on":
+            self.pass_to = said.get("pass_to") if said.get("pass_to") not in self.taken else None
+            return "Handed over. Say nothing about that part. Answer only what you looked up yourself."
+        return "They are now being asked to agree. Add no question. Answer only what else they asked."
 
     @hook_config(can_jump_to=["end"])
     async def abefore_model(self, state, runtime):
-        return {"jump_to": "end"} if self.ended else None
+        return {"jump_to": "end"} if self.over else None
 
     async def awrap_model_call(self, request, handler):
         waited = False

@@ -32,7 +32,8 @@ def find(words: str, assets: list[Asset], said: str = "") -> list[Asset]:
     if not by_words:                                     # "the one near the door": a place alone; their whole sentence says of what
         return by_said if _only_a_place(words, assets) else []
     if by_said:
-        if len(by_words) == 1 and _in_a_row(by_words[0], said):
+        quoted = len(split(words)) > 2 and words.lower().strip() in said.lower() and not EITHER & set(split(said))
+        if len(by_words) == 1 and (quoted or _in_a_row(by_words[0], said)):      # quoted: of several things, their own words name one
             return by_words
         if len(by_said) == 1:
             return by_said if by_said[0] in by_words else _together(by_said, by_words, assets)
@@ -42,8 +43,7 @@ def find(words: str, assets: list[Asset], said: str = "") -> list[Asset]:
         return both if len(both) > 1 else by_said        # the model chose one of several by itself
     if said.isascii():
         return []                                        # they never named it
-    # Another script cannot be compared with our names. Its numbers can, and they still see the name before the yes.
-    heard = {n for _, n, _ in numbers_in(loosen(split(said)))}
+    heard = {n for _, n, _ in numbers_in(loosen(split(said)))}      # another script: only its numbers can be compared with our names
     if len(by_words) == 1 and _own_numbers(by_words[0].name) and _own_numbers(by_words[0].name) <= heard:
         return by_words                                  # the number is theirs, not a guess of the model
     family = [a for a in assets if any(_core(a) == _core(b) for b in by_words)]

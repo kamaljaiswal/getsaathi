@@ -21,7 +21,7 @@ class ScriptedRouter:
 
 
 class ScriptedChat(BaseChatModel):
-    """Each rule is (regex, (tool, inputs)) or (regex, "words"), tried on the last thing the person wrote."""
+    """Each rule is (regex, (tool, inputs)), (regex, [several of them]) or (regex, "words"), tried on the last thing the person wrote."""
 
     rules: list[tuple[str, Any]]
     bound: frozenset[str] = frozenset()      # a tool that was not given to the model cannot be called
@@ -38,15 +38,16 @@ class ScriptedChat(BaseChatModel):
         return ChatResult(generations=[ChatGeneration(message=self._reply(messages))])
 
     def _reply(self, messages: list[BaseMessage]) -> AIMessage:
-        if isinstance(messages[-1], ToolMessage):
-            return AIMessage(messages[-1].text)
+        if isinstance(messages[-1], ToolMessage):            # it repeats what the first tool of this step said
+            first = next((i for i in range(len(messages) - 1, -1, -1) if not isinstance(messages[i], ToolMessage)), -1) + 1
+            return AIMessage(messages[first].text)
         said = next((m.text for m in reversed(messages) if isinstance(m, HumanMessage)), "")
         for pattern, does in self.rules:
             if not re.search(pattern, said, re.IGNORECASE):
                 continue
             if isinstance(does, str):
                 return AIMessage(does)
-            tool, inputs = does
-            if tool in self.bound:
-                return AIMessage("", tool_calls=[{"name": tool, "args": inputs, "id": uuid4().hex}])
+            calls = [{"name": t, "args": a, "id": uuid4().hex} for t, a in (does if isinstance(does, list) else [does]) if t in self.bound]
+            if calls:
+                return AIMessage("", tool_calls=calls)
         return AIMessage("I am not sure.")

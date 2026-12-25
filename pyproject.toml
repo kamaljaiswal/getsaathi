@@ -20,7 +20,7 @@ dev = ["pytest"]
 where = ["src"]
 
 [tool.setuptools.package-data]
-"*" = ["schema/*.sql", "skills/*/SKILL.md", "agents/*.yaml", "web/*"]
+"*" = ["schema/*.sql", "skills/*/SKILL.md", "agents/*.yaml", "agents/*.md", "web/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

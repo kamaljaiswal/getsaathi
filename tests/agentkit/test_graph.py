@@ -34,14 +34,14 @@ class Steps:
         return f"focus={focus}"
 
     async def reply(self, turn):
-        turn.out.append(Outbound(ME.address, "sorry" if turn.failed else (turn.answer.text if turn.answer else "nothing")))
+        turn.out.append(Outbound(ME.address, "sorry" if turn.failed else (turn.answers[-1].text if turn.answers else "nothing")))
 
 
 class Toy:
     def __init__(self, answer):
         self.gives, self.asked = answer, []
 
-    async def answer(self, me, messages):
+    async def answer(self, me, messages, done=()):
         self.asked.append(messages)
         if isinstance(self.gives, Exception):
             raise self.gives
@@ -80,6 +80,13 @@ def test_it_is_handed_over_once_at_most():
     a, b = Toy(Answer("", True, "b")), Toy(Answer("", True, "a"))
     [turn], _ = play(Steps(), {"a": a, "b": b}, "one")
     assert turn.path[-3:] == ["a", "b", "reply"] and len(a.asked) == len(b.asked) == 1
+
+
+def test_no_further_agent_is_asked_late(monkeypatch):
+    monkeypatch.setattr(kit, "HAND_ON_WITHIN", 0)
+    b = Toy(Answer("late"))
+    [turn], _ = play(Steps(), {"a": Toy(Answer("first", pass_to="b")), "b": b}, "one")
+    assert turn.path[-2:] == ["a", "reply"] and not b.asked
 
 
 def test_an_unknown_desk_is_not_a_way():

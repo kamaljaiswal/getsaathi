@@ -4,6 +4,7 @@ Kept between messages: the last things said, and what the talk is about. Everyth
 Turn, which is never stored. Nothing waits inside the graph: an open question is a draft in the database.
 """
 import logging
+import time
 from dataclasses import dataclass, field
 from typing import Annotated, Any, Protocol, TypedDict
 
@@ -17,6 +18,7 @@ from agentkit.identity import Caller
 from agentkit.messages import Inbound, Outbound
 
 KEEP = 20
+HAND_ON_WITHIN = 20          # seconds: after this no further agent is asked, so a person does not wait for ever
 log = logging.getLogger("agentkit")
 
 
@@ -41,11 +43,12 @@ class Turn:
     score: float = 0.0
     likely: dict = field(default_factory=dict)       # what the router said, asked once
     path: list[str] = field(default_factory=list)
-    answer: Answer | None = None
+    answers: list[Answer] = field(default_factory=list)      # one from each agent that was asked
+    desks: list[str] = field(default_factory=list)          # the agents asked: none is asked twice
     failed: str = ""             # which agent could not answer, and why; never what anybody wrote
     corrects: bool = False       # it says that the open draft is wrong
-    passed: bool = False         # handed over once: never twice
     next: str | None = None      # the agent to ask now
+    began: float = field(default_factory=time.monotonic)
 
 
 class Steps(Protocol):
@@ -104,17 +107,18 @@ def build(steps: Steps, agents: dict[str, Agent], memory):
             while past and not isinstance(past[0], HumanMessage):
                 past.pop(0)
             header = SystemMessage(steps.header(turn, state.get("focus", "")))
+            done, turn.desks = tuple(turn.desks), [*turn.desks, name]
             try:
-                turn.answer = await agents[name].answer(turn.me, [header, *past, HumanMessage(turn.message.text)])
+                answer = await agents[name].answer(turn.me, [header, *past, HumanMessage(turn.message.text)], done)
             except Exception as e:                       # its words may hold the person's: only the kind is logged
                 why = str(e) if isinstance(e, AgentFailed) else type(e).__name__
                 log.warning("agent %s failed: %s", name, why)
-                turn.answer, turn.failed = None, f"{name}: {why}"
+                turn.failed = f"{name}: {why}"
                 return {}
-            to = turn.answer.pass_to
-            if to in agents and to != name and not turn.passed:
-                turn.passed, turn.next = True, to
-            return {"focus": turn.answer.focus} if turn.answer.focus else {}
+            turn.answers.append(answer)
+            if answer.pass_to in agents and answer.pass_to not in turn.desks and time.monotonic() - turn.began < HAND_ON_WITHIN:
+                turn.next = answer.pass_to
+            return {"focus": answer.focus} if answer.focus else {}
         return ask
 
     async def reply(state: State, runtime: Runtime[Turn]) -> dict:
