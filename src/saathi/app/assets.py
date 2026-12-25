@@ -64,7 +64,7 @@ async def one(c, me: Caller, id: int) -> dict | None:
         out["spent"] = float((await complaints.spent(c, me)).get(id, 0))
         m, paid = (await complaints.ownership(c, me))[id], await cover.paid(c)
         out["money"] = {"bought": m["bought"] and m["bought"].isoformat(), "price": m["price"] and float(m["price"]), "seller": m["seller"] or "",
-                        "invoice": m["invoice"] or "", "bill": m["invoice_file"], "cover": float(m["cover_cost"]), "repairs": float(m["repair_cost"]),
+                        "invoice": m["invoice"] or "", "model": m["model"] or "", "serial": m["serial"] or "", "bill": m["invoice_file"], "cover": float(m["cover_cost"]), "repairs": float(m["repair_cost"]),
                         "total": float(m["total"]), "papers": [{"id": k.id, "title": f"{firms[k.vendor].name}, {cover.KINDS[k.kind]} to {_day(k.ends)}",
                                                                 "cost": paid[k.id]["cost"] and float(paid[k.id]["cost"])} for k in papers if not _inside(k, papers)]}
     return out | _state((await complaints.broken(c)).get(id))

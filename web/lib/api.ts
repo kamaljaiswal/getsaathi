@@ -18,8 +18,9 @@ export type AssetLine = State & {
   id: number; tag: string; name: string; place: string; broken: boolean; call: string | null; cover: string | null; ending: boolean; spent?: number; total?: number;
 };
 export type Paper = { title: string; stands: string; from: string | null; to: string; file: number | null; soon: boolean; lines: { k: string; v: string }[] };
+export type Read = { bought?: string; price?: string; seller?: string; invoice?: string; model?: string; serial?: string };
 export type Money = {
-  bought: string | null; price: number | null; seller: string; invoice: string; bill: number | null; cover: number; repairs: number; total: number;
+  bought: string | null; price: number | null; seller: string; invoice: string; model: string; serial: string; bill: number | null; cover: number; repairs: number; total: number;
   papers: { id: number; title: string; cost: number | null }[];
 };
 export type Asset = State & {
@@ -58,9 +59,9 @@ export const api = {
   addAnswer: (question: string, answer: string) => call<Told>("/api/guidance/answers", { question, answer }),
   addDocument: (file: File) => call<Told>(`/api/guidance/documents?name=${encodeURIComponent(file.name)}`, file),
   removeGuidance: (what: "answers" | "documents", id: number) => call<Told>(`/api/guidance/${what}/${id}/remove`, {}),
-  purchase: (id: number, given: { bought: string | null; price: string | null; seller: string; invoice: string }) => call<Told>(`/api/assets/${id}/purchase`, given),
+  purchase: (id: number, given: { bought: string | null; price: string | null; seller: string; invoice: string; model: string; serial: string }) => call<Told>(`/api/assets/${id}/purchase`, given),
   paperCost: (id: number, cost: string | null) => call<Told>(`/api/contracts/${id}/cost`, { cost }),
-  invoicePhoto: (id: number, file: File) => call<Told>(`/api/assets/${id}/invoice`, file),
+  bill: (id: number, file: File) => call<Told & { read: Read }>(`/api/assets/${id}/invoice`, file),
   sendCode: (number: string) => call("/api/signin/code", { number }),
   signIn: (number: string, code: string) => call("/api/signin", { number, code }),
   signOut: () => call("/api/signout", {}),

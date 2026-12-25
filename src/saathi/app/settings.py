@@ -19,6 +19,8 @@ class Settings:
     whatsapp_verify: str = ""
     whatsapp_allowed: frozenset[str] = frozenset()   # only these may write or be written to; empty is nobody
 
+    bill_flow: str = ""          # the Sarvam workflow that reads a bill; empty: bills are kept, not read
+    bill_flow_environment: str = "test"
     code_template: str = ""      # Meta's authentication template; without it a code goes as plain text
     code_language: str = "en"
 
@@ -48,6 +50,7 @@ def settings() -> Settings:
         app_password=app,
         fixed_today=date.fromisoformat(env("TODAY")) if env("TODAY") else None,
         has_sarvam_key=bool(env("SARVAM_API_KEY")),
+        bill_flow=env("SARVAM_FLOW_ID", ""), bill_flow_environment=env("SARVAM_FLOW_ENVIRONMENT", "") or "test",
         whatsapp_token=env("WHATSAPP_TOKEN", ""), whatsapp_number=env("WHATSAPP_PHONE_NUMBER_ID", ""),
         whatsapp_secret=env("META_APP_SECRET", ""), whatsapp_verify=env("WHATSAPP_VERIFY_TOKEN", ""),
         code_template=env("WHATSAPP_OTP_TEMPLATE", ""), code_language=env("WHATSAPP_OTP_LANGUAGE", "") or "en",

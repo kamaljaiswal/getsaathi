@@ -87,6 +87,8 @@ At `/admin`. People sign in with their WhatsApp number and a 6-digit code: no pa
 
 It is written in Next.js in `web/`, and served as plain files by the Python app. For the code, name your approved Meta "authentication" template in `WHATSAPP_OTP_TEMPLATE`. Without one, a code only reaches people who wrote in the last 24 hours.
 
+On a thing's page, a manager can add its bill as a PDF or a photo. With `SARVAM_FLOW_ID` naming a Sarvam Document AI workflow that gives `purchase_invoice_*` fields, the date, seller, bill number, price, model and serial number are filled in to check; nothing is saved until the manager presses Save. Sarvam keeps the files its workflows read.
+
 ## What does not work yet
 
 Built so far: answers in English, Hindi or Kannada; adding a thing, its warranty or its AMC by telling it in a chat or in the panel, or by sending a photo of the warranty card or AMC paper, with a manager's yes; the whole repair, from the report to the vendor's day, "is it working now?" and closing it with what it cost, on a web page and in the terminal; signing in to the panel, with its Home, Assets and Repairs pages. The WhatsApp channel is written and tested against made-up messages, not yet with a real number. Before a warranty or an AMC ends, a manager is asked 30, 7 and 1 days ahead whether to ask the vendor for a renewal. An admin can write answers to common questions and add documents (PDF, text or Markdown) on the panel's Guidance page: a matching question gets the written answer as it is, and agents look the rest up by keyword. Next: the panel's other pages (people, vendors, reports) and voice notes.

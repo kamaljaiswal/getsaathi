@@ -78,7 +78,7 @@ async def photo(id: int, signed=Depends(here)) -> Response:
         kept = await files.photo(c, id) if paper or bill else None
     if not kept:
         raise HTTPException(404, "This photo is not here.")
-    return Response(kept, media_type="image/jpeg", headers=web.PRIVATE)
+    return Response(kept, media_type="application/pdf" if kept.startswith(b"%PDF-") else "image/jpeg", headers=web.PRIVATE)
 
 
 @router.get("/api/repairs", dependencies=[Depends(_fresh)])
