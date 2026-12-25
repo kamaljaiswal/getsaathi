@@ -4,12 +4,51 @@ let live = null;          // the one call: { socket, audio, stream, ... }
 let canCall = false;
 fetch("/demo/voice").then((r) => r.json()).then((got) => { canCall = got.on && !!navigator.mediaDevices; document.querySelectorAll(".call").forEach((b) => { b.hidden = !canCall; }); }).catch(() => {});
 
+// The microphone, drawn here: the page loads nothing from anywhere else.
+function micIcon() {
+  const NS = "http://www.w3.org/2000/svg", svg = document.createElementNS(NS, "svg"), path = document.createElementNS(NS, "path");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("aria-hidden", "true");
+  path.setAttribute("d", ["M9,6 a3,3,0,0,1,6,0 v6 a3,3,0,0,1,-6,0 z", "M5.5,11.5 a6.5,6.5,0,0,0,13,0", "M12,18 v3", "M8.5,21 h7"].join(" "));
+  svg.append(path);
+  return svg;
+}
+
+const label = (button, text) => button.replaceChildren(micIcon(), text);
+
+// Who is speaking, seen at a glance. It follows the real sound, yours and Saathi's.
+function voiceMeter() {
+  const meter = document.createElement("div"), mic = document.createElement("span"), bars = document.createElement("span"), says = document.createElement("span");
+  meter.className = "voice";
+  mic.className = "orb";
+  mic.append(micIcon());
+  bars.className = "bars";
+  bars.setAttribute("aria-hidden", "true");
+  for (let i = 0; i < 5; i++) bars.append(document.createElement("i"));
+  meter.append(mic, bars, says);
+  return meter;
+}
+
+function meterSays(call, state) {
+  if (call.meter.dataset.state === state) return;
+  call.meter.dataset.state = state;
+  call.meter.lastChild.textContent = { waiting: "Calling…", listening: "Listening to you", speaking: "Saathi is speaking" }[state];
+}
+
+function loudness(data) {
+  const heard = new Int16Array(data, 0, data.byteLength >> 1);
+  let sum = 0;
+  for (const v of heard) sum += (v / 0x8000) ** 2;
+  return Math.min(1, Math.sqrt(sum / (heard.length || 1)) * 6);
+}
+
 function callButton(who, title) {
   const panel = document.createElement("div"), button = document.createElement("button");
   panel.className = "oncall";
   panel.hidden = true;
   panel.setAttribute("aria-live", "polite");
-  Object.assign(button, { type: "button", className: "call", textContent: "Call", hidden: !canCall });
+  Object.assign(button, { type: "button", className: "call", hidden: !canCall });
+  label(button, "Call");
   button.setAttribute("aria-label", `Call Saathi as ${title.toLowerCase()}`);
   button.onclick = () => (live && live.button === button ? hangUp() : ring(who(), button, panel));
   return { button, panel };
@@ -17,8 +56,8 @@ function callButton(who, title) {
 
 function line(panel, text, className = "") {
   const p = document.createElement("p");
-  p.className = className;
-  p.textContent = text;
+  p.className = className || (text.startsWith("You: ") ? "msg mine" : "msg");
+  p.textContent = text.replace(/^(You|Saathi): /, "");
   panel.append(p);
   panel.scrollTop = panel.scrollHeight;
 }
@@ -30,15 +69,27 @@ function hangUp(why) {
   call.socket.close();
   call.stream.getTracks().forEach((t) => t.stop());
   call.audio.close();
-  call.button.textContent = "Call";
+  label(call.button, "Call");
+  call.meter.remove();
   call.button.classList.remove("live");
   line(call.panel, why || "The call has ended.", "state");
+  backToChat(call.panel);
+}
+
+// A call has the whole chat to itself, until you go back.
+function backToChat(panel) {
+  const back = document.createElement("button");
+  Object.assign(back, { type: "button", className: "back", textContent: "Back to chat",
+    onclick: () => { panel.hidden = true; panel.closest(".chat").classList.remove("calling"); } });
+  panel.append(back);
+  panel.scrollTop = panel.scrollHeight;
 }
 
 async function ring(who, button, panel) {
   hangUp();
   panel.replaceChildren();
   panel.hidden = false;
+  panel.closest(".chat").classList.add("calling");
   const audio = new AudioContext();             // made on the click, or the browser stays silent
   let stream;
   try {
@@ -47,14 +98,17 @@ async function ring(who, button, panel) {
   } catch (e) {
     if (stream) stream.getTracks().forEach((t) => t.stop());
     audio.close();
-    return line(panel, "I need your microphone to talk. Please allow it, or write instead.", "state");
+    line(panel, "I need your microphone to talk. Please allow it, or write instead.", "state");
+    return backToChat(panel);
   }
   const socket = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/demo/call?who=${encodeURIComponent(who)}`);
   socket.binaryType = "arraybuffer";
   const call = live = { socket, audio, stream, button, panel, rate: 16000, next: 0, playing: new Set() };
-  button.textContent = "End call";
+  label(button, "End call");
   button.classList.add("live");
-  line(panel, "Calling Saathi…", "state");
+  call.meter = voiceMeter();
+  panel.append(call.meter);
+  meterSays(call, "waiting");
   socket.onmessage = (m) => {
     if (live !== call) return;
     if (typeof m.data !== "string") return play(call, m.data);
@@ -62,12 +116,16 @@ async function ring(who, button, panel) {
     if (got.sorry) return hangUp(got.sorry);
     if (got.ready) {
       const mic = new AudioWorkletNode(audio, "mic");
-      mic.port.onmessage = (e) => { if (socket.readyState === WebSocket.OPEN) socket.send(e.data); };
+      mic.port.onmessage = (e) => {
+        call.meter.style.setProperty("--level", loudness(e.data).toFixed(2));
+        if (socket.readyState === WebSocket.OPEN) socket.send(e.data);
+      };
       audio.createMediaStreamSource(stream).connect(mic);
+      meterSays(call, "listening");
       line(panel, "Connected. Speak now.", "state");
     }
     if (got.rate) call.rate = got.rate;
-    if (got.stop) { call.playing.forEach((s) => s.stop()); call.next = 0; }
+    if (got.stop) { call.playing.forEach((s) => s.stop()); call.next = 0; meterSays(call, "listening"); }
     if (got.text) line(panel, `${got.role === "user" ? "You" : "Saathi"}: ${got.text}`);
   };
   socket.onclose = () => { if (live === call) hangUp(); };
@@ -85,5 +143,6 @@ function play(call, data) {
   source.start(call.next);
   call.next += sound.duration;
   call.playing.add(source);
-  source.onended = () => call.playing.delete(source);
+  meterSays(call, "speaking");
+  source.onended = () => { call.playing.delete(source); if (!call.playing.size) meterSays(call, "listening"); };
 }

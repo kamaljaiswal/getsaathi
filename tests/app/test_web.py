@@ -59,6 +59,7 @@ def test_the_story_on_the_page(site, run):
             assert [m["text"] for m in now["talk"] if m["mine"]][-1] == "Yes"
             assert now["board"]["broken"] == 1 and now["board"]["ending"] == 1
             assert next(t for t in now["board"]["things"] if t["tag"] == "T3")["stands"].startswith("FitWorld was told")
+            assert [(r["status"], r["by"], r["vendor"]) for r in now["board"]["repairs"]] == [("told", "Ravi", "FitWorld")]
             assert (await v.get("/demo/state", params={"seen": now["mark"]})).json() == {"started": True, "same": True}
     run(work())
 
@@ -135,7 +136,7 @@ def test_the_page_is_locked_down(site, run):
         async with visitor() as v:
             page = await v.get("/simulation")
             assert page.status_code == 200 and "script-src 'self'" in page.headers["content-security-policy"]
-            assert (await v.get("/page/app.js")).status_code == (await v.get("/page/app.css")).status_code == 200
+            assert (await v.get("/page/journey.js")).status_code == (await v.get("/page/app.js")).status_code == (await v.get("/page/app.css")).status_code == 200
             assert (await v.get("/page/index.html")).status_code == (await v.get("/page/..%2fmain.py")).status_code == 404
             assert [p["id"] for p in (await v.get("/demo/places")).json()] == ["gym", "office"]
             cookie = (await v.post("/demo/start", json={"place": "gym"})).headers["set-cookie"].lower()

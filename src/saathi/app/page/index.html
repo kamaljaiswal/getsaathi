@@ -26,6 +26,11 @@
 
 <main id="demo" hidden>
   <nav class="tabs" role="tablist" aria-label="Who to be"></nav>
+  <section id="journey" class="journey" aria-label="Where each repair stands"></section>
+  <div class="views">
+    <label><input type="checkbox" id="in-english" checked> English under each message</label>
+    <label><input type="checkbox" id="steps-on"> Which agent and tool answered</label>
+  </div>
   <div class="chats"></div>
   <section id="board" class="board" aria-label="Manager's board"></section>
   <p class="small">All people and data are made up. Nothing reaches a real phone. <span id="left"></span></p>
@@ -34,6 +39,7 @@
 <div id="note" role="status" aria-live="polite"></div>
 <noscript><p class="small">This page needs JavaScript.</p></noscript>
 <script src="/page/call.js" defer></script>
+<script src="/page/journey.js" defer></script>
 <script src="/page/app.js" defer></script>
 </body>
 </html>

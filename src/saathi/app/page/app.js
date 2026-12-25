@@ -12,6 +12,7 @@ const ROLES = {
   vendor: ["Vendor", "Vendors hear from Saathi only after somebody says yes."],
 };
 const chats = {};          // role -> its parts on the page
+let everyThing = false;    // the board shows what needs attention, until asked for all
 let state = null, timer = 0, noteTimer = 0, tab = "staff", asked = 0;
 
 // The place's own colour and logo, when it has them.
@@ -161,6 +162,7 @@ function show(got) {
 
 function draw() {
   if (!state) return;
+  drawJourney(state.board.repairs);
   for (const [role, part] of Object.entries(chats)) drawChat(role, part);
   drawBoard();
   $("board").classList.toggle("off", tab !== "board");
@@ -214,15 +216,22 @@ function drawBoard() {
     el("td", {}, t.cover || "No warranty or AMC", t.until && el("small", {}, t.soon ? el("span", { className: "tag soon", textContent: `Ends ${t.until}` }) : `Until ${t.until}`)),
     el("td", {}, t.problem ? el("span", { className: "tag bad", textContent: t.problem }) : "Nothing reported", t.stands && el("small", { textContent: t.stands })));
   const closed = b.closed.map((x) => el("li", { textContent: `${x.name}: ${x.problem}. ${x.paid && x.paid !== "0" ? `Paid ₹${Number(x.paid).toLocaleString("en-IN")}` : "Paid nothing"}${x.vendor ? `, ${x.vendor}` : ""}.` }));
+  const shown = b.things.filter((t) => everyThing || t.problem || t.soon);
+  const more = el("button", { type: "button", className: "quiet", textContent: everyThing ? "Show only what needs attention" : `Show all ${b.things.length}`,
+    onclick: () => { everyThing = !everyThing; drawBoard(); } });
   $("board").replaceChildren(
     el("h2", { textContent: `${manager.name}'s board` }),
     el("p", { className: "sum" }, count(b.broken, "thing to repair", "things to repair"), ", ", count(b.ending, "cover ends", "covers end"), " within 30 days, ", el("b", { textContent: `₹${Number(b.spent).toLocaleString("en-IN")}` }), " paid for repairs."),
-    el("div", { className: "scroll" }, el("table", {},
+    shown.length ? el("div", { className: "scroll" }, el("table", {},
       el("thead", {}, el("tr", {}, ...["What", "Covered by", "Now"].map((h) => el("th", { textContent: h, scope: "col" })))),
-      el("tbody", {}, ...b.things.map(row)))),
+      el("tbody", {}, ...shown.map(row)))) : el("p", { className: "sum", textContent: "Nothing needs attention now." }),
+    more,
     ...(closed.length ? [el("h2", { textContent: "Closed" }), el("ul", {}, ...closed)] : []));
 }
 
+const view = (box, name) => { $(box).onchange = () => document.querySelector(".chats").classList.toggle(name, $(box).checked); $(box).onchange(); };
+view("in-english", "with-english");
+view("steps-on", "with-steps");
 $("morning").onclick = () => call("/demo/morning", {}).then(() => { tab = "manager"; return look(); }).then(draw).catch((e) => note(e.message));
 $("panel").onclick = () => call("/demo/panel", {}).then(() => { location.href = "/admin/"; }).catch((e) => note(e.message));
 $("again").onclick = () => { hangUp(); clearTimeout(timer); asked++; welcome().catch((e) => note(e.message)); };
