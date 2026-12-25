@@ -1,0 +1,27 @@
+# Progress
+
+## Day 1: 25 December 2026
+
+[Watch the 60-second trailer](Saathi-trailer.mp4). It shows made-up sample data. It was recorded during the day, before WhatsApp text and voice notes were added, so it lists WhatsApp as next.
+
+### Built
+- **Repairs, start to finish:** report a fault, ask the vendor, get a visit day, check that it works, close it with its cost.
+- **Cover:** warranty or AMC is checked by code, and a manager is asked about a renewal before one ends.
+- **Papers:** a warranty card or AMC paper is read from its photo, and a bill from a PDF or photo. Nothing is saved until a person agrees.
+- **Danger first:** smoke, sparks or an injury gets a warning before anything else.
+- **Languages:** English and ten Indian languages in chat.
+- **Voice:** web calls with a Sarvam voice agent.
+- **WhatsApp:** text chat, for approved numbers only.
+- **Admin panel:** sign-in by WhatsApp code; assets, repairs, total cost and guidance.
+- **Agents:** LangGraph agents with MCP tools that check who is asking.
+- **Sarvam:** 105B, Clef on Token Factory, Mayura, Saaras, Document AI and voice agents ([what each does](../README.md)).
+
+### Checked
+- 820 automated tests passed on the last full run.
+- A repair was followed from report to closing on the running app.
+
+### Not yet
+- WhatsApp voice notes are built but not yet tried on WhatsApp.
+- Calls on a telephone number.
+- Native speakers checking the newer languages.
+- Search by meaning: documents are found by keyword.

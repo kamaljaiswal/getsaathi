@@ -138,6 +138,10 @@ On a thing's page, a manager can add its bill as a PDF or a photo. With `SARVAM_
 
 Built so far: answers in English, Hindi, Kannada, Tamil, Telugu, Bengali, Marathi, Gujarati, Malayalam, Punjabi or Odia (Hindi and Kannada also in English letters, the others in their own letters only); voice notes on WhatsApp; adding a thing, its warranty or its AMC by telling it in a chat or in the panel, or by sending a photo of the warranty card or AMC paper, with a manager's yes; reporting a fault and naming a visit day by voice; a manager asking a vendor to repair something with no warranty or AMC in force; the whole repair, from the report to the vendor's day, "is it working now?" and closing it with what it cost, on a web page and in the terminal; signing in to the panel, with its Home, Assets and Repairs pages. Text on WhatsApp works with a real number; voice notes have not yet been tried there. Before a warranty or an AMC ends, a manager is asked 30, 7 and 1 days ahead whether to ask the vendor for a renewal. An admin can write answers to common questions and add documents (PDF, text or Markdown) on the panel's Guidance page: a matching question gets the written answer as it is, and agents look the rest up by keyword. Next: a phone line for calls in and out, the panel's other pages (people, vendors, reports), and having native speakers check the newer languages' words.
 
+## Progress
+
+[Day by day](docs/PROGRESS.md), with the [60-second trailer](docs/Saathi-trailer.mp4).
+
 ## How it was made
 
 This code was written from 25 December 2026. An earlier private prototype gave the design and the lessons.
