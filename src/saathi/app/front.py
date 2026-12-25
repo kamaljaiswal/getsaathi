@@ -34,7 +34,7 @@ async def door() -> RedirectResponse:
     return RedirectResponse("/admin/")
 
 
-@router.get("/admin/{path:path}")
+@router.api_route("/admin/{path:path}", methods=["GET", "HEAD"])
 async def file(path: str) -> FileResponse:
     found = files().get(path) or files().get(f"{path.rstrip('/')}/index.html".lstrip("/"))
     if not found:

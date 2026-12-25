@@ -9,6 +9,19 @@ export type Home = {
   needs?: Need[]; coming?: Coming[]; changed?: { at: string; text: string }[];   // managers
   sent?: Sent[];                                                                 // staff
 };
+export type Repair = {
+  id: number; asset: number; name: string; problem: string; step: number; done: boolean; text: string; vendor: string | null;
+  remind: string | null; close: boolean; amount?: number | null; though_covered?: boolean;     // the last two: closed ones, for managers
+};
+export type State = { state: string; tone: string };
+export type AssetLine = State & {
+  id: number; tag: string; name: string; place: string; broken: boolean; call: string | null; cover: string | null; ending: boolean; spent?: number;
+};
+export type Paper = { title: string; stands: string; from: string | null; to: string; soon: boolean; lines: { k: string; v: string }[] };
+export type Asset = State & {
+  id: number; tag: string; name: string; place: string; call: string | null; why: string; papers: Paper[]; open: Repair[]; closed: Repair[]; spent?: number;
+};
+export type Repairs = { open: Repair[]; closed: Repair[] };
 export type Told = { question: Question | null; told: string[] };
 
 export class Problem extends Error {
@@ -32,6 +45,9 @@ async function call<T>(path: string, body?: object): Promise<T> {
 export const api = {
   me: () => call<Me>("/api/me"),
   home: () => call<Home>("/api/home"),
+  assets: () => call<{ assets: AssetLine[]; question: Question | null }>("/api/assets"),
+  asset: (id: string) => call<Asset & { question: Question | null }>(`/api/assets/${encodeURIComponent(id)}`),
+  repairs: () => call<Repairs & { question: Question | null }>("/api/repairs"),
   sendCode: (number: string) => call("/api/signin/code", { number }),
   signIn: (number: string, code: string) => call("/api/signin", { number, code }),
   signOut: () => call("/api/signout", {}),
@@ -39,3 +55,5 @@ export const api = {
   answer: (q: Question, say: "yes" | "no" | "words", text = "") =>
     call<Told>(`/api/questions/${q.id}`, { version: q.version, say, text }),
 };
+
+export const rupees = (n: number) => `₹${n.toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;

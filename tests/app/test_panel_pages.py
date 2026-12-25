@@ -1,0 +1,112 @@
+"""The panel's Assets and Repairs. Staff see no price and only their own reports; nobody sees another place."""
+from agentkit import signin as kit
+from agentkit.storage import db
+from saathi.modules import people
+
+from tests_panel import begin, browser, make, site  # noqa: F401
+
+
+async def as_staff(b, tenant):
+    async with db.tx(tenant) as c:
+        ravi = next(p for p in await people.everyone(c) if p.name == "Ravi")
+    b.cookies.set("saathi", await kit.open_session(tenant, ravi.id))
+
+
+def by(things, name):
+    return next(x for x in things if x["name"] == name)
+
+
+def test_the_list(site, run):  # noqa: F811
+    async def work():
+        async with browser() as b:
+            t = await begin(b)
+            got = (await b.get("/api/assets")).json()["assets"]
+            assert [a["tag"] for a in got] == ["T1", "T2", "T3", "AC1", "W1"]
+            t3, ac, w1 = by(got, "Treadmill 3"), by(got, "Hall AC"), by(got, "Water purifier")
+            assert (t3["state"], t3["call"], t3["broken"], t3["ending"], t3["spent"]) == ("With vendor", "FitWorld", True, False, 0)
+            assert t3["cover"].startswith("Warranty to ") and ac["cover"].startswith("AMC to ") and ac["ending"]
+            assert (w1["state"], w1["call"], w1["cover"], w1["broken"]) == ("Working", None, None, False)
+            await make(t, "update complaint set status = 'fixed'")
+            t3 = by((await b.get("/api/assets")).json()["assets"], "Treadmill 3")
+            assert (t3["state"], t3["broken"]) == ("Ready to close", False)        # it works; it only waits to be closed
+            await make(t, "update complaint set status = 'closed', closed_at = now(), amount = 450")
+            t3 = by((await b.get("/api/assets")).json()["assets"], "Treadmill 3")
+            assert (t3["state"], t3["spent"]) == ("Working", 450)
+    run(work())
+
+
+def test_one_thing(site, run):  # noqa: F811
+    async def work():
+        async with browser() as b:
+            t = await begin(b)
+            ids = {a["name"]: a["id"] for a in (await b.get("/api/assets")).json()["assets"]}
+            got = (await b.get(f"/api/assets/{ids['Treadmill 3']}")).json()
+            assert got["call"] == "FitWorld" and "warranty until" in got["why"] and "except the belt" in got["why"]
+            [paper] = got["papers"]
+            assert paper["stands"] == "In force" and paper["lines"] == [{"k": "Belt", "v": "Not covered"}, {"k": "Everything else", "v": "Covered"}]
+            assert [x["problem"] for x in got["open"]] == ["not starting"] and got["closed"] == []
+            bare = (await b.get(f"/api/assets/{ids['Water purifier']}")).json()
+            assert bare["call"] is None and bare["papers"] == [] and "no warranty or AMC" in bare["why"]
+            await make(t, "update contract set ends = date '2026-12-01'")
+            old = (await b.get(f"/api/assets/{ids['Treadmill 3']}")).json()
+            assert old["papers"][0]["stands"] == "Ended" and old["call"] is None
+            await make(t, "update contract set ends = date '2027-12-01', covers_rest = null")
+            await make(t, "update vendor set messages_ok_at = null")
+            shy = (await b.get(f"/api/assets/{ids['Treadmill 3']}")).json()
+            assert "please call them" in shy["why"] and shy["papers"][0]["lines"][-1]["v"] == "The paper does not say"
+            assert (await b.get("/api/assets/999999")).status_code == 404
+    run(work())
+
+
+def test_repairs(site, run):  # noqa: F811
+    async def work():
+        async with browser() as b:
+            t = await begin(b)
+            [x] = (await b.get("/api/repairs")).json()["open"]
+            assert (x["name"], x["step"], x["remind"], x["close"], x["done"]) == ("Treadmill 3", 2, "Remind FitWorld", True, False)
+            assert x["text"].startswith("Reported by Ravi on ") and "FitWorld was told" in x["text"] and "amount" not in x
+            for sql, step, remind in [
+                    ("update complaint set status = 'visit', visit_day = date '2026-12-29'", 2, None),      # they are due
+                    ("update complaint set visit_day = date '2026-12-27'", 2, "Remind FitWorld"),
+                    ("update complaint set status = 'refused'", 1, "Remind FitWorld"),
+                    ("update complaint set status = 'fixed'", 3, None)]:
+                await make(t, sql)
+                [x] = (await b.get("/api/repairs")).json()["open"]
+                assert (x["step"], x["remind"]) == (step, remind)
+                assert ("was to come on 27 December" in x["text"]) == ("-27" in sql)
+            await make(t, "update complaint set status = 'closed', closed_at = now(), amount = 450")
+            got = (await b.get("/api/repairs")).json()
+            assert got["open"] == [] and (got["closed"][0]["amount"], got["closed"][0]["though_covered"], got["closed"][0]["close"]) == (450, True, False)
+            await make(t, "update complaint set status = 'cancelled'")
+            assert (await b.get("/api/repairs")).json()["closed"] == []
+    run(work())
+
+
+def test_staff_see_no_price_and_only_their_own(site, run):  # noqa: F811
+    async def work():
+        async with browser() as b:
+            t = await begin(b)
+            await make(t, "insert into complaint (tenant, asset, problem, raised_by, status, amount, closed_at) select tenant, id, 'a secret fault',"
+                          " (select id from person where name = 'Suresh'), 'closed', 777, now() from asset where tag = 'T1'")
+            await make(t, "insert into complaint (tenant, asset, problem, raised_by) select tenant, id, 'a secret fault',"
+                          " (select id from person where name = 'Suresh') from asset where tag = 'T2'")
+            await as_staff(b, t)
+            listed = await b.get("/api/assets")
+            assert by(listed.json()["assets"], "Treadmill 2")["broken"] and not any("spent" in a for a in listed.json()["assets"])
+            texts = [listed.text, (await b.get("/api/repairs")).text] + [(await b.get(f"/api/assets/{a['id']}")).text for a in listed.json()["assets"]]
+            assert not any(bad in text for text in texts for bad in ("777", "secret", "amount", "spent"))
+            [mine] = (await b.get("/api/repairs")).json()["open"]
+            assert mine["text"].startswith("Reported by you") and mine["remind"] is None and mine["close"] is False
+    run(work())
+
+
+def test_not_another_place_and_not_without_signing_in(site, run):  # noqa: F811
+    async def work():
+        async with browser() as b, browser("10.0.0.8") as other, browser() as nobody:
+            await begin(b)
+            await begin(other)
+            theirs = (await other.get("/api/assets")).json()["assets"][0]["id"]
+            assert (await b.get(f"/api/assets/{theirs}")).status_code == 404
+            for path in ("/api/assets", f"/api/assets/{theirs}", "/api/repairs"):
+                assert (await nobody.get(path)).status_code == 401
+    run(work())

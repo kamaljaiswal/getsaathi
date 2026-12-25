@@ -18,6 +18,12 @@ async def decide(c, asset: int, part: str | None, vendor: int | None = None) -> 
     return choose(contracts, known, part or None, today)
 
 
+async def papers(c, asset: int | None = None) -> list[Contract]:
+    """All of them, or those of one thing, also the ended ones. The longest first."""
+    return [Contract(**r) for r in await db.rows(c, f"select {FIELDS} from contract where %s::int is null or asset = %s order by ends desc, id",
+                                                 asset, asset)]
+
+
 async def ending(c, within: int) -> list[Contract]:
     """Those that end in the next `within` days, soonest first. Not those already renewed."""
     today = await db.today(c)

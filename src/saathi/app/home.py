@@ -5,15 +5,12 @@ from zoneinfo import ZoneInfo
 from agentkit import drafts
 from agentkit.identity import Caller
 from agentkit.storage import db
+from saathi.app.repairs import day, reach, remind
 from saathi.modules import assets, complaints, cover, people, vendors
 
 NO_REPLY = 2                     # days until a silent vendor needs a reminder
 AHEAD = 90                       # days
 MANY = 100
-
-
-def day(d: date) -> str:
-    return f"{d.day} {d:%B}"
 
 
 def _count(n: int, thing: str = "day") -> str:
@@ -24,8 +21,9 @@ def _when(days: int, d: date) -> str:
     return f"{'Today' if days == 0 else 'Tomorrow' if days == 1 else f'In {days} days'}, {day(d)}"
 
 
-def question(draft: drafts.Draft | None) -> dict | None:
+async def question(c, me: Caller) -> dict | None:
     """The one open question of this person, the same as in their chat."""
+    draft = await drafts.current(c, me)
     if not draft:
         return None
     asks = draft.asks
@@ -39,7 +37,7 @@ async def home(c, me: Caller) -> dict:
     names = {a.id: a.name for a in await assets.everything(c)}
     firms = {v.id: v for v in await vendors.everyone(c)}
     reports = await complaints.recent(c, me, MANY)
-    out = {"day": f"{today:%A}, {day(today)} {today.year}", "hour": now.hour, "question": question(await drafts.current(c, me))}
+    out = {"day": f"{today:%A}, {day(today)} {today.year}", "hour": now.hour, "question": await question(c, me)}
     if me.role != "manager":
         return out | {"sent": [{"id": x.id, "title": f"{names[x.asset]}: {x.problem}", "status": x.status,
                                 "text": complaints.progress(x, firms[x.vendor].name if x.vendor else None)} for x in reports[:20]]}
@@ -59,14 +57,13 @@ async def home(c, me: Caller) -> dict:
 
 def _need(x, name: str, firm, who: dict, today: date, zone) -> dict | None:
     """One repair that will not move without a manager, or None. `remind`: we can write to the vendor."""
-    reach = bool(firm and firm.messages_ok and firm.address)
     vendor = firm.name if firm else ""
-    call = "" if reach or not firm else f" Please call {vendor}: they get no messages from me."
+    call = "" if reach(firm) or not firm else f" Please call {vendor}: they get no messages from me."
     waited = (today - x.told_at.astimezone(zone).date()).days if x.told_at else 0
     if x.status == "open":
         kind, tone = ("Not sent", "bad") if firm else ("No vendor", "bad")
         text = f"Reported by {who.get(x.raised_by, 'somebody')} on {day(x.created_at.astimezone(zone).date())}."
-        text += f" {vendor} has not been told." if reach else call or " No vendor is chosen for it."
+        text += f" {vendor} has not been told." if reach(firm) else call or " No vendor is chosen for it."
     elif x.status == "told" and waited >= NO_REPLY:
         kind, tone, text = "No reply", "warn", f"{vendor} was told {_count(waited)} ago and has given no day.{call}"
     elif x.status == "visit" and x.visit_day < today:
@@ -78,4 +75,4 @@ def _need(x, name: str, firm, who: dict, today: date, zone) -> dict | None:
     else:
         return None
     return {"id": x.id, "kind": kind, "tone": tone, "title": f"{name}: {x.problem}", "text": text,
-            "remind": (f"Remind {vendor}" if x.told_at else f"Tell {vendor}") if reach else None}
+            "remind": remind(x, firm, today)}

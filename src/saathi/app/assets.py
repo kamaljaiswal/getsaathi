@@ -1,0 +1,75 @@
+"""The panel's things: who to call first for each, what its papers cover, and what happened to it. Read only."""
+from datetime import date
+
+from agentkit.identity import Caller
+from agentkit.storage import db
+from saathi.app import repairs
+from saathi.modules import assets, complaints, cover, vendors
+
+SOON = 30                        # days
+STATES = {"open": ("Reported", "bad"), "refused": ("Refused", "bad"), "told": ("With vendor", "warn"), "visit": ("Visit booked", "warn"),
+          "fixed": ("Ready to close", "good")}
+
+
+def _day(d: date) -> str:
+    return f"{d.day} {d:%b %Y}"
+
+
+def _state(status: str | None) -> dict:
+    text, tone = STATES[status] if status else ("Working", "grey")
+    return {"state": text, "tone": tone}
+
+
+def _in_force(k: cover.Contract, today: date) -> bool:
+    return k.ends >= today and (k.starts is None or k.starts <= today)
+
+
+def _call(d: cover.Decision) -> str | None:
+    """Whom to call first, or None: no paper names anybody."""
+    if d.answer == "choose":
+        return " or ".join(v.name for v in d.options)
+    return d.vendor.name if d.answer != "none" and d.vendor else None
+
+
+async def everything(c, me: Caller) -> list[dict]:
+    today, broken = await db.today(c), await complaints.broken(c)
+    firms = {v.id: v for v in await vendors.everyone(c)}
+    papers, spent = await cover.papers(c), await complaints.spent(c, me)
+    out = []
+    for a in await assets.everything(c):
+        d = cover.choose([k for k in papers if k.asset == a.id and _in_force(k, today)], firms, None, today)
+        k = d.contract
+        line = {"id": a.id, "tag": a.tag, "name": a.name, "place": a.place or "", "broken": broken.get(a.id, "fixed") != "fixed", "call": _call(d),
+                "cover": f"{cover.KINDS[k.kind].capitalize() if k.kind != 'amc' else 'AMC'} to {_day(k.ends)}" if k else None,
+                "ending": bool(k and (k.ends - today).days <= SOON)} | _state(broken.get(a.id))
+        out.append(line | ({"spent": float(spent.get(a.id, 0))} if me.role == "manager" else {}))
+    return out
+
+
+async def one(c, me: Caller, id: int) -> dict | None:
+    a = next((a for a in await assets.everything(c) if a.id == id), None)
+    if not a:
+        return None
+    today, firms = await db.today(c), {v.id: v for v in await vendors.everyone(c)}
+    papers = await cover.papers(c, id)
+    d = cover.choose([k for k in papers if _in_force(k, today)], firms, None, today)
+    why = cover.phrase(d, None)
+    if d.answer != "none" and d.vendor and not repairs.reach(d.vendor):
+        why += f" {d.vendor.name} gets no messages from me, so please call them."
+    done = await repairs.everything(c, me, id)
+    out = {"id": a.id, "tag": a.tag, "name": a.name, "place": a.place or "", "call": _call(d), "why": why,
+           "papers": [_paper(k, firms[k.vendor].name, today) for k in papers], "open": done["open"], "closed": done["closed"]}
+    if me.role == "manager":
+        out["spent"] = float((await complaints.spent(c, me)).get(id, 0))
+    return out | _state((await complaints.broken(c)).get(id))
+
+
+def _paper(k: cover.Contract, vendor: str, today: date) -> dict:
+    """What it says, line by line. What it does not say is said too."""
+    stands = "Ended" if k.ends < today else "Not started" if k.starts and k.starts > today else "In force"
+    lines = [{"k": part.capitalize(), "v": "Covered" if yes else "Not covered"} for part, yes in k.parts.items()]
+    lines.append({"k": "Everything else" if lines else "Repairs", "v": {True: "Covered", False: "Not covered", None: "The paper does not say"}[k.covers_rest]})
+    if k.exclusions:
+        lines.append({"k": "Left out", "v": k.exclusions})
+    return {"title": f"{vendor}, {cover.KINDS[k.kind]}", "stands": stands, "from": _day(k.starts) if k.starts else None, "to": _day(k.ends),
+            "soon": stands == "In force" and (k.ends - today).days <= SOON, "lines": lines}

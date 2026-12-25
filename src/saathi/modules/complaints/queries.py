@@ -47,11 +47,25 @@ async def get(c, id: int) -> Complaint | None:
     return _complaint(row) if row else None
 
 
-async def recent(c, me: Caller, n: int = 10) -> list[Complaint]:
+async def recent(c, me: Caller, n: int = 10, asset: int | None = None) -> list[Complaint]:
     """Newest first. A manager sees all, others what they reported."""
-    found = await db.rows(c, f"select {FIELDS} from complaint where %s or raised_by = %s or %s = any(also)"
-                             " order by id desc limit %s", me.role == "manager", me.id, me.id, n)
+    found = await db.rows(c, f"select {FIELDS} from complaint where (%s or raised_by = %s or %s = any(also))"
+                             " and (%s::int is null or asset = %s) order by id desc limit %s", me.role == "manager", me.id, me.id, asset, asset, n)
     return [_complaint(r) for r in found]
+
+
+async def broken(c) -> dict[int, str]:
+    """How each thing that is not in order stands. For everybody: it stops them from reporting it twice."""
+    found = await db.rows(c, "select asset, status from complaint where status not in ('closed', 'cancelled') order by status = 'fixed' desc, id")
+    return {r["asset"]: r["status"] for r in found}      # one still broken hides one that is fixed
+
+
+async def spent(c, me: Caller) -> dict[int, Decimal]:
+    """What the repairs of each thing cost. For managers only."""
+    if me.role != "manager":
+        return {}
+    return {r["asset"]: r["total"] for r in await db.rows(
+        c, "select asset, sum(amount) as total from complaint where status = 'closed' and amount is not null group by asset")}
 
 
 async def add(c, me: Caller, data: dict) -> int:

@@ -11,6 +11,7 @@ from agentkit.identity import Caller
 from agentkit.messages import Inbound, Outbound
 from agentkit.storage import db, outbox
 from saathi.app import answers, web, words
+from saathi.app import assets, repairs
 from saathi.app.home import home, question
 from saathi.app.signin import here, open_for, ours
 from saathi.modules import complaints, people
@@ -50,6 +51,27 @@ async def first_page(signed=Depends(here)) -> dict:
         return await home(c, signed[0])
 
 
+@router.get("/api/assets", dependencies=[Depends(_fresh)])
+async def all_assets(signed=Depends(here)) -> dict:
+    async with db.tx(signed[0].tenant) as c:
+        return {"assets": await assets.everything(c, signed[0]), "question": await question(c, signed[0])}
+
+
+@router.get("/api/assets/{id}", dependencies=[Depends(_fresh)])
+async def one_asset(id: int, signed=Depends(here)) -> dict:
+    async with db.tx(signed[0].tenant) as c:
+        found = await assets.one(c, signed[0], id)
+        if not found:
+            raise HTTPException(404, "This one is not here.")
+        return found | {"question": await question(c, signed[0])}
+
+
+@router.get("/api/repairs", dependencies=[Depends(_fresh)])
+async def all_repairs(signed=Depends(here)) -> dict:
+    async with db.tx(signed[0].tenant) as c:
+        return await repairs.everything(c, signed[0]) | {"question": await question(c, signed[0])}
+
+
 @router.post("/api/questions", dependencies=[Depends(ours)])
 async def begin(wanted: Begin, signed=Depends(here)) -> dict:
     """A button on a repair. It only opens the question: nothing is saved or sent before the yes."""
@@ -65,10 +87,10 @@ async def begin(wanted: Begin, signed=Depends(here)) -> dict:
             raise HTTPException(409, FIRST)
         data = {"complaint": found.id, "as": complaints.stamp(found), "said": ""}
         await drafts.start(c, who, ACTIONS[wanted.do], data)
-        now = await drafts.current(c, who)
+        now = await question(c, who)
         if not now:                                      # it was closed at once: nothing is left to do
             raise HTTPException(409, "That has changed meanwhile. Please look again.")
-        return {"question": question(now), "told": []}
+        return {"question": now, "told": []}
 
 
 @router.post("/api/questions/{id}", dependencies=[Depends(ours)])
@@ -83,8 +105,7 @@ async def reply(id: int, given: Answer, request: Request, signed=Depends(here)) 
         draft = await drafts.current(c, who)
         out = await _settle(c, who, draft, id, given, text)
         await outbox.put(c, who.tenant, who.turn, [o for o in out if o.to != who.address])
-        now = await drafts.current(c, who)
-    asked = question(now)
+        asked = await question(c, who)
     return {"question": asked, "told": [o.text for o in out if o.to == who.address and not (asked and o.text == asked["text"])]}
 
 

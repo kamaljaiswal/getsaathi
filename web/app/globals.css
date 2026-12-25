@@ -63,6 +63,18 @@ label { font-weight: 600; }
 .ask { background: #fff; border: 2px solid var(--green); border-radius: 12px; padding: 18px 20px; }
 .ask p { font-size: 16px; overflow-wrap: anywhere; } .ask form input { flex: 1 1 200px; width: auto; }
 
+.half { flex: 1 1 380px; min-width: 0; }
+main a { color: var(--green); font-weight: 600; } .back { display: inline-flex; min-height: 44px; align-items: center; }
+.call { border-radius: 12px; padding: 16px 18px; } .call b { font-size: 17px; }
+.steps { list-style: none; margin: 6px 0 0; padding: 0; display: flex; gap: 6px; max-width: 420px; font-size: 13px; color: var(--soft); }
+.steps li { flex: 1; border-top: 4px solid var(--line); padding-top: 5px; } .steps .on { border-color: var(--green); color: var(--ink); font-weight: 600; }
+.filters input { flex: 1 1 240px; width: auto; min-height: 44px; }
+button[aria-pressed="true"] { background: var(--green); border-color: var(--green); color: #fff; }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: 13px 18px; border-bottom: 1px solid var(--thin); vertical-align: middle; }
+thead th { font-size: 13px; color: var(--soft); font-weight: 600; } tbody tr:last-child > * { border-bottom: 0; }
+tbody th span { display: block; font-weight: 400; } .num { text-align: right; font-variant-numeric: tabular-nums; }
+
 @media (max-width: 1000px) { .side { flex-basis: 180px; } .shell main { padding: 20px 20px 32px; } }
 @media (max-width: 760px) {
   .sign { flex-direction: column; } .sign-left { flex: none; padding: 24px 20px; } .sign-left .foot { display: none; }
@@ -72,4 +84,7 @@ label { font-weight: 600; }
   .who { margin: 0; flex-direction: row; align-items: center; gap: 12px; } .who > div { display: none; } .who button { white-space: nowrap; }
   .links { position: fixed; z-index: 2; inset: auto 0 0; flex-direction: row; padding: 6px; background: var(--deep); }
   .links a { flex: 1; flex-direction: column; justify-content: center; gap: 3px; padding: 6px 2px; font-size: 12px; }
+  thead { display: none; } tr { display: block; padding: 14px 16px; border-bottom: 1px solid var(--thin); } tr:last-child { border-bottom: 0; }
+  th, td { display: block; border: 0; padding: 3px 0; text-align: left; } td.num { text-align: left; } td::before { content: attr(data-name) ": "; color: var(--soft); font-size: 14px; }
+  .filters input { flex: 1 0 100%; }
 }
