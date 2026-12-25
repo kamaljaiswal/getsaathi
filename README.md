@@ -18,6 +18,16 @@ ravi>     haudu
 Saathi:   Done. I have told FitWorld.
 ```
 
+## Languages
+
+English and thirteen Indian languages. Saathi answers in the language of the person's last clear message.
+
+| Written in their own letters or English letters | Written in their own letters |
+|---|---|
+| Hindi, Kannada | Tamil, Telugu, Bengali, Marathi, Gujarati, Malayalam, Punjabi, Odia, Urdu, Assamese, Nepali |
+
+A WhatsApp voice note is turned into words first. Speech-to-text was tested with computer-made speech in the first ten Indian languages; Urdu, Assamese and Nepali speech has not been tried. Native speakers have not yet checked the newer languages' yes, no and danger words.
+
 ## Why this problem
 
 Market research done with Sarvam CoWork: [read the article](https://lnkd.in/p/gDeyzf2B).
@@ -30,7 +40,7 @@ You need Docker and a [Sarvam API key](https://dashboard.sarvam.ai).
 2. `cp .env.example .env`, then put your key in `.env`
 3. `docker compose up --build`, then open http://localhost:8000/simulation
 4. Pick a use case. You play everybody in it: the staff, the manager and the vendor.
-5. Press **Admin panel** to see the same repairs as their manager does. **Reset** starts the place again.
+5. Press **Admin panel** to see the same repairs as their manager does. **Send reminders** sends what is due to the manager. **Reset** starts the place again, and **Switch use case** picks another.
 
 Prefer a terminal? `docker compose run --rm --build app python -m saathi.app.chat`, then `ravi> treadmill is not starting`.
 
@@ -134,9 +144,23 @@ It is written in Next.js in `web/`, and served as plain files by the Python app.
 
 On a thing's page, a manager can add its bill as a PDF or a photo. With `SARVAM_FLOW_ID` naming a Sarvam Document AI workflow that gives `purchase_invoice_*` fields, the date, seller, bill number, price, model and serial number are filled in to check; nothing is saved until the manager presses Save. Sarvam keeps the files its workflows read.
 
+## What is built
+
+- **Repairs, start to finish:** the report, the vendor's day, "is it working now?", and closing with what it cost, on a web page and in the terminal.
+- **Cover:** warranty, then AMC. A manager can also ask a vendor about something with neither, and is told it may be charged.
+- **Renewals:** 30, 7 and 1 days before a warranty or AMC ends, a manager is asked whether to ask the vendor.
+- **Adding things:** by telling it in a chat or the panel, or by a photo of the warranty card or AMC paper, with a manager's yes.
+- **Guidance:** written answers and documents (PDF, text or Markdown) added on the panel's Guidance page.
+- **Voice:** reporting a fault and naming a visit day by talking.
+- **WhatsApp:** text works with a real number.
+- **Admin panel:** sign-in, with Home, Assets, Repairs and Guidance pages.
+
 ## What does not work yet
 
-Built so far: answers in English, Hindi, Kannada, Tamil, Telugu, Bengali, Marathi, Gujarati, Malayalam, Punjabi, Odia, Urdu, Assamese or Nepali (Hindi and Kannada also in English letters, the others in their own letters only); voice notes on WhatsApp; adding a thing, its warranty or its AMC by telling it in a chat or in the panel, or by sending a photo of the warranty card or AMC paper, with a manager's yes; reporting a fault and naming a visit day by voice; a manager asking a vendor to repair something with no warranty or AMC in force; the whole repair, from the report to the vendor's day, "is it working now?" and closing it with what it cost, on a web page and in the terminal; signing in to the panel, with its Home, Assets and Repairs pages. Text on WhatsApp works with a real number; voice notes have not yet been tried there. Before a warranty or an AMC ends, a manager is asked 30, 7 and 1 days ahead whether to ask the vendor for a renewal. An admin can write answers to common questions and add documents (PDF, text or Markdown) on the panel's Guidance page: a matching question gets the written answer as it is, and agents look the rest up by keyword. Next: a phone line for calls in and out, the panel's other pages (people, vendors, reports), and having native speakers check the newer languages' words.
+- WhatsApp voice notes are built but not yet tried on WhatsApp.
+- There is no telephone number for calls in or out.
+- The panel has no pages for people, vendors or reports.
+- Documents are found by keyword, not by meaning.
 
 ## Progress
 
