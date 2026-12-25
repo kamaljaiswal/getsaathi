@@ -1,4 +1,5 @@
 """Loads a made-up place from sample/*.yaml. Its dates count from today, so the story is true on any day."""
+import csv
 import json
 from datetime import date, timedelta
 from pathlib import Path
@@ -7,13 +8,41 @@ import psycopg
 import yaml
 
 
+def read(path: Path) -> dict:
+    """The place as written. Its things may be in a CSV beside it: one row each, with its warranty or AMC if it has one."""
+    place = yaml.safe_load(path.read_text())
+    if isinstance(place.get("assets"), str):
+        with open(path.parent / place["assets"], newline="", encoding="utf-8") as f:
+            rows = [{k: v.strip() for k, v in r.items() if v and v.strip()} for r in csv.DictReader(f)]
+        place["assets"] = [_thing(r) for r in rows]
+        place["contracts"] = place.get("contracts", []) + [_cover(r) for r in rows if "cover_vendor" in r]
+    return place
+
+
+def _list(typed: str) -> list[str]:
+    return [x.strip() for x in typed.split(";") if x.strip()]
+
+
+def _thing(r: dict) -> dict:
+    words = {k: r[k] for k in ("tag", "name", "place", "seller", "invoice", "model", "serial", "photo") if k in r}
+    return words | {"also_called": _list(r.get("also_called", "")), "bought": int(r["bought_days"]) if "bought_days" in r else None,
+                    "price": float(r["price"]) if "price" in r else None}
+
+
+def _cover(r: dict) -> dict:
+    parts = {p: True for p in _list(r.get("parts_covered", ""))} | {p: False for p in _list(r.get("parts_not_covered", ""))}
+    return {"asset": r["tag"], "vendor": r["cover_vendor"], "kind": r["cover_kind"], "ends": int(r["cover_ends_days"]), "parts": parts,
+            "starts": int(r["cover_starts_days"]) if "cover_starts_days" in r else None, "cost": float(r["cover_cost"]) if "cover_cost" in r else None,
+            "covers_rest": {"yes": True, "no": False}.get(r.get("covers_rest", ""))}
+
+
 def load(owner_url: str, path: Path, prefix: str = "console", visitor: str | None = None, today: date | None = None,
          hours: int | None = None, real: dict[str, str] | None = None) -> int:
     """Everybody's address is "<prefix>:<key>", so a sample person can never be a real phone. Returns the tenant.
 
     hours: how long it is kept. real: addresses of real people instead; whoever is not in it gets no messages.
     """
-    place = yaml.safe_load(path.read_text())
+    place = read(path)
     address = lambda key: real.get(key) if real is not None else f"{prefix}:{key}"  # noqa: E731
     with psycopg.connect(owner_url) as c:
         new = lambda sql, *a: c.execute(sql + " returning id", a).fetchone()[0]  # noqa: E731

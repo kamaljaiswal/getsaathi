@@ -1,0 +1,19 @@
+tag,name,place,also_called,bought_days,price,seller,invoice,model,serial,photo,cover_vendor,cover_kind,cover_starts_days,cover_ends_days,cover_cost,parts_covered,parts_not_covered,covers_rest
+T1,Treadmill 1,by the window,,-700,85000,Metro Supplies,INV-101,RunWell R7,SAMPLE-T1001,treadmill-1.jpg,,,,,,,,
+T2,Treadmill 2,in the middle,,-700,85000,Metro Supplies,INV-101,RunWell R7,SAMPLE-T1002,treadmill-2.jpg,,,,,,,,
+T3,Treadmill 3,near the door,,-400,92000,Metro Supplies,INV-140,RunWell R9,SAMPLE-T2001,treadmill-3.jpg,fitworld,warranty,-548,184,,,belt,yes
+AC1,Hall AC,main hall,air conditioner,-900,48000,Metro Supplies,INV-077,CoolAir CA-24,SAMPLE-AC241,air-conditioner.jpg,coolcare,amc,-358,7,6000,,,yes
+W1,Water purifier,reception,RO; water filter,-610,16500,AquaPure Store,AQ-318,AquaPure 40,SAMPLE-W4001,water-purifier.jpg,,,,,,,,
+CB1,Exercise bike 1,cardio corner,,-520,28000,Metro Supplies,INV-122,PedalMax U30,SAMPLE-B3001,exercise-bike.jpg,fitworld,warranty,-520,575,,,pedals,yes
+CB2,Exercise bike 2,cardio corner,,-520,28000,Metro Supplies,INV-122,PedalMax U30,SAMPLE-B3002,exercise-bike.jpg,fitworld,warranty,-520,575,,,pedals,yes
+CT1,Cross trainer,by the window,elliptical,-820,78000,Metro Supplies,INV-088,Stridex E7,SAMPLE-E7001,cross-trainer.jpg,fitworld,warranty,-820,-90,,,,yes
+BP1,Bench press,free weight area,,-900,18500,IronKraft Traders,IK-204,IronKraft FB2,,bench-press.jpg,,,,,,,,
+SR1,Squat rack,free weight area,,-365,46000,IronKraft Traders,IK-377,IronKraft PR4,SAMPLE-PR401,squat-rack.jpg,fitworld,warranty,-365,1460,,frame,,no
+CM1,Cable machine,strength area,,-640,135000,IronKraft Traders,IK-291,Stridex CX9,SAMPLE-CX901,cable-machine.jpg,fitworld,amc,-245,320,9000,,,yes
+LP1,Leg press,strength area,,-980,96000,IronKraft Traders,IK-188,IronKraft LP6,SAMPLE-LP601,leg-press.jpg,fitworld,warranty,-980,-250,,,,yes
+DB1,Dumbbell set,free weight area,dumbbells,-900,64000,IronKraft Traders,IK-204,Hex 2.5 to 30 kg,,dumbbells.jpg,,,,,,,,
+KB1,Kettlebell set,free weight area,kettlebells,-410,22500,IronKraft Traders,IK-352,Cast iron 8 to 24 kg,,kettlebells.jpg,,,,,,,,
+GB1,Gym balls and bands,studio corner,,-200,7800,IronKraft Traders,IK-415,,,balls-and-bands.jpg,,,,,,,,
+CC1,CCTV camera,reception,cctv,-300,6500,SecureView Systems,SV-052,SecureView D2,SAMPLE-D2001,cctv.jpg,,,,,,,,
+MS1,Music system,reception,speakers,-320,18000,SoundBox,SB-771,SoundBox Duo,SAMPLE-SB771,speaker.jpg,coolcare,warranty,-320,410,,,,yes
+LK1,Lockers,changing room,,-900,31000,IronKraft Traders,IK-205,12 door steel,,lockers.jpg,,,,,,,,

@@ -2,7 +2,6 @@
 from pathlib import Path
 
 import pytest
-import yaml
 
 from agentkit import drafts
 from agentkit.storage import db
@@ -16,7 +15,7 @@ FILES = sorted((Path(__file__).parent.parent / "sample").glob("*.yaml"))
 
 @pytest.mark.parametrize("file", FILES, ids=lambda f: f.stem)
 def test_every_sample_place_works(gym, run, file):
-    place = yaml.safe_load(file.read_text())
+    place = sample.read(file)
     tenant = sample.load(settings().owner_url, file, prefix=f"try-{file.stem}")
     drafts.register(MODULES)
 

@@ -10,7 +10,6 @@ import uuid
 from collections import defaultdict
 from pathlib import Path
 
-import yaml
 from fastapi import APIRouter, HTTPException, Query, Request, Response
 from fastapi.responses import FileResponse, RedirectResponse
 from pydantic import BaseModel, Field
@@ -55,7 +54,7 @@ class Say(BaseModel):
 
 def places() -> dict[str, dict]:
     """Every file in sample/, the main one first. A new kind of place shows up here by itself."""
-    found = {f.stem: yaml.safe_load(f.read_text()) for f in sorted(PLACES.glob("*.yaml"))}
+    found = {f.stem: sample.read(f) for f in sorted(PLACES.glob("*.yaml"))}
     return dict(sorted(found.items(), key=lambda p: not p[1].get("main")))
 
 
