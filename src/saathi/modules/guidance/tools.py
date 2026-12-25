@@ -22,9 +22,8 @@ async def search(
     For what to do, who to call, rules of the place and what a manual says. Answer only from what this gives.
     """
     async with tx(me.tenant) as c:
-        common = await queries.answers(c)
+        common = await queries.like(c, words[:200])
         found = await queries.search(c, words[:200])
-    wanted = set(words.lower().split())
-    lines = [f"Approved answer to \"{a.question}\": {a.answer}" for a in common if wanted & set(a.question.lower().strip("?").split())][:3]
+    lines = [f"Approved answer to \"{a.question}\": {a.answer}" for a in common]
     lines += [f"From the document \"{p['title']}\": {p['body']}" for p in found]
     return "\n".join(lines) or "Nothing is written about that. Say that you do not know, and that they can ask the admin."

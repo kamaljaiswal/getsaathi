@@ -135,6 +135,7 @@ async def _answer(said: Said, action: str, data: dict) -> dict:
         if isinstance(ready, (Ask, Gone)):
             return {"done": False, "say": spoken(ready)}
         await _send(c, me, await ACTS[action].apply(c, me, ready.data))
+        await db.log(c, me, action, by="voice", **job)
     return {"done": True, "say": "Thank you. I have told them."}
 
 
@@ -196,6 +197,7 @@ async def visit_unsure(said: Words) -> dict:
     async with db.tx(who["t"]) as c:
         me, _ = await _vendor(c, said.model_copy(update={"machine": ""}), who)
         await _send(c, me, await complaints.pass_on(c, me, said.words or "I will tell you the day later."))
+        await db.log(c, me, "complaints.unsure", by="voice")
     return {"done": True, "say": "Thank you. I will tell them."}
 
 
@@ -207,4 +209,5 @@ async def wrong_number(said: Said) -> dict:
         note = await complaints.pass_on(c, me, "Wrong number.")
         told = [replace(o, text=f"The number saved for {me.name} is not theirs. Please check it.") for o in note]
         await _send(c, me, told)
+        await db.log(c, me, "complaints.wrong_number", by="voice")
     return {"done": True, "say": "Sorry for the trouble."}

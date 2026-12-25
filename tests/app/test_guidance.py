@@ -60,6 +60,16 @@ def test_nothing_written_is_said_so(gym, run):
     run(work())
 
 
+def test_small_words_do_not_match_an_answer(gym, run):
+    async def work():
+        async with db.tx(gym) as c:
+            await guidance.add_answer(c, gym, "Where is the first aid box?", "At the desk.")
+            assert await guidance.like(c, "what to do if the water leaks") == []
+            assert await guidance.like(c, "the") == []
+            assert "At the desk." in [a.answer for a in await guidance.like(c, "first aid")]
+    run(work())
+
+
 def test_an_admin_adds_and_removes_in_the_panel(site, run):
     async def work():
         async with browser() as b:

@@ -24,6 +24,12 @@ async def ring(b, tenant, number):
     return (await b.post("/voice/caller", json={"number": f"+{number}"}, headers=KEY)).json()
 
 
+async def logged(tenant, kind):
+    async with db.tx(tenant) as c:
+        row = await db.one(c, "select count(*) as n from activity where kind = %s and detail ->> 'by' = 'voice'", kind)
+    return row["n"]
+
+
 def test_who_is_calling(voice, run):
     async def work():
         async with browser() as b:
@@ -75,6 +81,7 @@ def test_staff_report_a_fault(voice, run):
             assert saved["done"] is True and saved["say"].startswith("Done.") and await count() == 2
             again = await tell(draft=asked["draft"], yes="yes")             # said twice, saved once
             assert again["done"] is False and "already" in again["say"] and await count() == 2
+            assert await logged(t, "complaints.report") == 1
             firm = (await ring(b, t, VENDOR))["pass"]
             assert (await b.post("/voice/report", json={"pass": firm} | fault, headers=KEY)).status_code == 403
             assert (await b.post("/voice/report", json={"pass": asked["draft"]} | fault, headers=KEY)).status_code == 403
@@ -113,6 +120,7 @@ def test_a_vendor_names_a_day(voice, run):
             async with db.tx(t) as c:
                 got = await db.one(c, "select status, extract(isodow from visit_day) as weekday, visit_time from complaint")
             assert (got["status"], got["weekday"], got["visit_time"].hour) == ("visit", 2, 11)
+            assert await logged(t, "complaints.visit") == 1
             await work_off()
             assert "FitWorld will come for Treadmill 3" in await last_to(t, "ravi") or "Treadmill 3" in await last_to(t, "suresh")
     run(work())

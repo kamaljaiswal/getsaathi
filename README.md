@@ -57,6 +57,7 @@ Staff and managers can ask what is on record and report a fault by talking. A ve
 - **Who is calling comes from our records,** from the phone number or the chat the call button was pressed in, never from what is said.
 - **The agent has a few narrow tools,** each needing our key. After the first, each also needs a short-lived signed pass for that one caller.
 - **A new fault takes two steps.** The server first returns the question to ask and saves nothing. It saves only on a second call that carries that question's signed slip and a yes.
+- **A vendor's answer is saved in one step.** The voice agent is told to read the day back and wait for a yes before it calls the server; the server does not check for that yes. Every voice save is logged.
 
 The **Call** button in the simulation appears once the voice lines in `.env` are filled. The agent reaches its tools over the internet, so they need a public `https` address. A real phone line is not connected.
 
@@ -75,7 +76,7 @@ flowchart LR
   D -- "person says yes" --> C[Code checks again<br>and saves] --> O[(Messages out)]
 ```
 
-- **Nothing is saved without a yes.** The model can only prepare a draft. Code saves it, after a person agrees to the question they were sent.
+- **In chat and the panel, nothing is saved without a yes.** The model can only prepare a draft. Code saves it, after a person agrees to the question they were sent.
 - **Danger comes first.** Smoke, sparks or somebody hurt: a warning goes out before anything else.
 - **It asks when it is unsure,** one question at a time, in words. There are no menus.
 - **Code decides who pays,** from the contracts: warranty first, then AMC. The model never decides.

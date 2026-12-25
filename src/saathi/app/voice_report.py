@@ -62,6 +62,7 @@ async def _report(said: Fault) -> dict:
             return {"done": False, "say": ready.summary, "draft": token}
         out = await REPORT.apply(c, me, ready.data)
         await outbox.put(c, me.tenant, f"voice:{slip['asked']}:{said.draft[-24:]}", out)
+        await db.log(c, me, REPORT.name, by="voice")
     return {"done": True, "say": next((o.text for o in out if o.to == me.address), "Done."), "draft": ""}
 
 
