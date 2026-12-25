@@ -46,12 +46,12 @@ export default function AssetsPage() {
                     {a.photo && <img className="h-12 w-16 shrink-0 rounded-md object-cover" src={`/api/pictures/${a.photo}`} alt="" loading="lazy" />}
                     <div><Link href={`/asset?id=${a.id}`} className="font-semibold text-primary after:absolute after:inset-0 hover:underline">{a.name}</Link>
                       <div className="text-sm text-muted-foreground">{a.tag}{a.place && `, ${a.place}`}</div>
-                      <div className="mt-1 flex flex-wrap items-center gap-2 text-sm sm:hidden">{a.cover ?? <span className="text-muted-foreground">No cover</span>}{a.ending && <Tone tone="warn">Ends soon</Tone>}</div></div>
+                      <div className="mt-1 flex flex-wrap items-center gap-2 text-sm sm:hidden">{a.cover ?? <span className="text-muted-foreground">{a.ended ?? "No cover"}</span>}{a.ending && <Tone tone="warn">Ends soon</Tone>}</div></div>
                   </div>
                 </TableCell>
                 <TableCell><Tone tone={a.tone}>{a.state}</Tone></TableCell>
                 <TableCell className="hidden lg:table-cell">{a.call ?? <span className="text-muted-foreground">Nobody on record</span>}</TableCell>
-                <TableCell className="hidden whitespace-normal sm:table-cell">{a.cover ?? <span className="text-muted-foreground">None</span>}{a.ending && <> <Tone tone="warn">Ends soon</Tone></>}</TableCell>
+                <TableCell className="hidden whitespace-normal sm:table-cell">{a.cover ?? <span className="text-muted-foreground">{a.ended ?? "None"}</span>}{a.ending && <> <Tone tone="warn">Ends soon</Tone></>}</TableCell>
                 {money && <TableCell className="hidden pr-4 text-right tabular-nums md:table-cell">{rupees(a.total ?? 0)}</TableCell>}
               </TableRow>
             ))}</TableBody>

@@ -34,7 +34,7 @@ def test_a_card_on_the_page_and_in_the_panel(site, run):  # noqa: F811
             for one in (v, other):
                 assert (await one.post("/demo/panel", headers={"X-Saathi": "1"})).status_code == 200
             t1 = next(a for a in (await v.get("/api/assets")).json()["assets"] if a["tag"] == "T1")
-            [paper] = (await v.get(f"/api/assets/{t1['id']}")).json()["papers"]
+            [paper] = [p for p in (await v.get(f"/api/assets/{t1['id']}")).json()["papers"] if p["file"]]      # not the ended one
             assert (await v.get(f"/api/files/{paper['file']}")).content[:2] == b"\xff\xd8"
             assert (await other.get(f"/api/files/{paper['file']}")).status_code == 404
         async with visitor() as nobody:
@@ -75,7 +75,7 @@ def test_one_paper_is_one_box(site, run):  # noqa: F811
             await say(v, "suresh", "yes")
             await v.post("/demo/panel", headers={"X-Saathi": "1"})
             t1 = next(a for a in (await v.get("/api/assets")).json()["assets"] if a["tag"] == "T1")
-            [paper] = (await v.get(f"/api/assets/{t1['id']}")).json()["papers"]
+            [paper] = [p for p in (await v.get(f"/api/assets/{t1['id']}")).json()["papers"] if p["file"]]      # not the ended one
         lines = {x["k"]: x["v"] for x in paper["lines"]}
         assert paper["to"] == "4 Dec 2028" and lines["Drive motor"] == "Covered to 4 Dec 2031" and lines["Running belt"] == "Covered to 4 Jun 2027"
     run(work())

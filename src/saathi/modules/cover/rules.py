@@ -30,6 +30,7 @@ class Decision:
     vendor: Vendor | None = None
     options: tuple[Vendor, ...] = ()        # with "choose": those whose papers cover it equally
     today: date | None = None               # the day it was decided, to word the dates
+    ended: Contract | None = None           # with "none": nothing is in force, but this one was; `vendor` gave it
 
 
 def judge(k: Contract, part: str | None) -> str:
@@ -62,6 +63,15 @@ def choose(contracts: list[Contract], vendors: dict[int, Vendor], part: str | No
     return Decision("none", left_out, vendors[left_out.vendor] if left_out else None, today=today)
 
 
+def lapsed(d: Decision, contracts: list[Contract], vendors: dict[int, Vendor], today: date) -> Decision:
+    """"No warranty" is not the whole truth when one has ended: say which was the last. It covers nothing."""
+    over = [k for k in contracts if k.ends < today]
+    if d.answer != "none" or d.contract or not over:
+        return d
+    last = max(over, key=lambda k: (k.ends, k.covers_rest is not False, k.id))
+    return replace(d, vendor=vendors[last.vendor], ended=last, today=today)
+
+
 def _besides(k: Contract, all_: list[Contract]) -> Contract:
     """A part that it leaves out is not "left out" while a period of its own still covers it."""
     own = {p for o in all_ if o.covers_rest is False and (o.vendor, o.kind) == (k.vendor, k.kind) for p, yes in o.parts.items() if yes}
@@ -74,6 +84,8 @@ def phrase(d: Decision, part: str | None) -> str:
     if d.answer == "choose":
         names = [v.name for v in d.options]
         return f"It is under {KINDS[k.kind]} with {', '.join(names[:-1])} and {names[-1]}."
+    if d.ended:
+        return f"{d.vendor.name}'s {KINDS[d.ended.kind]} ended on {day(d.ended.ends, d.today)}. I found no warranty or AMC in force for it."
     if not k:
         return "I found no warranty or AMC for it."
     paper = f"{d.vendor.name}'s {KINDS[k.kind]}"

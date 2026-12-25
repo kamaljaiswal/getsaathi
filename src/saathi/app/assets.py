@@ -38,10 +38,12 @@ async def everything(c, me: Caller) -> list[dict]:
     owned, pictures = await complaints.ownership(c, me), await assets.pictures(c)
     out = []
     for a in await assets.everything(c):
-        d = cover.choose([k for k in papers if k.asset == a.id and _in_force(k, today)], firms, None, today)
-        k = d.contract
+        own = [k for k in papers if k.asset == a.id]
+        d = cover.choose([k for k in own if _in_force(k, today)], firms, None, today)
+        k, last = d.contract, cover.lapsed(d, own, firms, today).ended
         line = {"id": a.id, "tag": a.tag, "name": a.name, "place": a.place or "", "photo": pictures.get(a.id), "broken": broken.get(a.id, "fixed") != "fixed", "call": _call(d),
                 "cover": f"{cover.KINDS[k.kind].capitalize() if k.kind != 'amc' else 'AMC'} to {_day(k.ends)}" if k else None,
+                "ended": f"{cover.KINDS[last.kind].capitalize() if last.kind != 'amc' else 'AMC'} ended {_day(last.ends)}" if last else None,
                 "ending": bool(k and (k.ends - today).days <= SOON)} | _state(broken.get(a.id))
         out.append(line | ({"spent": float(spent.get(a.id, 0)), "total": float(owned[a.id]["total"])} if me.role == "manager" else {}))
     return out
@@ -54,7 +56,7 @@ async def one(c, me: Caller, id: int) -> dict | None:
     today, firms = await db.today(c), {v.id: v for v in await vendors.everyone(c)}
     papers = await cover.papers(c, id)
     d = cover.choose([k for k in papers if _in_force(k, today)], firms, None, today)
-    why = cover.phrase(d, None)
+    why = cover.phrase(cover.lapsed(d, papers, firms, today), None)
     if d.answer != "none" and d.vendor and not repairs.reach(d.vendor):
         why += f" {d.vendor.name} gets no messages from me, so please call them."
     done = await repairs.everything(c, me, id)

@@ -3,7 +3,7 @@ from datetime import date, timedelta
 
 from agentkit.storage import db
 from saathi.modules import vendors
-from saathi.modules.cover.rules import Contract, Decision, choose
+from saathi.modules.cover.rules import Contract, Decision, choose, lapsed
 
 FIELDS = "id, asset, vendor, kind, starts, ends, parts, covers_rest, exclusions, file"
 
@@ -15,7 +15,11 @@ async def decide(c, asset: int, part: str | None, vendor: int | None = None) -> 
                           asset, today, today)
     contracts = [Contract(**r) for r in found if vendor in (None, r["vendor"])]
     known = {v: await vendors.get(c, v) for v in {k.vendor for k in contracts}}
-    return choose(contracts, known, part or None, today)
+    d = choose(contracts, known, part or None, today)
+    if d.answer != "none" or d.contract:
+        return d
+    all_ = [k for k in await papers(c, asset) if vendor in (None, k.vendor)]
+    return lapsed(d, all_, {v: await vendors.get(c, v) for v in {k.vendor for k in all_}}, today)
 
 
 async def papers(c, asset: int | None = None) -> list[Contract]:

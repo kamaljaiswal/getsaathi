@@ -1,6 +1,6 @@
 tag,name,place,also_called,bought_days,price,seller,invoice,model,serial,photo,cover_vendor,cover_kind,cover_starts_days,cover_ends_days,cover_cost,parts_covered,parts_not_covered,covers_rest
-T1,Treadmill 1,by the window,,-700,85000,Metro Supplies,INV-101,RunWell R7,SAMPLE-T1001,treadmill-1.jpg,,,,,,,,
-T2,Treadmill 2,in the middle,,-700,85000,Metro Supplies,INV-101,RunWell R7,SAMPLE-T1002,treadmill-2.jpg,,,,,,,,
+T1,Treadmill 1,by the window,,-700,85000,Metro Supplies,INV-101,RunWell R7,SAMPLE-T1001,treadmill-1.jpg,fitworld,warranty,-700,-335,,,,yes
+T2,Treadmill 2,in the middle,,-700,85000,Metro Supplies,INV-101,RunWell R7,SAMPLE-T1002,treadmill-2.jpg,fitworld,warranty,-700,-335,,,,yes
 T3,Treadmill 3,near the door,,-400,92000,Metro Supplies,INV-140,RunWell R9,SAMPLE-T2001,treadmill-3.jpg,fitworld,warranty,-548,184,,,belt,yes
 AC1,Hall AC,main hall,air conditioner,-900,48000,Metro Supplies,INV-077,CoolAir CA-24,SAMPLE-AC241,air-conditioner.jpg,coolcare,amc,-358,7,6000,,,yes
 W1,Water purifier,reception,RO; water filter,-610,16500,AquaPure Store,AQ-318,AquaPure 40,SAMPLE-W4001,water-purifier.jpg,,,,,,,,

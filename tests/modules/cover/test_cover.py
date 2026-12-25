@@ -2,7 +2,7 @@ from datetime import date, timedelta
 
 from agentkit.storage import db
 from saathi.modules import assets, cover
-from saathi.modules.cover import Contract, phrase
+from saathi.modules.cover import Contract, lapsed, phrase
 from saathi.modules.cover.rules import choose
 from saathi.modules.vendors import Vendor
 
@@ -66,3 +66,9 @@ def test_from_the_database(gym, run):
             await c.execute("update contract set ends = %s where asset = %s", (TODAY - timedelta(days=1), by_tag["AC1"]))
             assert (await cover.decide(c, by_tag["AC1"], None)).answer == "none"
     run(work())
+
+
+def test_one_that_ended_is_named_not_forgotten():
+    old = paper(1, days=-90)
+    d = lapsed(choose([], {}, None, TODAY), [old], {ACME.id: ACME}, TODAY)
+    assert (d.answer, d.contract) == ("none", None) and phrase(d, None).startswith("Acme's warranty ended on ")
