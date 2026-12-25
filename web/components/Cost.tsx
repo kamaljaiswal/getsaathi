@@ -1,5 +1,11 @@
 "use client";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, type ReactNode, useState } from "react";
+import { Row, Rows, Section } from "@/components/page";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Spinner } from "@/components/ui/spinner";
 import { api, type Money, type Read, rupees } from "@/lib/api";
 import type { Page } from "@/lib/usePage";
 
@@ -22,32 +28,41 @@ export function Cost({ asset, money, on }: { asset: number; money: Money; on: Pa
       return got;
     });
   };
+  const bought = money.bought && new Date(money.bought).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
   return (
-    <section>
-      <div className="row between"><h2>Total cost of ownership</h2><button onClick={() => setOpen(!open)}>{open ? "Cancel" : "Edit cost and bill"}</button></div>
-      <div className="card">
-        <div className="line"><span>Purchase{money.bought && `, ${new Date(money.bought).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}`}{money.seller && `, ${money.seller}`}{money.invoice && `, bill ${money.invoice}`}</span><b>{money.price === null ? "Not recorded" : rupees(money.price)}</b></div>
-        <div className="line"><span>Warranty and AMC</span><b>{rupees(money.cover)}</b></div>
-        <div className="line"><span>Repairs</span><b>{rupees(money.repairs)}</b></div>
-        <div className="line"><b>Total{money.price === null && " (without the price)"}</b><b>{rupees(money.total)}</b></div>
-        {(money.model || money.serial) && <div className="line small"><span>Model and serial number</span><span>{[money.model, money.serial].filter(Boolean).join(", ")}</span></div>}
-        {money.bill && <div className="line small"><a href={`/api/files/${money.bill}`} target="_blank" rel="noreferrer">See the bill</a></div>}
-        <div className="line"><label htmlFor="bill">{on.busy ? "Reading, about half a minute…" : "Add the bill, to fill these in (PDF or photo)"}</label><input id="bill" type="file" accept="image/*,.pdf" disabled={on.busy} onChange={(e) => {
-          const file = e.target.files?.[0];
-          e.target.value = "";
-          if (file) on.act(async () => { const got = await api.bill(asset, file); setRead((was) => ({ n: was.n + 1, found: got.read })); setOpen(true); return got; });
-        }} /></div>
-      </div>
-      {open && <form key={read.n} className="card" onSubmit={save}>
-        <div className="line"><label htmlFor="bought">Bought on</label><input id="bought" name="bought" type="date" defaultValue={filled.bought} /></div>
-        <div className="line"><label htmlFor="price">Price (₹)</label><input id="price" name="price" type="number" min="0" step="0.01" defaultValue={filled.price} /></div>
-        <div className="line"><label htmlFor="seller">Seller</label><input id="seller" name="seller" maxLength={80} defaultValue={filled.seller} /></div>
-        <div className="line"><label htmlFor="invoice">Bill number</label><input id="invoice" name="invoice" maxLength={40} defaultValue={filled.invoice} /></div>
-        <div className="line"><label htmlFor="model">Model</label><input id="model" name="model" maxLength={60} defaultValue={filled.model} /></div>
-        <div className="line"><label htmlFor="serial">Serial number</label><input id="serial" name="serial" maxLength={60} defaultValue={filled.serial} /></div>
-        {money.papers.map((p) => <div key={p.id} className="line"><label htmlFor={`paper-${p.id}`}>{p.title} (₹)</label><input id={`paper-${p.id}`} name={`paper-${p.id}`} type="number" min="0" step="0.01" defaultValue={p.cost ?? ""} /></div>)}
-        <div className="line"><button className="main" disabled={on.busy}>Save</button></div>
-      </form>}
-    </section>
+    <Section title="Total cost of ownership" action={<Button variant="outline" onClick={() => setOpen(!open)}>{open ? "Cancel" : "Edit cost and bill"}</Button>}>
+      <Rows className="tabular-nums">
+        <Row><span>Purchase{bought && `, ${bought}`}{money.seller && `, ${money.seller}`}{money.invoice && `, bill ${money.invoice}`}</span><b>{money.price === null ? "Not recorded" : rupees(money.price)}</b></Row>
+        <Row><span>Warranty and AMC</span><b>{rupees(money.cover)}</b></Row>
+        <Row><span>Repairs</span><b>{rupees(money.repairs)}</b></Row>
+        <Row className="bg-muted/50 text-base"><b>Total{money.price === null && " (without the price)"}</b><b>{rupees(money.total)}</b></Row>
+        {(money.model || money.serial) && <Row small><span>Model and serial number</span><span>{[money.model, money.serial].filter(Boolean).join(", ")}</span></Row>}
+        {money.bill && <Row small><a className="font-semibold text-primary hover:underline" href={`/api/files/${money.bill}`} target="_blank" rel="noreferrer">See the bill</a></Row>}
+        <Row>
+          <label htmlFor="bill" className="flex items-center gap-2 font-semibold">{on.busy && <Spinner />}{on.busy ? "Reading, about half a minute…" : "Add the bill, to fill these in (PDF or photo)"}</label>
+          <Input id="bill" type="file" className="max-w-xs" accept="image/*,.pdf" disabled={on.busy} onChange={(e) => {
+            const file = e.target.files?.[0];
+            e.target.value = "";
+            if (file) on.act(async () => { const got = await api.bill(asset, file); setRead((was) => ({ n: was.n + 1, found: got.read })); setOpen(true); return got; });
+          }} />
+        </Row>
+      </Rows>
+      {open && <Card className="px-5 shadow-xs"><form key={read.n} onSubmit={save}>
+        <FieldGroup className="grid sm:grid-cols-2">
+          <Line id="bought" label="Bought on"><Input id="bought" name="bought" type="date" defaultValue={filled.bought} /></Line>
+          <Line id="price" label="Price (₹)"><Input id="price" name="price" type="number" min="0" step="0.01" defaultValue={filled.price} /></Line>
+          <Line id="seller" label="Seller"><Input id="seller" name="seller" maxLength={80} defaultValue={filled.seller} /></Line>
+          <Line id="invoice" label="Bill number"><Input id="invoice" name="invoice" maxLength={40} defaultValue={filled.invoice} /></Line>
+          <Line id="model" label="Model"><Input id="model" name="model" maxLength={60} defaultValue={filled.model} /></Line>
+          <Line id="serial" label="Serial number"><Input id="serial" name="serial" maxLength={60} defaultValue={filled.serial} /></Line>
+          {money.papers.map((p) => <Line key={p.id} id={`paper-${p.id}`} label={`${p.title} (₹)`}><Input id={`paper-${p.id}`} name={`paper-${p.id}`} type="number" min="0" step="0.01" defaultValue={p.cost ?? ""} /></Line>)}
+        </FieldGroup>
+        <Button type="submit" className="mt-5" disabled={on.busy}>Save</Button>
+      </form></Card>}
+    </Section>
   );
+}
+
+function Line({ id, label, children }: { id: string; label: string; children: ReactNode }) {
+  return <Field><FieldLabel htmlFor={id}>{label}</FieldLabel>{children}</Field>;
 }

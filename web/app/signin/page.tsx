@@ -1,5 +1,11 @@
 "use client";
 import { type FormEvent, useEffect, useRef, useState } from "react";
+import { Alert } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Field, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Spinner } from "@/components/ui/spinner";
 import { api, Problem } from "@/lib/api";
 
 const digits = (text: string) => text.replace(/\D/g, "");
@@ -45,43 +51,49 @@ export default function SignIn() {
   };
 
   return (
-    <div className="sign">
-      <section className="sign-left">
-        <div className="brand big">Saathi</div>
+    <div className="flex min-h-screen flex-col md:flex-row">
+      <section className="flex flex-col gap-3 bg-sidebar p-6 text-lg text-sidebar-foreground md:basis-2/5 md:p-14">
+        <div className="font-heading text-4xl font-bold text-white">Saathi</div>
         <p>Your things, papers and repairs in one place.</p>
-        <p className="foot">Only numbers that your owner or admin has added can sign in.</p>
+        <p className="mt-auto hidden text-sm md:block">Only numbers that your owner or admin has added can sign in.</p>
       </section>
-      <main className="sign-right">
-        {step === "number" ? (
-          <form onSubmit={ask} noValidate>
-            <h1 ref={title} tabIndex={-1}>Sign in</h1>
-            <p>Use the number you chat with Saathi from. We will send a code to its WhatsApp.</p>
-            <label htmlFor="phone">WhatsApp number</label>
-            <div className="phone">
-              {!typed.trim().startsWith("+") && <span aria-hidden="true">+91</span>}
-              <input id="phone" type="tel" autoComplete="tel" value={typed} placeholder="10 digits" autoFocus
-                aria-describedby={error ? "error" : undefined} aria-invalid={!!error} onChange={(e) => { setTyped(e.target.value); setError(""); }} />
-            </div>
-            {error && <div id="error" role="alert" className="box bad">{error}</div>}
-            <button className="main" disabled={busy}>{busy ? "Sending…" : "Send code on WhatsApp"}</button>
-          </form>
-        ) : (
-          <form onSubmit={enter} noValidate>
-            <h1 ref={title} tabIndex={-1}>Enter the code</h1>
-            <p>If the number ending in {number?.slice(-4)} is registered, a 6-digit code is on its WhatsApp now. It works for 5 minutes.</p>
-            <label htmlFor="code">6-digit code</label>
-            <input id="code" className="code" inputMode="numeric" autoComplete="one-time-code" value={code}
-              aria-describedby={error ? "error" : undefined} aria-invalid={!!error} onChange={(e) => { setCode(digits(e.target.value).slice(0, 6)); setError(""); }} />
-            {error && <div id="error" role="alert" className="box bad">{error}</div>}
-            {again && <div role="status" className="box good">If the number is registered, a new code is on its way. The old one no longer works.</div>}
-            <button className="main" disabled={busy}>{busy ? "Checking…" : "Sign in"}</button>
-            <div className="row">
-              <button type="button" className="link" disabled={busy} onClick={() => run(async () => { await api.sendCode(number!); setCode(""); setAgain(true); })}>Send a new code</button>
-              <button type="button" className="link" onClick={() => { setStep("number"); setError(""); }}>Use another number</button>
-            </div>
-            <p className="soft">No code? Ask your admin to check that your number is added.</p>
-          </form>
-        )}
+      <main className="flex min-w-0 flex-1 items-start justify-center px-5 py-8 md:items-center md:p-14">
+        <Card className="w-full max-w-md p-6 shadow-sm">
+          {step === "number" ? (
+            <form onSubmit={ask} noValidate className="flex flex-col gap-4">
+              <h1 ref={title} tabIndex={-1} className="text-3xl font-bold outline-none">Sign in</h1>
+              <p className="text-base text-muted-foreground">Use the number you chat with Saathi from. We will send a code to its WhatsApp.</p>
+              <Field data-invalid={!!error}>
+                <FieldLabel htmlFor="phone">WhatsApp number</FieldLabel>
+                <div className="flex items-center gap-3 text-lg font-medium">
+                  {!typed.trim().startsWith("+") && <span aria-hidden="true">+91</span>}
+                  <Input id="phone" type="tel" autoComplete="tel" value={typed} placeholder="10 digits" autoFocus className="h-12 text-lg md:h-12 md:text-lg"
+                    aria-describedby={error ? "error" : undefined} aria-invalid={!!error} onChange={(e) => { setTyped(e.target.value); setError(""); }} />
+                </div>
+              </Field>
+              {error && <Alert id="error" variant="danger">{error}</Alert>}
+              <Button type="submit" className="h-12 md:h-12" disabled={busy}>{busy && <Spinner />}{busy ? "Sending…" : "Send code on WhatsApp"}</Button>
+            </form>
+          ) : (
+            <form onSubmit={enter} noValidate className="flex flex-col gap-4">
+              <h1 ref={title} tabIndex={-1} className="text-3xl font-bold outline-none">Enter the code</h1>
+              <p className="text-base text-muted-foreground">If the number ending in {number?.slice(-4)} is registered, a 6-digit code is on its WhatsApp now. It works for 5 minutes.</p>
+              <Field data-invalid={!!error}>
+                <FieldLabel htmlFor="code">6-digit code</FieldLabel>
+                <Input id="code" inputMode="numeric" autoComplete="one-time-code" value={code} className="h-12 text-lg tracking-[0.3em] md:h-12 md:text-lg"
+                  aria-describedby={error ? "error" : undefined} aria-invalid={!!error} onChange={(e) => { setCode(digits(e.target.value).slice(0, 6)); setError(""); }} />
+              </Field>
+              {error && <Alert id="error" variant="danger">{error}</Alert>}
+              {again && <Alert role="status" variant="success">If the number is registered, a new code is on its way. The old one no longer works.</Alert>}
+              <Button type="submit" className="h-12 md:h-12" disabled={busy}>{busy && <Spinner />}{busy ? "Checking…" : "Sign in"}</Button>
+              <div className="flex flex-wrap gap-4">
+                <Button type="button" variant="link" className="px-0" disabled={busy} onClick={() => run(async () => { await api.sendCode(number!); setCode(""); setAgain(true); })}>Send a new code</Button>
+                <Button type="button" variant="link" className="px-0" onClick={() => { setStep("number"); setError(""); }}>Use another number</Button>
+              </div>
+              <p className="text-sm text-muted-foreground">No code? Ask your admin to check that your number is added.</p>
+            </form>
+          )}
+        </Card>
       </main>
     </div>
   );

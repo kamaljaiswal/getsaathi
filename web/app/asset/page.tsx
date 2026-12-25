@@ -1,10 +1,14 @@
 "use client";
+import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback } from "react";
-import { RepairCard } from "@/components/RepairCard";
 import { Cost } from "@/components/Cost";
+import { Nothing, PageHead, Row, Rows, Section, Tone } from "@/components/page";
+import { RepairCard } from "@/components/RepairCard";
 import { Shell } from "@/components/Shell";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
 import { api, type Paper, rupees } from "@/lib/api";
 import { usePage } from "@/lib/usePage";
 
@@ -19,35 +23,35 @@ function One() {
     <Shell on={on} title={on.page?.name ?? "Asset"}>{() => {
       const a = on.page!;
       return <>
-        <header>
-          <Link href="/assets" className="back">Back to Assets</Link>
-          <div className="row"><h1>{a.name}</h1><span className={`tag ${a.tone}`}>{a.state}</span></div>
-          <p className="soft">{a.tag}{a.place && `, ${a.place}`}</p>
-        </header>
-        {a.photo && <img className="picture" src={`/api/pictures/${a.photo}`} alt={a.name} />}
-        <div className={`call ${a.call ? "good" : "grey"}`}><b>{a.call ? `Call first: ${a.call}` : "Nobody on record to call"}</b><p>{a.why}</p></div>
-        <section>
-          <h2>Waiting for a repair</h2>
-          <div className="card">
+        <PageHead title={a.name} sub={`${a.tag}${a.place && `, ${a.place}`}`} action={<Tone tone={a.tone}>{a.state}</Tone>}>
+          <Link href="/assets" className="inline-flex min-h-11 items-center gap-2 font-semibold text-primary md:min-h-8"><ArrowLeft className="size-4" aria-hidden />Back to Assets</Link>
+        </PageHead>
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-stretch">
+          {a.photo && <img className="aspect-4/3 w-full rounded-xl object-cover sm:w-64" src={`/api/pictures/${a.photo}`} alt={a.name} />}
+          <Alert variant={a.call ? "success" : "default"} className="flex-1 content-center p-5">
+            <AlertTitle className="text-lg">{a.call ? `Call first: ${a.call}` : "Nobody on record to call"}</AlertTitle>
+            <AlertDescription className="text-[15px] text-inherit">{a.why}</AlertDescription>
+          </Alert>
+        </div>
+        <Section title="Waiting for a repair">
+          <Rows>
             {a.open.map((x) => <RepairCard key={x.id} x={x} on={on} here />)}
-            {!a.open.length && <div className="empty"><p className="soft">{a.state === "Working" ? "Nothing. It works, as far as anybody has said." : "Somebody else has reported it already."}</p></div>}
-          </div>
-        </section>
+            {!a.open.length && <Nothing text={a.state === "Working" ? "Nothing. It works, as far as anybody has said." : "Somebody else has reported it already."} />}
+          </Rows>
+        </Section>
         {a.money && <Cost asset={a.id} money={a.money} on={on} />}
-        <div className="columns">
-          <section className="half">
-            <div className="row between"><h2>What is covered</h2><button disabled={on.waiting} onClick={() => on.act(() => api.cover(a.id))}>Add warranty or AMC</button></div>
+        <div className="grid items-start gap-6 lg:grid-cols-2">
+          <Section title="What is covered" action={<Button variant="outline" disabled={on.waiting} onClick={() => on.act(() => api.cover(a.id))}>Add warranty or AMC</Button>}>
             {a.papers.map((p, i) => <PaperCard key={i} p={p} />)}
-            {!a.papers.length && <div className="card empty"><p className="soft">No warranty or AMC is on record.</p></div>}
-          </section>
-          <section className="half">
-            <h2>History</h2>
-            <div className="card">
+            {!a.papers.length && <Rows><Nothing text="No warranty or AMC is on record." /></Rows>}
+          </Section>
+          <Section title="History">
+            <Rows>
               {a.closed.map((x) => <RepairCard key={x.id} x={x} on={on} here />)}
-              {!a.closed.length && <div className="empty"><p className="soft">No finished repairs yet.</p></div>}
-              {a.spent !== undefined && <div className="line"><span>Repairs so far</span><b>{rupees(a.spent)}</b></div>}
-            </div>
-          </section>
+              {!a.closed.length && <Nothing text="No finished repairs yet." />}
+              {a.spent !== undefined && <Row><span>Repairs so far</span><b>{rupees(a.spent)}</b></Row>}
+            </Rows>
+          </Section>
         </div>
       </>;
     }}</Shell>
@@ -56,11 +60,11 @@ function One() {
 
 function PaperCard({ p }: { p: Paper }) {
   return (
-    <div className="card">
-      <div className="line"><b>{p.title}</b><span className={`tag ${p.soon ? "warn" : p.stands === "In force" ? "good" : "grey"}`}>{p.soon ? "Ends soon" : p.stands}</span></div>
-      <div className="line small"><span>{p.from ? "Dates" : "Until"}</span><span>{p.from ? `${p.from} to ${p.to}` : p.to}</span></div>
-      {p.lines.map((l) => <div key={l.k} className="line small"><span>{l.k}</span><span>{l.v}</span></div>)}
-      {p.file && <div className="line small"><a href={`/api/files/${p.file}`} target="_blank" rel="noreferrer">See the photo of the paper</a></div>}
-    </div>
+    <Rows>
+      <Row><b>{p.title}</b><Tone tone={p.soon ? "warn" : p.stands === "In force" ? "good" : "grey"}>{p.soon ? "Ends soon" : p.stands}</Tone></Row>
+      <Row small><span>{p.from ? "Dates" : "Until"}</span><span>{p.from ? `${p.from} to ${p.to}` : p.to}</span></Row>
+      {p.lines.map((l) => <Row key={l.k} small><span>{l.k}</span><span>{l.v}</span></Row>)}
+      {p.file && <Row small><a className="font-semibold text-primary hover:underline" href={`/api/files/${p.file}`} target="_blank" rel="noreferrer">See the photo of the paper</a></Row>}
+    </Rows>
   );
 }

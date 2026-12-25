@@ -19,3 +19,5 @@ data/
 compose.private.yml
 .gstack/
 !sample/photos/*.jpg
+.claude/
+web/skills-lock.json

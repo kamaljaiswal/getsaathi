@@ -1,5 +1,8 @@
 "use client";
 import { type FormEvent, useEffect, useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import type { Question } from "@/lib/api";
 
 /** The one open question, the same as in the chat. */
@@ -7,24 +10,24 @@ export function Ask({ question, busy, onAnswer }: {
   question: Question; busy: boolean; onAnswer: (say: "yes" | "no" | "words", text?: string) => void;
 }) {
   const [text, setText] = useState("");
-  const box = useRef<HTMLElement>(null);
+  const box = useRef<HTMLHeadingElement>(null);
   useEffect(() => { setText(""); box.current?.focus(); }, [question.id, question.version]);
   const send = (event: FormEvent) => { event.preventDefault(); if (text.trim()) onAnswer("words", text); };
   return (
-    <section ref={box} tabIndex={-1} className="ask" aria-labelledby="ask-title">
-      <h2 id="ask-title">Waiting for your answer</h2>
-      <p>{question.text}</p>
+    <Card className="gap-3 px-5 shadow-sm ring-2 ring-primary">
+      <h2 ref={box} tabIndex={-1} className="text-lg font-semibold outline-none">Waiting for your answer</h2>
+      <p className="text-base break-words">{question.text}</p>
       {question.words && (
-        <form onSubmit={send} className="row">
-          <label htmlFor="answer" className="hidden">Your answer</label>
-          <input id="answer" value={text} maxLength={500} onChange={(e) => setText(e.target.value)} placeholder="Write your answer" />
-          <button className="main" disabled={busy || !text.trim()}>Send</button>
+        <form onSubmit={send} className="flex flex-wrap gap-2">
+          <label htmlFor="answer" className="sr-only">Your answer</label>
+          <Input id="answer" className="flex-1 basis-52" value={text} maxLength={500} onChange={(e) => setText(e.target.value)} placeholder="Write your answer" />
+          <Button type="submit" disabled={busy || !text.trim()}>Send</Button>
         </form>
       )}
-      <div className="row">
-        {question.buttons && <button className={question.words ? "" : "main"} disabled={busy} onClick={() => onAnswer("yes")}>Yes</button>}
-        <button disabled={busy} onClick={() => onAnswer("no")}>{question.buttons ? "No" : "Leave it"}</button>
+      <div className="flex flex-wrap gap-2">
+        {question.buttons && <Button variant={question.words ? "outline" : "default"} disabled={busy} onClick={() => onAnswer("yes")}>Yes</Button>}
+        <Button variant="outline" disabled={busy} onClick={() => onAnswer("no")}>{question.buttons ? "No" : "Leave it"}</Button>
       </div>
-    </section>
+    </Card>
   );
 }

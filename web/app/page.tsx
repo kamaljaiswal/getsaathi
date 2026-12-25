@@ -1,6 +1,8 @@
 "use client";
 import { useEffect, useState } from "react";
+import { Nothing, PageHead, Row, Rows, Section, Tone } from "@/components/page";
 import { Shell } from "@/components/Shell";
+import { Button } from "@/components/ui/button";
 import { api, type Home, type Need } from "@/lib/api";
 import { keepAside, setAside } from "@/lib/later";
 import { type Page, usePage } from "@/lib/usePage";
@@ -19,31 +21,27 @@ export default function HomePage() {
       const needs = all.filter((n) => !aside.includes(key(n))), put = all.filter((n) => aside.includes(key(n)));
       const count = needs.length + (home.question ? 1 : 0);
       return <>
-        <header>
-          <h1>{greeting(home.hour)}, {on.me!.name}</h1>
-          <p className="soft">{home.day}. {count === 0 ? "You are up to date." : count === 1 ? "One thing needs you." : `${count} things need you.`}</p>
-        </header>
+        <PageHead title={`${greeting(home.hour)}, ${on.me!.name}`} sub={`${home.day}. ${count === 0 ? "You are up to date." : count === 1 ? "One thing needs you." : `${count} things need you.`}`} />
         {home.sent ? <SentList sent={home.sent} /> : (
-          <div className="columns">
-            <section className="wide">
-              <h2>Needs you</h2>
-              <div className="card">
-                {needs.map((n) => <NeedLine key={key(n)} n={n} on={on} onLater={() => setLater(keepAside([...aside, key(n)]))} />)}
-                {!needs.length && <div className="empty"><b>Nothing needs you now</b><p className="soft">Repairs that get stuck show up here.</p></div>}
-              </div>
-              {put.length > 0 && <p className="soft">Set aside until tomorrow: {put.map((n) => n.title).join(", ")}. <button className="link" onClick={() => setLater(keepAside([]))}>Bring back</button></p>}
-              {!!home.changed?.length && <>
-                <h2>Changed today</h2>
-                <div className="card">{home.changed.map((c, i) => <div key={i} className="line small"><span>{c.text}</span><span className="soft">{c.at}</span></div>)}</div>
-              </>}
-            </section>
-            <section className="narrow">
-              <h2>Coming up</h2>
-              <div className="card">
-                {home.coming?.map((c, i) => <div key={i} className="line stack"><span className="when">{c.when}</span><b>{c.title}</b><span className="soft">{c.text}</span></div>)}
-                {!home.coming?.length && <div className="empty"><p className="soft">Nothing in the next 90 days.</p></div>}
-              </div>
-            </section>
+          <div className="grid items-start gap-6 lg:grid-cols-[2fr_1fr]">
+            <div className="flex min-w-0 flex-col gap-6">
+              <Section title="Needs you">
+                <Rows>
+                  {needs.map((n) => <NeedLine key={key(n)} n={n} on={on} onLater={() => setLater(keepAside([...aside, key(n)]))} />)}
+                  {!needs.length && <Nothing title="Nothing needs you now" text="Repairs that get stuck show up here." />}
+                </Rows>
+                {put.length > 0 && <p className="text-muted-foreground">Set aside until tomorrow: {put.map((n) => n.title).join(", ")}. <Button variant="link" onClick={() => setLater(keepAside([]))}>Bring back</Button></p>}
+              </Section>
+              {!!home.changed?.length && <Section title="Changed today">
+                <Rows>{home.changed.map((c, i) => <Row key={i} small><span>{c.text}</span><span className="text-muted-foreground">{c.at}</span></Row>)}</Rows>
+              </Section>}
+            </div>
+            <Section title="Coming up">
+              <Rows>
+                {home.coming?.map((c, i) => <Row key={i} className="flex-col items-start gap-0.5"><span className="text-xs font-semibold text-primary">{c.when}</span><b>{c.title}</b><span className="text-sm text-muted-foreground">{c.text}</span></Row>)}
+                {!home.coming?.length && <Nothing text="Nothing in the next 90 days." />}
+              </Rows>
+            </Section>
           </div>
         )}
       </>;
@@ -53,28 +51,27 @@ export default function HomePage() {
 
 function NeedLine({ n, on, onLater }: { n: Need; on: Page; onLater: () => void }) {
   return (
-    <div className="line">
-      <div className="what">
-        <div className="row"><span className={`tag ${n.tone}`}>{n.kind}</span><b>{n.title}</b></div>
-        <p className="soft">{n.text}</p>
+    <Row>
+      <div className="flex min-w-0 flex-1 basis-80 flex-col gap-1.5 break-words">
+        <div className="flex flex-wrap items-center gap-2"><Tone tone={n.tone}>{n.kind}</Tone><b>{n.title}</b></div>
+        <p className="text-sm text-muted-foreground">{n.text}</p>
       </div>
-      <div className="row">
-        {n.remind && <button className="main" disabled={on.waiting} onClick={() => on.act(() => api.begin("remind", n.id))}>{n.remind}</button>}
-        <button className={n.remind ? "" : "main"} disabled={on.waiting} aria-label={`It works, close it: ${n.title}`} onClick={() => on.act(() => api.begin("close", n.id))}>It works, close it</button>
-        <button className="link" aria-label={`Later: ${n.title}`} onClick={onLater}>Later</button>
+      <div className="flex flex-wrap gap-2">
+        {n.remind && <Button disabled={on.waiting} onClick={() => on.act(() => api.begin("remind", n.id))}>{n.remind}</Button>}
+        <Button variant={n.remind ? "outline" : "default"} disabled={on.waiting} aria-label={`It works, close it: ${n.title}`} onClick={() => on.act(() => api.begin("close", n.id))}>It works, close it</Button>
+        <Button variant="ghost" aria-label={`Later: ${n.title}`} onClick={onLater}>Later</Button>
       </div>
-    </div>
+    </Row>
   );
 }
 
 function SentList({ sent }: { sent: NonNullable<Home["sent"]> }) {
   return (
-    <section>
-      <h2>What you sent</h2>
-      <div className="card">
-        {sent.map((s) => <div key={s.id} className="line"><b>{s.title}</b><span className={`tag ${TONE[s.status] ?? "grey"}`}>{s.text}</span></div>)}
-        {!sent.length && <div className="empty"><b>Nothing yet</b><p className="soft">Write to Saathi on WhatsApp when something is broken.</p></div>}
-      </div>
-    </section>
+    <Section title="What you sent">
+      <Rows>
+        {sent.map((s) => <Row key={s.id}><b>{s.title}</b><Tone tone={TONE[s.status] ?? "grey"}>{s.text}</Tone></Row>)}
+        {!sent.length && <Nothing title="Nothing yet" text="Write to Saathi on WhatsApp when something is broken." />}
+      </Rows>
+    </Section>
   );
 }

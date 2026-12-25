@@ -1,7 +1,13 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
+import { Nothing, PageHead, Tone } from "@/components/page";
 import { Shell } from "@/components/Shell";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { api, type AssetLine, rupees } from "@/lib/api";
 import { usePage } from "@/lib/usePage";
 
@@ -19,27 +25,38 @@ export default function AssetsPage() {
       const typed = words.toLowerCase().split(/\s+/).filter(Boolean);
       const rows = all.filter(FILTERS[pick][1]).filter((a) => typed.every((w) => `${a.tag} ${a.name} ${a.place} ${a.call ?? ""}`.toLowerCase().includes(w)));
       return <>
-        <header><div className="row between"><h1>Assets</h1><button className="main" disabled={on.waiting} onClick={() => on.act(api.add)}>Add an asset</button></div><p className="soft">{all.length} things to look after, and who to call first for each.</p></header>
-        <div className="row filters">
-          <label htmlFor="find" className="hidden">Find by name, place or vendor</label>
-          <input id="find" type="search" value={words} placeholder="Find by name, place or vendor" onChange={(e) => setWords(e.target.value)} />
-          {FILTERS.map(([name, test], i) => <button key={name} aria-pressed={pick === i} onClick={() => setPick(i)}>{name} ({all.filter(test).length})</button>)}
+        <PageHead title="Assets" sub={`${all.length} things to look after, and who to call first for each.`} action={<Button disabled={on.waiting} onClick={() => on.act(api.add)}>Add an asset</Button>} />
+        <div className="flex flex-wrap items-center gap-3">
+          <label htmlFor="find" className="sr-only">Find by name, place or vendor</label>
+          <Input id="find" type="search" className="flex-1 basis-60" value={words} placeholder="Find by name, place or vendor" onChange={(e) => setWords(e.target.value)} />
+          <ToggleGroup variant="outline" className="flex-wrap" aria-label="Show" value={[String(pick)]} onValueChange={(v) => v.length && setPick(Number(v[0]))}>
+            {FILTERS.map(([name, test], i) => <ToggleGroupItem key={name} value={String(i)} className="h-11 bg-card px-3 aria-pressed:bg-primary aria-pressed:text-primary-foreground md:h-10">{name} ({all.filter(test).length})</ToggleGroupItem>)}
+          </ToggleGroup>
         </div>
-        <div className="card">
-          <table>
-            <thead><tr><th scope="col">Asset</th><th scope="col">State</th><th scope="col">Call first</th><th scope="col">Cover</th>{money && <th scope="col" className="num">Total cost</th>}</tr></thead>
-            <tbody>{rows.map((a) => (
-              <tr key={a.id}>
-                <th scope="row">{a.photo && <img className="thumb" src={`/api/pictures/${a.photo}`} alt="" loading="lazy" />}<Link href={`/asset?id=${a.id}`}>{a.name}</Link><span className="soft">{a.tag}{a.place && `, ${a.place}`}</span></th>
-                <td data-name="State"><span className={`tag ${a.tone}`}>{a.state}</span></td>
-                <td data-name="Call first">{a.call ?? "Nobody on record"}</td>
-                <td data-name="Cover">{a.cover ?? "None"}{a.ending && <> <span className="tag warn">Ends soon</span></>}</td>
-                {money && <td data-name="Total cost" className="num">{rupees(a.total ?? 0)}</td>}
-              </tr>
-            ))}</tbody>
-          </table>
-          {!rows.length && <div className="empty"><b>Nothing fits this</b></div>}
-        </div>
+        <Card className="gap-0 py-0 shadow-xs">
+          <Table className="text-[15px]">
+            <TableHeader><TableRow>
+              <TableHead className="px-4">Asset</TableHead><TableHead>State</TableHead><TableHead className="hidden lg:table-cell">Call first</TableHead>
+              <TableHead className="hidden sm:table-cell">Cover</TableHead>{money && <TableHead className="hidden pr-4 text-right md:table-cell">Total cost</TableHead>}
+            </TableRow></TableHeader>
+            <TableBody>{rows.map((a) => (
+              <TableRow key={a.id}>
+                <TableCell className="px-4 py-3 whitespace-normal">
+                  <div className="flex items-center gap-3">
+                    {a.photo && <img className="h-12 w-16 shrink-0 rounded-md object-cover" src={`/api/pictures/${a.photo}`} alt="" loading="lazy" />}
+                    <div><Link href={`/asset?id=${a.id}`} className="font-semibold text-primary hover:underline">{a.name}</Link>
+                      <div className="text-sm text-muted-foreground">{a.tag}{a.place && `, ${a.place}`}</div></div>
+                  </div>
+                </TableCell>
+                <TableCell><Tone tone={a.tone}>{a.state}</Tone></TableCell>
+                <TableCell className="hidden lg:table-cell">{a.call ?? <span className="text-muted-foreground">Nobody on record</span>}</TableCell>
+                <TableCell className="hidden whitespace-normal sm:table-cell">{a.cover ?? <span className="text-muted-foreground">None</span>}{a.ending && <> <Tone tone="warn">Ends soon</Tone></>}</TableCell>
+                {money && <TableCell className="hidden pr-4 text-right tabular-nums md:table-cell">{rupees(a.total ?? 0)}</TableCell>}
+              </TableRow>
+            ))}</TableBody>
+          </Table>
+          {!rows.length && <Nothing title="Nothing fits this" />}
+        </Card>
       </>;
     }}</Shell>
   );
