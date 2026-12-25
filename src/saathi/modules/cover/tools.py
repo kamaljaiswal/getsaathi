@@ -19,7 +19,7 @@ router = FastMCP("cover", mask_error_details=True)
 
 @router.tool(meta={"roles": ["staff", "manager"], "kind": "read"})
 async def check(
-    words: Annotated[str, Field(description="The person's own words for the machine, such as 'T3' or 'the hall one'.")],
+    words: Annotated[str, Field(description="The person's own words for the machine, such as 'T3' or 'the hall one', in English letters.")],
     part: Annotated[str, Field(description="The part, only if the person named one. Otherwise empty.")] = "",
     me: Caller = Depends(caller),
 ) -> str:
@@ -57,7 +57,7 @@ async def due(
 
 @router.tool(meta={"roles": ["staff", "manager"], "kind": "draft"})
 async def record(
-    thing: Annotated[str, Field(description="What it is for, in the person's own words, such as 'T3' or 'the generator'. Empty if they did not say.")] = "",
+    thing: Annotated[str, Field(description="What it is for, in the person's own words, such as 'T3' or 'the generator', in English letters. Empty if they did not say.")] = "",
     kind: Annotated[str, Field(description="'warranty' or 'amc'. Empty if they did not say which.")] = "",
     vendor: Annotated[str, Field(description="The company that gives it, by name only. Empty if they named none.")] = "",
     until: Annotated[str, Field(description="Until when, or for how long, in English as they said it: '31 March 2027' or '1 year'. Never work out a date yourself. Empty if not said.")] = "",

@@ -67,3 +67,21 @@ def said(words: list[str]) -> list[tuple[int, int, bool]]:
     if len(out) > 1:                 # "the second one"
         out = [x for x in out if words[x[0]] != "one"] or out[:1]
     return out
+
+
+AND = set("and aur mattu और ಮತ್ತು".split())
+EITHER = set("or ya athava या ಅಥವಾ".split())             # "1 or 3, I am not sure"
+
+
+def rows(words: list[str]) -> list[tuple[str, set[int]]]:
+    """Numbers named together, as in "fan 1, 2 and 3", with the word before them. Nothing if they are not sure themselves."""
+    out, i = [], 1
+    while i < len(words) and not EITHER & set(words):
+        j = i
+        while j < len(words) and (digit(words[j]) is not None or words[j] in AND and j > i):
+            j += 1
+        numbers = {digit(w) for w in words[i:j]} - {None}
+        if len(numbers) > 1 and AND & set(words[i:j]):
+            out.append((words[i - 1], numbers))
+        i = max(j, i + 1)
+    return out

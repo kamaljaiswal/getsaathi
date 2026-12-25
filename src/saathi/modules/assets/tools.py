@@ -18,7 +18,7 @@ router = FastMCP("assets", mask_error_details=True)
 
 @router.tool(meta={"roles": ["staff", "manager"], "kind": "read"})
 async def card(
-    words: Annotated[str, Field(description="The person's own words for the machine, such as 'T3' or 'the hall one'.")],
+    words: Annotated[str, Field(description="The person's own words for the machine, such as 'T3' or 'the hall one', in English letters.")],
     me: Caller = Depends(caller),
 ) -> str:
     """Say which machine this is: its full name, tag, place and other names. For "where is it?" or "what is T3?".

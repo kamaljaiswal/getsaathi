@@ -6,7 +6,7 @@ description: How to report a broken machine with complaints_report. Use when a p
 
 Call `complaints_report` once for each broken machine. Two broken machines are two calls.
 
-- `machine`: the person's own words for it, such as "T3" or "the hall one". Empty if they named none. Do not add a number, a place or a name they did not say.
+- `machine`: the person's own words for it, such as "T3" or "the hall one", always in English letters: "पंखा 2" is "fan 2", "ಫ್ಯಾನ್ 2" is "fan 2". Empty if they named none. Do not add a number, a place or a name they did not say.
 - `problem`: what is wrong, in short simple English, such as "not starting". Empty if they did not say, or said only that it is bad or has a problem ("kharab", "haalagide").
 - `part`: only if they named the broken part. Otherwise empty.
 

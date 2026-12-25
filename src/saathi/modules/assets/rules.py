@@ -3,7 +3,8 @@ from dataclasses import dataclass
 from difflib import SequenceMatcher
 
 from agentkit.drafts import asking, split
-from saathi.modules.assets.numbers import LAST, digit, loosen, said as numbers_in
+from saathi.modules.assets.fillers import CORRECTS, DENIED, FILLER, PLACES, POINTS
+from saathi.modules.assets.numbers import EITHER, LAST, digit, loosen, rows, said as numbers_in
 
 
 @dataclass(frozen=True)
@@ -15,15 +16,6 @@ class Asset:
     also_called: tuple[str, ...] = ()
 
 
-FILLER = set("""the a an one ones this that it its is on in at by of to near next with my our your and please number no nambar machine machines
-wala wali wale waala du adu idu hai ka ki ke ko ka paas mein hattira alli iro irodu iruva iro du ide only i mean ya yes haan haudu sir ji bhai
-नंबर वाला वाली वाले के की का पास में है ಹತ್ತಿರ ನಂಬರ್ ಅದು ಇದು ಇದೆ""".split())
-POINTS = set("one ones wala wali wale waala du adu idu वाला वाली वाले".split())      # "the hall one", "hall wala"
-DENIED = {"alla", "nahi", "nahin", "ಅಲ್ಲ", "नहीं"}
-CORRECTS = set("no not nahi nahin beda alla sorry wait actually नहीं ಬೇಡ ಅಲ್ಲ".split())
-PLACES = {"darwaza": "door", "darwaze": "door", "bagilu": "door", "baagilu": "door", "दरवाज़े": "door", "दरवाजे": "door", "ಬಾಗಿಲು": "door",
-          "khidki": "window", "kitaki": "window", "kitki": "window", "खिड़की": "window", "ಕಿಟಕಿ": "window",
-          "beech": "middle", "madhya": "middle", "naduve": "middle", "बीच": "middle", "ಮಧ್ಯ": "middle", "ನಡುವೆ": "middle"}
 BEFORE_A_PLACE = set("""by in on at near next behind beside under above below outside inside opposite between beyond over
 upstairs downstairs to with along against""".split())
 MANY = 5                         # more than this is a list, not a question
@@ -40,16 +32,35 @@ def find(words: str, assets: list[Asset], said: str = "") -> list[Asset]:
     if not by_words:                                     # "the one near the door": a place alone; their whole sentence says of what
         return by_said if _only_a_place(words, assets) else []
     if by_said:
+        if len(by_words) == 1 and _in_a_row(by_words[0], said):
+            return by_words
         if len(by_said) == 1:
             return by_said if by_said[0] in by_words else _together(by_said, by_words, assets)
+        if len(by_words) == 1 and by_words[0] in by_said and not EITHER & set(split(said)) and all(_spelled_out(a, said) for a in by_said):
+            return by_words                              # "T1 and T3 both stopped": they named each, and this is about one
         both = [a for a in by_said if a in by_words]
         return both if len(both) > 1 else by_said        # the model chose one of several by itself
     if said.isascii():
         return []                                        # they never named it
     # Another script cannot be compared with our names. Its numbers can, and they still see the name before the yes.
+    heard = {n for _, n, _ in numbers_in(loosen(split(said)))}
+    if len(by_words) == 1 and _own_numbers(by_words[0].name) and _own_numbers(by_words[0].name) <= heard:
+        return by_words                                  # the number is theirs, not a guess of the model
     family = [a for a in assets if any(_core(a) == _core(b) for b in by_words)]
     sure = pick(said, family) if len(family) > 1 else None
     return [sure] if sure else family
+
+
+def _spelled_out(a: Asset, text: str) -> bool:
+    """Its tag, or its whole name with its number."""
+    words = loosen(split(text))
+    return _has_tag(a, words) or bool(_own_numbers(a.name)) and set(loosen(split(a.name))) <= set(words)
+
+
+def _in_a_row(a: Asset, text: str) -> bool:
+    """"Fan 1 and 2" names both."""
+    return any(_own_numbers(a.name) & numbers and _like_any(before, _names(a) | {loosen(split(a.tag))[0]})
+               for before, numbers in rows(loosen(split(text))))
 
 
 def _only_a_place(text: str, assets: list[Asset]) -> bool:

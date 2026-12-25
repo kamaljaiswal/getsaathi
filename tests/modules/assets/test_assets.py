@@ -99,3 +99,14 @@ def test_a_place_from_the_model_and_the_machine_from_the_person():
     said = "Treadmill start aagtilla, bagilu hattira iro du"
     assert [a.tag for a in find("bagilu hattira iro du", all_, said)] == ["T3"]
     assert find("the fan", all_, "the fan near the hall ac is noisy") == []
+
+
+@pytest.mark.parametrize("words, said, want", [
+    ("T1", "T1 and T3 both stopped", [T1]), ("T3", "T1 and T3 both stopped", [T3]), ("treadmill 2", "treadmill 1 and 2 are not starting", [T2]),
+    ("treadmill 1", "treadmill 1 aur 2 kharab hai", [T1]), ("treadmill 3", "treadmill 1, 2 and 3 stopped", [T3]),
+    ("T1", "T1 or T3 is noisy, I am not sure", [T1, T3]), ("treadmill 3", "the treadmill is broken", [T1, T2, T3]),
+    ("treadmill 3", "ಟ್ರೆಡ್‌ಮಿಲ್ 3 ಡಿಸ್ಪ್ಲೇ ಆಫ್ ಆಗಿದೆ", [T3]), ("treadmill 2", "ट्रेडमिल 1 और 2 दोनों बंद हो गए", [T2]),
+    ("treadmill 3", "ಟ್ರೆಡ್‌ಮಿಲ್ ಸ್ಟಾರ್ಟ್ ಆಗ್ತಿಲ್ಲ", [T1, T2, T3])])
+def test_several_named_and_other_scripts(words, said, want):
+    """Named one by one, each report is about its own. What the model adds by itself is still asked about."""
+    assert find(words, ALL, said) == want

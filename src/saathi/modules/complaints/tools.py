@@ -25,7 +25,7 @@ def day(d: date) -> str:
 @router.tool(meta={"roles": ["staff", "manager"], "kind": "draft"})
 async def report(
     machine: Annotated[str, Field(description="The person's own words for the machine, such as 'T3' or 'the hall one'. "
-                                              "Empty if they named none.")] = "",
+                                              "Always in English letters, also if they wrote in another script. Empty if they named none.")] = "",
     problem: Annotated[str, Field(description="What is wrong, in short simple English. Empty if they did not say, or "
                                               "said only that it is bad.")] = "",
     part: Annotated[str, Field(description="The broken part, only if they named one. Otherwise empty.")] = "",
@@ -44,7 +44,7 @@ async def report(
 
 @router.tool(meta={"roles": ["staff", "manager"], "kind": "draft"})
 async def fix(
-    machine: Annotated[str, Field(description="The person's own words for the machine that works again. Empty if they named none.")] = "",
+    machine: Annotated[str, Field(description="The person's own words for the machine that works again, in English letters. Empty if they named none.")] = "",
     charged: Annotated[str, Field(description="Their own words about what the vendor charged. Empty if they said nothing about money.")] = "",
     me: Caller = Depends(caller),
 ) -> str:

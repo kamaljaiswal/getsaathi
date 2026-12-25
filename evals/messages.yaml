@@ -31,6 +31,8 @@
 - {say: "water purifier kooda leak aagtide", waiting: another}
 - {say: "treadmill 2 chal nahi raha", waiting: another}
 - {say: "is it under warranty?", waiting: other}
+- {say: "ಟ್ರೆಡ್‌ಮಿಲ್ 3 ಡಿಸ್ಪ್ಲೇ ಆಫ್ ಆಗಿದೆ", agent: service, tool: complaints_report}
+- {say: "T1 and T3 both stopped", agent: service, tool: complaints_report}
 # Something new to keep on record.
 - {say: "we bought a new exercise cycle, add it", agent: records, tool: assets_register}
 - {say: "naya cycle aaya hai, register kar do", agent: records, tool: assets_register}

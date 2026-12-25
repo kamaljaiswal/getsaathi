@@ -401,3 +401,11 @@ def test_two_of_the_same_kind_in_one_message_are_two_reports(gym, run):
         async with db.tx(gym) as c:
             assert [r["state"] for r in await db.rows(c, "select state from draft order by id")] == ["open", "queued"]
     run(work())
+
+
+def test_two_machines_in_one_message_are_two_reports(gym, run):
+    async def work():
+        t = await talk(chat=[(r"both", ("complaints_report", {"machine": "T3", "problem": "stopped"}))])
+        t.app.router.rules = [("both", "service")]
+        assert (await t.say("T1 and T3 both stopped"))[-1].startswith("Treadmill 3: stopped.")
+    run(work())
