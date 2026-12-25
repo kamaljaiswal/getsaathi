@@ -2,6 +2,8 @@
 
 **Every day someone says "I'll call them tomorrow". Send one message, and the repair gets done.**
 
+A multi-agent AI platform that automates everyday business operations, starting with repairs, warranties and AMCs.
+
 Saathi is an agent for anyone who looks after a place full of things that break. You say what is wrong, in your own language. It finds the right machine, checks whether a warranty or AMC (a yearly service contract) covers it, and tells the right vendor once you say yes. You can write, send a photo of a paper, or talk.
 
 Built for the Sarvam Year-End Hackathon 2026, track **Stop Procrastinating**.
