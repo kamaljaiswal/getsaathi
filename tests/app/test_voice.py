@@ -2,6 +2,7 @@
 import pytest
 
 from agentkit import passes
+from agentkit.identity import Caller
 from agentkit.storage import db
 from saathi.app import voice as voice_side
 
@@ -146,3 +147,16 @@ def test_off_without_a_key(site, run, monkeypatch):  # noqa: F811
             await begin(b)
             assert (await b.post("/voice/caller", json={"number": VENDOR}, headers=KEY)).status_code == 404
     run(work())
+
+
+def test_the_greeting_is_by_name_and_about_their_work():
+    def who(role, language):
+        return Caller(1, 1, "Asha", role, "", language)
+
+    assert voice_side.greeting(who("staff", "en"), []) == "Hello Asha, Saathi here. How can I help?"
+    assert "Pump 2 is still open" in voice_side.greeting(who("staff", "en"), ["Pump 2: leaking, told"])
+    assert "2 things are still open" in voice_side.greeting(who("manager", "en"), ["Pump 2: leaking", "Fan: noisy"])
+    assert "Which day can you come?" in voice_side.greeting(who("vendor", "en"), ["Pump 2: leaking"])
+    assert voice_side.greeting(who("staff", "hi"), ["Pump 2: leaking"]).startswith("नमस्ते Asha")
+    assert voice_side.greeting(who("vendor", "kn"), []).startswith("ನಮಸ್ಕಾರ Asha")
+    assert voice_side.greeting(who("staff", "ta"), []).startswith("Hello Asha")      # not written yet: English
