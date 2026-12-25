@@ -29,7 +29,7 @@ You need Docker and a [Sarvam API key](https://dashboard.sarvam.ai).
 1. `git clone https://github.com/kamaljaiswal/getsaathi.git && cd getsaathi`
 2. `cp .env.example .env`, then put your key in `.env`
 3. `docker compose up --build`, then open http://localhost:8000/simulation
-4. Pick a place. You play everybody in it: the staff, the manager and the vendor.
+4. Pick a use case. You play everybody in it: the staff, the manager and the vendor.
 5. Press **Admin panel** to see the same repairs as their manager does. **Reset** starts the place again.
 
 Prefer a terminal? `docker compose run --rm --build app python -m saathi.app.chat`, then `ravi> treadmill is not starting`.

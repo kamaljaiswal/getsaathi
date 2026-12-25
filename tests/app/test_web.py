@@ -150,7 +150,7 @@ def test_the_simulation_has_its_own_address(site, run):
     async def work():
         async with visitor() as v:
             front = await v.get("/")
-            assert front.status_code == 307 and front.headers["location"] == "/admin/"
+            assert front.status_code == 307 and front.headers["location"] == "/simulation"
             page = await v.get("/simulation")
             assert page.status_code == 200 and "Simulation" in page.text and "default-src 'none'" in page.headers["content-security-policy"]
     run(work())

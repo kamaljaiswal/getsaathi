@@ -79,8 +79,7 @@ async def _cast(c) -> list[dict]:
 
 @router.get("/")
 async def front_door() -> RedirectResponse:
-    """The panel: it asks whoever is not signed in to sign in."""
-    return RedirectResponse("/admin/")
+    return RedirectResponse("/simulation")
 
 
 @router.get("/simulation")

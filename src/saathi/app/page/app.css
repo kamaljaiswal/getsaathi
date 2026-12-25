@@ -72,11 +72,12 @@ td small { display: block; color: var(--soft); font-size: 14px; }
 #note:empty { display: none; }
 
 .doors { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.login { background: var(--brand); color: var(--on-brand); border-radius: 8px; padding: 8px 14px; font-weight: 600; text-decoration: none; white-space: nowrap; }
 @media (max-width: 900px) {
   main, .top { padding-left: 14px; padding-right: 14px; }
   .top { flex-wrap: wrap; }
-  .doors { width: 100%; flex-wrap: nowrap; }
-  .doors .quiet { flex: 1; white-space: nowrap; font-size: 14px; padding: 8px 6px; }
+  .doors { width: 100%; }      /* five doors do not fit one line of a phone */
+  .doors .quiet, .doors .login { flex: 1; white-space: nowrap; font-size: 14px; padding: 8px 6px; text-align: center; }
   .tabs { display: flex; gap: 4px; margin-bottom: 10px; }
   .tabs button { flex: 1; min-width: 0; min-height: 44px; background: none; border: 0; border-bottom: 3px solid transparent; padding: 8px 2px; color: var(--soft); }
   .tabs button[aria-selected=true] { color: var(--ink); border-color: var(--brand); font-weight: 600; }
