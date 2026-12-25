@@ -1,5 +1,6 @@
 """Everybody hears us in their own language and letters, and never a translation that lost something."""
 import asyncio
+import json
 
 import httpx
 import pytest
@@ -24,7 +25,7 @@ def test_what_must_survive(text, said, ok):
 
 
 def fake(log=None, fails=False, slow=0):
-    async def translate(text, language, own_letters):
+    async def translate(text, language, own_letters, names=()):
         if log is not None:
             log.append((text, language, own_letters))
         await asyncio.sleep(slow)
@@ -107,7 +108,23 @@ def test_mayura_tries_again_when_busy_and_remembers(run, monkeypatch):
     monkeypatch.setattr(translate, "WAITS", (0, None))
 
     async def work():
-        m = translate.Mayura(httpx.MockTransport(server))
+        m = translate.Translator(httpx.MockTransport(server))
         assert [await m("Okay.", "hi", False) for _ in range(2)] == ["Theek hai."] * 2
         assert len(asked) == 2 and b'"output_script":"roman"' in asked[1].content.replace(b'": "', b'":"')
+    run(work())
+
+
+def test_the_languages_mayura_lacks_keep_names_as_written(run, monkeypatch):
+    asked = []
+
+    def server(request):
+        asked.append(json.loads(request.content))
+        return httpx.Response(200, json={"translated_text": asked[-1]["input"].replace("Tell", "بتاؤ")})
+    monkeypatch.setenv("SARVAM_API_KEY", "a stand-in")
+
+    async def work():
+        say = translate.Translator(httpx.MockTransport(server))
+        assert await say("Tell FitWorld", "ur", names=("FitWorld",)) == "بتاؤ FitWorld"
+        await say("Tell FitWorld", "hi", names=("FitWorld",))
+        assert [(a["model"], a["input"]) for a in asked] == [("sarvam-translate:v1", "Tell {0}"), ("mayura:v1", "Tell FitWorld")]
     run(work())

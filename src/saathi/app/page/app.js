@@ -70,6 +70,7 @@ function build() {
     const part = chats[role] = { log, input, title: el("h2"), tries: el("div", { className: "tries" }), key: null, seen: 0,
       pick: el("select", { hidden: true, onchange: () => { part.key = part.pick.value; part.input.value = ""; draw(); } }) };
     part.pick.setAttribute("aria-label", `Which ${title.toLowerCase()}`);
+    input.dir = "auto";
     const form = el("form", { onsubmit: (e) => { e.preventDefault(); send(role, input.value); } }, attach(role), input, el("button", { textContent: "Send" }));
     const phone = callButton(() => part.key, title);
     return part.box = el("section", { className: "chat" }, el("header", {}, part.title, part.pick, phone.button), phone.panel, log, part.tries, form);
@@ -178,7 +179,7 @@ function drawChat(role, part) {
   const rows = [];
   for (const m of talk) {
     if (m.photo) rows.push(el("img", { className: "msg mine photo", src: `/demo/photo/${encodeURIComponent(m.photo)}`, alt: "A photo that was sent" }));
-    if (m.text) rows.push(el("div", { className: m.mine ? "msg mine" : "msg", textContent: m.text }));
+    if (m.text) rows.push(el("div", { className: m.mine ? "msg mine" : "msg", dir: "auto", textContent: m.text }));
     if (m.english && !m.text.endsWith(m.english)) rows.push(el("div", { className: "english", textContent: `In English: ${m.english}` }));
     if (m.did) rows.push(el("div", { className: "did", textContent: did(m.did) }));
   }

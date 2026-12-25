@@ -13,7 +13,7 @@ from agentkit import drafts, memory as kept
 from agentkit.agent import Agent, Manifest
 from agentkit.mcp import server
 from agentkit.module import in_order
-from agentkit.sarvam.translate import Mayura
+from agentkit.sarvam.translate import Translator
 from agentkit.storage import db, inbox, outbox, schema
 import saathi.modules
 from saathi.app.settings import settings
@@ -82,7 +82,7 @@ async def running(channels: dict, chat=None, router=None, workers: int = 4, tran
         async with kept.saver(cfg.app_url) as memory:
             app = await build(chat, router, memory)
             app.channels = channels
-            say = Speaker(translate or Mayura())
+            say = Speaker(translate or Translator())
             jobs = [asyncio.create_task(again(lambda: inbox.run_one(app.handle), 0.3)) for _ in range(workers)]
             jobs += [asyncio.create_task(again(lambda: outbox.send_one(channels, morning.lost, say), 0.2)) for _ in range(3)]
             jobs.append(asyncio.create_task(again(morning.every_place, 600)))

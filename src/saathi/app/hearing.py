@@ -7,7 +7,7 @@ import httpx
 from agentkit.identity import Caller
 from agentkit.messages import Inbound
 from agentkit.sarvam.speech import Unheard
-from saathi.app import words
+from saathi.app import tongues, words
 from saathi.modules import people
 
 SHORT = 2                        # words in a voice note that may not change their language
@@ -30,6 +30,8 @@ async def language(c, me: Caller, text: str, heard: bool = False) -> Caller:
     if heard and len(words.split(text)) <= SHORT:        # too little sound to tell one language from another
         return me
     spoken, letters = words.language(text, me.language), words.in_own_letters(text)
+    if heard and {spoken, me.language} in tongues.ALIKE:
+        return me
     if not spoken or (spoken, letters) == (me.language, me.own_letters):
         return me
     await people.remember_language(c, me.id, spoken, letters)

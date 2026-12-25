@@ -79,7 +79,10 @@ def test_saaras_is_asked_and_its_words_taken(monkeypatch):
     ("ml", "മെഷീൻ പ്രവർത്തിക്കുന്നില്ല", "അതെ", "വേണ്ട", "പുക വരുന്നു"),
     ("mr", "मशीन चालू होत नाही", "होय", "नको", "धूर येत आहे"),
     ("pa", "ਮਸ਼ੀਨ ਨਹੀਂ ਚੱਲ ਰਹੀ", "ਹਾਂ", "ਨਹੀਂ", "ਅੱਗ ਲੱਗ ਗਈ"),
-    ("od", "ମେସିନ୍ ଚାଲୁ ହେଉନାହିଁ", "ହଁ", "ନା", "ଧୂଆଁ ବାହାରୁଛି")])
+    ("od", "ମେସିନ୍ ଚାଲୁ ହେଉନାହିଁ", "ହଁ", "ନା", "ଧୂଆଁ ବାହାରୁଛି"),
+    ("ur", "مشین چل نہیں رہی", "ہاں", "نہیں", "دھواں نکل رہا ہے"),
+    ("as", "মেচিনটো চলি থকা নাই, মই কি কৰিম", "হয়", "নহয়", "ধোঁৱা ওলাইছে"),
+    ("ne", "मेसिन चलिरहेको छैन", "हुन्छ", "पर्दैन", "धुवाँ आइरहेको छ")])
 def test_each_language(code, text, yes, no, danger):
     assert words.language(text) == code and code in tongues.NAMES
     assert words.is_yes(yes) and words.is_no(no) and words.danger(danger) and not words.danger(text)
@@ -116,3 +119,22 @@ def test_one_spoken_word_does_not_change_the_language(gym, run):
         await t.say("ટ્રેડમિલ ત્રણ ચાલુ થતું નથી")
         assert (await people.at("console:ravi")).language == "gu"
     run(work())
+
+
+def test_a_voice_note_does_not_move_between_sound_alikes(gym, run):
+    async def work():
+        t = await spoken("मशीन चालू नहीं है")
+        await t.say("", kind="voice")
+        t.app.ear = (await spoken("مشین چل نہیں رہی")).app.ear
+        await t.say("", kind="voice")
+        assert (await people.at("console:ravi")).language == "hi"
+        await t.say("مشین چل نہیں رہی")               # typed: they chose these letters
+        assert (await people.at("console:ravi")).language == "ur"
+    run(work())
+
+
+def test_bengali_and_assamese_and_hindi_and_nepali():
+    assert words.language("মেশিন চালু হচ্ছে না", "as") == "bn" and words.language("ঠিক", "as") == "as"
+    assert words.language("मशीन चालू नहीं है", "ne") == "hi" and words.language("ठीक", "ne") == "ne"
+    assert not words.is_yes("ہاں؟")
+    assert words.language("মেচিনটো চলি থকা নাই") == "as" and words.language("ट्रेडमिल चल्दैन") == "ne"

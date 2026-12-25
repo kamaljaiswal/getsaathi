@@ -38,7 +38,7 @@ class Speaker:
         text = QUOTE.sub(lambda m: HOLD.format(next(held)), message.text)
         try:
             async with asyncio.timeout(SOON if urgent else PATIENT):
-                said = await self.translate(text, who.language, who.own_letters)
+                said = await self.translate(text, who.language, who.own_letters, tuple(sorted(names(text))))
         except Exception as e:                           # its words may hold the message: only the kind is logged
             log.warning("not translated: %s", type(e).__name__)
             return message
@@ -58,7 +58,10 @@ async def _who(tenant: int | None, address: str) -> Caller | None:
     return person or next((v for v in await vendors.at(address) if tenant in (None, v.tenant)), None)
 
 
+def names(text: str) -> set[str]:
+    return {n for n in NAME.findall(text) if n not in NO_NAMES}
+
+
 def kept(text: str, said: str) -> bool:
     """Did each number and each name come through?"""
-    names = {n for n in NAME.findall(text) if n not in NO_NAMES}
-    return bool(said) and Counter(NUMBER.findall(text)) == Counter(NUMBER.findall(said)) and all(n.lower() in said.lower() for n in names)
+    return bool(said) and Counter(NUMBER.findall(text)) == Counter(NUMBER.findall(said)) and all(n.lower() in said.lower() for n in names(text))

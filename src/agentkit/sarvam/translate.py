@@ -1,6 +1,7 @@
-"""English into an Indian language, in everyday words, with Sarvam Mayura."""
+"""English into an Indian language: Sarvam Mayura, in everyday words, and Sarvam-Translate for the languages Mayura does not have."""
 import asyncio
 import os
+import re
 from collections import OrderedDict
 
 import httpx
@@ -10,20 +11,29 @@ SECONDS = 5
 KEEP = 1000
 BUSY = (429, 503)
 WAITS = (1, 2, None)             # seconds before another try
+EVERYDAY = frozenset("bn gu hi kn ml mr od pa ta te".split())      # what Mayura has; the others are formal and in their own letters
 
 
-class Mayura:
+class Translator:
     """Remembers what it said: many messages are the same few sentences."""
 
     def __init__(self, transport=None):
         self.transport, self.seen = transport, OrderedDict()
 
-    async def __call__(self, text: str, language: str, own_letters: bool = True) -> str:
-        """own_letters: False writes Hindi or Kannada in English letters. Raises on any failure."""
-        key = text, language, own_letters
+    async def __call__(self, text: str, language: str, own_letters: bool = True, names: tuple[str, ...] = ()) -> str:
+        """own_letters: False writes Hindi or Kannada in English letters. names: must stay as they are written.
+        Raises on any failure."""
+        key = text, language, own_letters, names
         if key not in self.seen:
-            body = {"input": text, "source_language_code": "en-IN", "target_language_code": f"{language}-IN", "model": "mayura:v1",
-                    "mode": "modern-colloquial", "numerals_format": "international"} | ({} if own_letters else {"output_script": "roman"})
+            body = {"source_language_code": "en-IN", "target_language_code": f"{language}-IN", "numerals_format": "international"}
+            held = () if language in EVERYDAY else names          # Mayura leaves names alone by itself
+            for i, name in enumerate(held):
+                text = re.sub(rf"\b{re.escape(name)}\b", f"{{{i}}}", text)
+            if language in EVERYDAY:
+                body |= {"model": "mayura:v1", "mode": "modern-colloquial"} | ({} if own_letters else {"output_script": "roman"})
+            else:
+                body |= {"model": "sarvam-translate:v1"}
+            body["input"] = text
             async with httpx.AsyncClient(timeout=SECONDS, transport=self.transport) as http:
                 for wait in WAITS:
                     got = await http.post(URL, headers={"api-subscription-key": os.environ["SARVAM_API_KEY"]}, json=body)
@@ -31,7 +41,10 @@ class Mayura:
                         break
                     await asyncio.sleep(wait)
             got.raise_for_status()
-            self.seen[key] = got.json()["translated_text"].strip()
+            said = got.json()["translated_text"].strip()
+            for i, name in enumerate(held):
+                said = said.replace(f"{{{i}}}", name)
+            self.seen[key] = said
             if len(self.seen) > KEEP:
                 self.seen.popitem(last=False)
         return self.seen[key]

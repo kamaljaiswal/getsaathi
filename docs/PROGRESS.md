@@ -9,12 +9,12 @@
 - **Cover:** warranty or AMC is checked by code, and a manager is asked about a renewal before one ends.
 - **Papers:** a warranty card or AMC paper is read from its photo, and a bill from a PDF or photo. Nothing is saved until a person agrees.
 - **Danger first:** smoke, sparks or an injury gets a warning before anything else.
-- **Languages:** English and ten Indian languages in chat.
+- **Languages:** English and thirteen Indian languages in chat.
 - **Voice:** web calls with a Sarvam voice agent.
 - **WhatsApp:** text chat, for approved numbers only.
 - **Admin panel:** sign-in by WhatsApp code; assets, repairs, total cost and guidance.
 - **Agents:** LangGraph agents with MCP tools that check who is asking.
-- **Sarvam:** 105B, Clef on Token Factory, Mayura, Saaras, Document AI and voice agents ([what each does](../README.md)).
+- **Sarvam:** 105B, Clef on Token Factory, Mayura, Sarvam-Translate, Saaras, Document AI and voice agents ([what each does](../README.md)).
 
 ### Checked
 - 820 automated tests passed on the last full run.

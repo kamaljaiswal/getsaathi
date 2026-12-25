@@ -104,15 +104,18 @@ YES, NO, DO, FILLER = _nfc(YES | set(tongues.YES)), _nfc(NO | set(tongues.NO)), 
 STOP = _nfc(STOP | set(tongues.STOP))
 
 
+QUESTION = frozenset("?？؟")
+
+
 def is_yes(text: str) -> bool:
     """A plain yes and nothing more. "yes but the hall one" is not, and "sure?" is a question."""
     said = set(split(text))
-    return "?" not in text and "？" not in text and bool(said & (YES | DO)) and said <= YES | DO | FILLER
+    return not set(text) & QUESTION and bool(said & (YES | DO)) and said <= YES | DO | FILLER
 
 
 def is_no(text: str) -> bool:
     said = set(split(text))
-    return "?" not in text and "？" not in text and bool(said & NO) and said <= NO | DO | FILLER
+    return not set(text) & QUESTION and bool(said & NO) and said <= NO | DO | FILLER
 
 
 def stops(text: str) -> bool:
@@ -130,6 +133,10 @@ def language(text: str, before: str = "") -> str | None:
     native = {code: len(found.findall(text)) for code, found in tongues.NATIVE.items()}
     if any(native.values()):
         most = max(native, key=native.get)
+        if most == "bn" and (tongues.ASSAMESE.search(text) or before == "as" and "র" not in text and len(split(text)) <= 2):
+            return "as"
+        if most == "hi" and (tongues.NEPALI.search(text) or before == "ne" and not tongues.HINDI.search(text)):
+            return "ne"
         if most == "hi" and (tongues.MARATHI.search(text) or before == "mr" and not tongues.HINDI.search(text)):
             return "mr"
         return most
