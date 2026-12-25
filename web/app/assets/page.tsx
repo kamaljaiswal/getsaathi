@@ -40,12 +40,13 @@ export default function AssetsPage() {
               <TableHead className="hidden sm:table-cell">Cover</TableHead>{money && <TableHead className="hidden pr-4 text-right md:table-cell">Total cost</TableHead>}
             </TableRow></TableHeader>
             <TableBody>{rows.map((a) => (
-              <TableRow key={a.id}>
+              <TableRow key={a.id} className="relative">
                 <TableCell className="px-4 py-3 whitespace-normal">
                   <div className="flex items-center gap-3">
                     {a.photo && <img className="h-12 w-16 shrink-0 rounded-md object-cover" src={`/api/pictures/${a.photo}`} alt="" loading="lazy" />}
-                    <div><Link href={`/asset?id=${a.id}`} className="font-semibold text-primary hover:underline">{a.name}</Link>
-                      <div className="text-sm text-muted-foreground">{a.tag}{a.place && `, ${a.place}`}</div></div>
+                    <div><Link href={`/asset?id=${a.id}`} className="font-semibold text-primary after:absolute after:inset-0 hover:underline">{a.name}</Link>
+                      <div className="text-sm text-muted-foreground">{a.tag}{a.place && `, ${a.place}`}</div>
+                      <div className="mt-1 flex flex-wrap items-center gap-2 text-sm sm:hidden">{a.cover ?? <span className="text-muted-foreground">No cover</span>}{a.ending && <Tone tone="warn">Ends soon</Tone>}</div></div>
                   </div>
                 </TableCell>
                 <TableCell><Tone tone={a.tone}>{a.state}</Tone></TableCell>

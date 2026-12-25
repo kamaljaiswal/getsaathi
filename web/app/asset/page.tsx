@@ -23,7 +23,7 @@ function One() {
     <Shell on={on} title={on.page?.name ?? "Asset"}>{() => {
       const a = on.page!;
       return <>
-        <PageHead title={a.name} sub={`${a.tag}${a.place && `, ${a.place}`}`} action={<Tone tone={a.tone}>{a.state}</Tone>}>
+        <PageHead title={<span className="flex flex-wrap items-center gap-3">{a.name}<Tone tone={a.tone}>{a.state}</Tone></span>} sub={`${a.tag}${a.place && `, ${a.place}`}`}>
           <Link href="/assets" className="inline-flex min-h-11 items-center gap-2 font-semibold text-primary md:min-h-8"><ArrowLeft className="size-4" aria-hidden />Back to Assets</Link>
         </PageHead>
         <div className="flex flex-col gap-4 sm:flex-row sm:items-stretch">
@@ -33,13 +33,12 @@ function One() {
             <AlertDescription className="text-[15px] text-inherit">{a.why}</AlertDescription>
           </Alert>
         </div>
-        <Section title="Waiting for a repair">
+        {(a.open.length > 0 || a.state !== "Working") && <Section title="Waiting for a repair">
           <Rows>
             {a.open.map((x) => <RepairCard key={x.id} x={x} on={on} here />)}
-            {!a.open.length && <Nothing text={a.state === "Working" ? "Nothing. It works, as far as anybody has said." : "Somebody else has reported it already."} />}
+            {!a.open.length && <Nothing text="Somebody else has reported it already." />}
           </Rows>
-        </Section>
-        {a.money && <Cost asset={a.id} money={a.money} on={on} />}
+        </Section>}
         <div className="grid items-start gap-6 lg:grid-cols-2">
           <Section title="What is covered" action={<Button variant="outline" disabled={on.waiting} onClick={() => on.act(() => api.cover(a.id))}>Add warranty or AMC</Button>}>
             {a.papers.map((p, i) => <PaperCard key={i} p={p} />)}
@@ -53,6 +52,7 @@ function One() {
             </Rows>
           </Section>
         </div>
+        {a.money && <Cost asset={a.id} money={a.money} on={on} />}
       </>;
     }}</Shell>
   );

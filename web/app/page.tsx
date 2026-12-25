@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Nothing, PageHead, Row, Rows, Section, Tone } from "@/components/page";
 import { Shell } from "@/components/Shell";
@@ -38,7 +39,7 @@ export default function HomePage() {
             </div>
             <Section title="Coming up">
               <Rows>
-                {home.coming?.map((c, i) => <Row key={i} className="flex-col items-start gap-0.5"><span className="text-xs font-semibold text-primary">{c.when}</span><b>{c.title}</b><span className="text-sm text-muted-foreground">{c.text}</span></Row>)}
+                {home.coming?.map((c, i) => <Link key={i} href={`/asset?id=${c.asset}`} className="flex flex-col gap-0.5 px-5 py-4 hover:bg-muted/50"><span className="text-xs font-semibold text-primary">{c.when}</span><b>{c.title}</b><span className="text-sm text-muted-foreground">{c.text}</span></Link>)}
                 {!home.coming?.length && <Nothing text="Nothing in the next 90 days." />}
               </Rows>
             </Section>

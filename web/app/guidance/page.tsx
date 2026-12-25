@@ -25,13 +25,6 @@ export default function GuidancePage() {
       return <>
         <PageHead title="Guidance" sub="What Saathi may tell people about how things are done here. It answers from this, and says so when it does not know." />
         <Section title="Common questions" sub="A question that matches gets your answer in your words, translated if they write in another language.">
-          {admin && <Card className="px-5 shadow-xs"><form onSubmit={save}>
-            <FieldGroup>
-              <Field><FieldLabel htmlFor="q">Question</FieldLabel><Input id="q" required minLength={3} maxLength={200} value={question} onChange={(e) => setQuestion(e.target.value)} /></Field>
-              <Field><FieldLabel htmlFor="a">Answer</FieldLabel><Textarea id="a" required minLength={2} maxLength={600} rows={3} value={answer} onChange={(e) => setAnswer(e.target.value)} /></Field>
-            </FieldGroup>
-            <Button type="submit" className="mt-5" disabled={on.busy}>Add this answer</Button>
-          </form></Card>}
           <Rows>
             {answers.map((a) => <Row key={a.id}>
               <div className="min-w-0 flex-1 basis-80 break-words"><b>{a.question}</b><p>{a.answer}</p></div>
@@ -39,6 +32,13 @@ export default function GuidancePage() {
             </Row>)}
             {!answers.length && <Nothing title="No answers yet" />}
           </Rows>
+          {admin && <Card className="px-5 shadow-xs"><form onSubmit={save}>
+            <FieldGroup>
+              <Field><FieldLabel htmlFor="q">Question</FieldLabel><Input id="q" required minLength={3} maxLength={200} value={question} onChange={(e) => setQuestion(e.target.value)} /></Field>
+              <Field><FieldLabel htmlFor="a">Answer</FieldLabel><Textarea id="a" required minLength={2} maxLength={600} rows={3} value={answer} onChange={(e) => setAnswer(e.target.value)} /></Field>
+            </FieldGroup>
+            <Button type="submit" className="mt-5" disabled={on.busy}>Add this answer</Button>
+          </form></Card>}
         </Section>
         <Section title="Documents" sub="A manual, a rule book or a note: PDF, text or Markdown, up to 2 MB. A scanned page cannot be read yet.">
           {admin && <Rows><Row>

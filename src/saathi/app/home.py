@@ -43,15 +43,15 @@ async def home(c, me: Caller) -> dict:
                                 "text": complaints.progress(x, firms[x.vendor].name if x.vendor else None)} for x in reports[:20]]}
     who = {p.id: p.name for p in await people.everyone(c)}
     needs = [n for x in reversed(reports) if (n := _need(x, names[x.asset], firms.get(x.vendor), who, today, zone))]
-    visits = [(x.visit_day, f"{firms[x.vendor].name} comes{f' at {complaints.hour(x.visit_time)}' if x.visit_time else ''}", f"{names[x.asset]}: {x.problem}") for x in reports
+    visits = [(x.visit_day, f"{firms[x.vendor].name} comes{f' at {complaints.hour(x.visit_time)}' if x.visit_time else ''}", f"{names[x.asset]}: {x.problem}", x.asset) for x in reports
               if x.status == "visit" and x.vendor and x.visit_day >= today]
-    papers = [(k.ends, f"{names[k.asset]}: {'AMC' if k.kind == 'amc' else k.kind} ends", f"With {firms[k.vendor].name}") for k in await cover.ending(c, AHEAD)]
+    papers = [(k.ends, f"{names[k.asset]}: {'AMC' if k.kind == 'amc' else k.kind} ends", f"With {firms[k.vendor].name}", k.asset) for k in await cover.ending(c, AHEAD)]
     coming = sorted([*visits, *papers])
     is_today = lambda at: at is not None and at.astimezone(zone).date() == now.date()  # noqa: E731
     changed = [(x.closed_at, f"{names[x.asset]} was closed") for x in reports if is_today(x.closed_at)]
     changed += [(x.told_at, f"{firms[x.vendor].name} was told about {names[x.asset]}") for x in reports if x.vendor and is_today(x.told_at)]
     changed += [(x.created_at, f"{who.get(x.raised_by, 'Somebody')} reported {names[x.asset]}: {x.problem}") for x in reports if is_today(x.created_at)]
-    return out | {"needs": needs, "coming": [{"when": _when((d - today).days, d), "title": t, "text": s} for d, t, s in coming[:8]],
+    return out | {"needs": needs, "coming": [{"when": _when((d - today).days, d), "title": t, "text": s, "asset": a} for d, t, s, a in coming[:8]],
                   "changed": [{"at": f"{at.astimezone(zone):%H:%M}", "text": t} for at, t in sorted(changed, reverse=True)[:12]]}
 
 

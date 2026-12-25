@@ -3,7 +3,7 @@ export type Brand = { logo: string; colour: string; dark: string };
 export type Me = { brand: Brand | null; name: string; rank: "owner" | "admin" | "staff"; place: string; simulation: boolean };
 export type Question = { id: number; version: number; text: string; about: number | null; words: boolean; buttons: boolean };
 export type Need = { id: number; kind: string; tone: "good" | "warn" | "bad"; title: string; text: string; remind: string | null };
-export type Coming = { when: string; title: string; text: string };
+export type Coming = { when: string; title: string; text: string; asset: number };
 export type Sent = { id: number; title: string; status: string; text: string };
 export type Home = {
   day: string; hour: number; question: Question | null;

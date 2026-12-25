@@ -171,7 +171,7 @@ function drawChat(role, part) {
   if (!me) return;
   const talk = state.talk.filter((m) => m.who === part.key);
   const [title, hint] = ROLES[role];
-  part.title.replaceChildren(el("span", { className: "face", ariaHidden: "true", textContent: me.name.slice(0, 2).toUpperCase() }), me.name, el("small", { textContent: title }));
+  part.title.replaceChildren(el("span", { className: "face", ariaHidden: "true", textContent: me.name.split(/\s+/).slice(0, 2).map((w) => w[0].toUpperCase()).join("") }), me.name, el("small", { textContent: title }));
   const rows = [];
   for (const m of talk) {
     if (m.photo) rows.push(el("img", { className: "msg mine photo", src: `/demo/photo/${encodeURIComponent(m.photo)}`, alt: "A photo that was sent" }));
@@ -212,10 +212,10 @@ function drawBoard() {
     el("td", {}, t.name, el("small", { textContent: t.place })),
     el("td", {}, t.cover || "No warranty or AMC", t.until && el("small", {}, t.soon ? el("span", { className: "tag soon", textContent: `Ends ${t.until}` }) : `Until ${t.until}`)),
     el("td", {}, t.problem ? el("span", { className: "tag bad", textContent: t.problem }) : "Nothing reported", t.stands && el("small", { textContent: t.stands })));
-  const closed = b.closed.map((x) => el("li", { textContent: `${x.name}: ${x.problem}. ${x.paid && x.paid !== "0" ? `Paid Rs ${x.paid}` : "Paid nothing"}${x.vendor ? `, ${x.vendor}` : ""}.` }));
+  const closed = b.closed.map((x) => el("li", { textContent: `${x.name}: ${x.problem}. ${x.paid && x.paid !== "0" ? `Paid ₹${Number(x.paid).toLocaleString("en-IN")}` : "Paid nothing"}${x.vendor ? `, ${x.vendor}` : ""}.` }));
   $("board").replaceChildren(
     el("h2", { textContent: `${manager.name}'s board` }),
-    el("p", { className: "sum" }, count(b.broken, "thing to repair", "things to repair"), ", ", count(b.ending, "paper ends", "papers end"), " within 30 days, ", el("b", { textContent: `Rs ${b.spent}` }), " paid for repairs."),
+    el("p", { className: "sum" }, count(b.broken, "thing to repair", "things to repair"), ", ", count(b.ending, "cover ends", "covers end"), " within 30 days, ", el("b", { textContent: `₹${Number(b.spent).toLocaleString("en-IN")}` }), " paid for repairs."),
     el("div", { className: "scroll" }, el("table", {},
       el("thead", {}, el("tr", {}, ...["What", "Covered by", "Now"].map((h) => el("th", { textContent: h, scope: "col" })))),
       el("tbody", {}, ...b.things.map(row)))),

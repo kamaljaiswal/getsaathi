@@ -1,13 +1,7 @@
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
   --paper: #f7f7f4; --card: #ffffff; --ink: #16181d; --soft: #4b5160; --line: #e2e2dc;
   --brand: #0f6e63; --on-brand: #ffffff; --mine: #d3ecdf; --chat: #f6f7f4; --warn: #a03a12; --warn-bg: #fbe9df; --soon: #7a5200; --soon-bg: #fbf0d2;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --paper: #101614; --card: #19211e; --ink: #e8eeea; --soft: #9dada5; --line: #2c3833;
-    --brand: #5cc3a8; --on-brand: #06231c; --mine: #1f4a3d; --chat: #131a17; --warn: #ffb090; --warn-bg: #43241a; --soon: #f0cd7c; --soon-bg: #3a3017;
-  }
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -76,11 +70,12 @@ td small { display: block; color: var(--soft); font-size: 14px; }
 #note { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: var(--ink); color: var(--paper); border-radius: 10px; padding: 11px 16px; max-width: calc(100vw - 40px); }
 #note:empty { display: none; }
 
+.doors { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
 @media (max-width: 900px) {
   main, .top { padding-left: 14px; padding-right: 14px; }
   .top { flex-wrap: wrap; }
-  .doors { width: 100%; justify-content: flex-start; flex-wrap: nowrap; overflow-x: auto; }
-  .doors .quiet { white-space: nowrap; font-size: 14px; }
+  .doors { width: 100%; flex-wrap: nowrap; }
+  .doors .quiet { flex: 1; white-space: nowrap; font-size: 14px; padding: 8px 6px; }
   .tabs { display: flex; gap: 4px; margin-bottom: 10px; }
   .tabs button { flex: 1; min-width: 0; min-height: 44px; background: none; border: 0; border-bottom: 3px solid transparent; padding: 8px 2px; color: var(--soft); }
   .tabs button[aria-selected=true] { color: var(--ink); border-color: var(--brand); font-weight: 600; }
@@ -95,5 +90,4 @@ td small { display: block; color: var(--soft); font-size: 14px; }
 }
 @media (prefers-reduced-motion: no-preference) { .typing { animation: breathe 1.4s ease-in-out infinite; } }
 @keyframes breathe { 50% { opacity: .45; } }
-.doors { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
 .brand em { font-style: normal; font-size: .8rem; border: 1px solid var(--line); border-radius: 6px; padding: 2px 8px; }
