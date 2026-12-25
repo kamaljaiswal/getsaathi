@@ -18,3 +18,7 @@ async def buy(c, id: int, bought: date | None, price: Decimal | None, seller: st
 
 async def bill(c, id: int, file: int) -> bool:
     return bool(await db.one(c, "update asset set invoice_file = %s where id = %s returning id", file, id))
+
+
+async def pictures(c) -> dict[int, str]:
+    return {r["id"]: r["photo"] for r in await db.rows(c, "select id, photo from asset where photo is not null")}

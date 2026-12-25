@@ -21,7 +21,7 @@ def test_the_list(site, run):  # noqa: F811
         async with browser() as b:
             t = await begin(b)
             got = (await b.get("/api/assets")).json()["assets"]
-            assert [a["tag"] for a in got] == ["T1", "T2", "T3", "AC1", "W1"]
+            assert [a["tag"] for a in got] == ["T1", "T2", "T3", "AC1", "W1", "CB1", "CB2", "CT1", "BP1", "SR1", "CM1", "LP1", "DB1", "KB1", "GB1", "CC1", "MS1", "LK1"]
             t3, ac, w1 = by(got, "Treadmill 3"), by(got, "Hall AC"), by(got, "Water purifier")
             assert (t3["state"], t3["call"], t3["broken"], t3["ending"], t3["spent"]) == ("With vendor", "FitWorld", True, False, 0)
             assert t3["cover"].startswith("Warranty to ") and ac["cover"].startswith("AMC to ") and ac["ending"]
@@ -32,6 +32,18 @@ def test_the_list(site, run):  # noqa: F811
             await make(t, "update complaint set status = 'closed', closed_at = now(), amount = 450")
             t3 = by((await b.get("/api/assets")).json()["assets"], "Treadmill 3")
             assert (t3["state"], t3["spent"]) == ("Working", 450)
+    run(work())
+
+
+def test_pictures(site, run):  # noqa: F811
+    async def work():
+        async with browser() as b:
+            await begin(b)
+            got = (await b.get("/api/assets")).json()["assets"]
+            for a in got:
+                r = await b.get(f"/api/pictures/{a['photo']}")
+                assert (r.status_code, r.headers["content-type"]) == (200, "image/jpeg")
+            assert (await b.get("/api/pictures/..%2Fgym.yaml")).status_code == 404
     run(work())
 
 

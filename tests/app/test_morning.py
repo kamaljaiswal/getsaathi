@@ -144,7 +144,7 @@ def test_renewed_while_the_question_was_open(gym, run):
 def test_a_warranty_that_ends(gym, run, on):
     async def work():
         t = await begin()
-        await do(gym, "update contract set ends = %s where kind = 'warranty'", date(2026, 12, 30))
+        await do(gym, "update contract set ends = %s where kind = 'warranty' and asset = (select id from asset where tag = 'T3')", date(2026, 12, 30))
         [(_, asked)] = await wake(t, gym)                # the soonest first, and only one
         assert asked.startswith("Treadmill 3: the warranty with FitWorld ends on 30 December, which is in 2 days. Until then repairs are covered")
         assert "what an AMC would cost after that?" in asked

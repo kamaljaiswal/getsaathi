@@ -28,7 +28,7 @@ def test_every_sample_place_works(gym, run, file):
                 await drafts.start(c, me, "complaints.report", {"words": asset["name"], "problem": "not working at all, makes noise", "said": asset["name"] + " makes noise"})
                 now = await drafts.current(c, me)
                 assert now.summary and now.summary.startswith(asset["name"])
-                contract = next((k for k in place["contracts"] if k["asset"] == asset["tag"]), None)
+                contract = next((k for k in place["contracts"] if k["asset"] == asset["tag"] and k["ends"] >= 0), None)    # an ended paper names nobody
                 assert not contract or next(v["name"] for v in place["vendors"] if v["key"] == contract["vendor"]) in now.summary
                 await drafts.drop(c, me, now)
     run(work())

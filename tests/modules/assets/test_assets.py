@@ -73,7 +73,7 @@ def test_from_the_database(gym, run):
     async def work():
         async with db.tx(gym) as c:
             found = await everything(c)
-            assert [a.tag for a in found] == ["T1", "T2", "T3", "AC1", "W1"] and found[4].also_called == ("RO", "water filter")
+            assert [a.tag for a in found][:6] == ["T1", "T2", "T3", "AC1", "W1", "CB1"] and found[4].also_called == ("RO", "water filter")
             assert await get(c, found[2].id) == found[2]
             with pytest.raises(LookupError):
                 await get(c, 999)

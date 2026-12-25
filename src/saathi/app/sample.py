@@ -28,9 +28,9 @@ def load(owner_url: str, path: Path, prefix: str = "console", visitor: str | Non
             "insert into vendor (tenant, name, address, language, messages_ok_at, calls_ok_at) values (%s,%s,%s,%s,"
             " case when %s then now() end, case when %s then now() end)", t, v["name"], address(v["key"]),
             v.get("language", "en"), v.get("messages_ok", False) and bool(address(v["key"])), v.get("calls_ok", False)) for v in place["vendors"]}
-        assets = {a["tag"]: new("insert into asset (tenant, tag, name, place, also_called, bought, price, seller, invoice) values (%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+        assets = {a["tag"]: new("insert into asset (tenant, tag, name, place, also_called, bought, price, seller, invoice, model, serial, photo) values (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
                                 t, a["tag"], a["name"], a.get("place"), a.get("also_called", []), after(a.get("bought")), a.get("price"), a.get("seller"),
-                                a.get("invoice")) for a in place["assets"]}
+                                a.get("invoice"), a.get("model"), a.get("serial"), a.get("photo")) for a in place["assets"]}
         for k in place["contracts"]:
             new("insert into contract (tenant, asset, vendor, kind, starts, ends, parts, covers_rest, exclusions, cost)"
                 " values (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)", t, assets[k["asset"]], vendors[k["vendor"]], k["kind"],

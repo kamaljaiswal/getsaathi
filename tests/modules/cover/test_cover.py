@@ -60,7 +60,7 @@ def test_from_the_database(gym, run):
                 "covered", "FitWorld", "It is under FitWorld's warranty until 30 June, except the belt.")
             assert (await cover.decide(c, by_tag["T3"], "belt")).answer == "none"
             assert (await cover.decide(c, by_tag["W1"], None)).answer == "none"
-            assert [k.asset for k in await cover.ending(c, 30)] == [by_tag["AC1"]] and len(await cover.ending(c, 365)) == 2
+            assert [k.asset for k in await cover.ending(c, 30)] == [by_tag["AC1"]] and by_tag["MS1"] in [k.asset for k in await cover.ending(c, 500)]
             await c.execute("update contract set ends = %s where asset = %s", (TODAY, by_tag["AC1"]))
             assert (await cover.decide(c, by_tag["AC1"], None)).answer == "covered"       # its last day still counts
             await c.execute("update contract set ends = %s where asset = %s", (TODAY - timedelta(days=1), by_tag["AC1"]))

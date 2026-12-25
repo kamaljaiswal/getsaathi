@@ -30,7 +30,7 @@ export default function AssetsPage() {
             <thead><tr><th scope="col">Asset</th><th scope="col">State</th><th scope="col">Call first</th><th scope="col">Cover</th>{money && <th scope="col" className="num">Total cost</th>}</tr></thead>
             <tbody>{rows.map((a) => (
               <tr key={a.id}>
-                <th scope="row"><Link href={`/asset?id=${a.id}`}>{a.name}</Link><span className="soft">{a.tag}{a.place && `, ${a.place}`}</span></th>
+                <th scope="row">{a.photo && <img className="thumb" src={`/api/pictures/${a.photo}`} alt="" loading="lazy" />}<Link href={`/asset?id=${a.id}`}>{a.name}</Link><span className="soft">{a.tag}{a.place && `, ${a.place}`}</span></th>
                 <td data-name="State"><span className={`tag ${a.tone}`}>{a.state}</span></td>
                 <td data-name="Call first">{a.call ?? "Nobody on record"}</td>
                 <td data-name="Cover">{a.cover ?? "None"}{a.ending && <> <span className="tag warn">Ends soon</span></>}</td>

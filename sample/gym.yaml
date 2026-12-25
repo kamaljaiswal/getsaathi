@@ -13,15 +13,35 @@ people:
 vendors:
   - {key: fitworld, name: FitWorld, language: hi, messages_ok: true, calls_ok: true}
   - {key: coolcare, name: CoolCare, language: en, messages_ok: true}
-assets:
-  - {tag: T1, name: Treadmill 1, place: by the window, bought: -700, price: 85000, seller: Metro Supplies, invoice: INV-101}
-  - {tag: T2, name: Treadmill 2, place: in the middle, bought: -700, price: 85000, seller: Metro Supplies, invoice: INV-101}
-  - {tag: T3, name: Treadmill 3, place: near the door, bought: -400, price: 92000, seller: Metro Supplies, invoice: INV-140}
-  - {tag: AC1, name: Hall AC, place: main hall, also_called: [air conditioner], bought: -900, price: 48000, seller: Metro Supplies, invoice: INV-077}
-  - {tag: W1, name: Water purifier, place: reception, also_called: [RO, water filter]}
+assets:                          # makes and models are made up; photos/CREDITS.md says whose the photos are
+  - {tag: T1, name: Treadmill 1, place: by the window, bought: -700, price: 85000, seller: Metro Supplies, invoice: INV-101, model: RunWell R7, serial: SAMPLE-T1001, photo: treadmill-1.jpg}
+  - {tag: T2, name: Treadmill 2, place: in the middle, bought: -700, price: 85000, seller: Metro Supplies, invoice: INV-101, model: RunWell R7, serial: SAMPLE-T1002, photo: treadmill-2.jpg}
+  - {tag: T3, name: Treadmill 3, place: near the door, bought: -400, price: 92000, seller: Metro Supplies, invoice: INV-140, model: RunWell R9, serial: SAMPLE-T2001, photo: treadmill-3.jpg}
+  - {tag: AC1, name: Hall AC, place: main hall, also_called: [air conditioner], bought: -900, price: 48000, seller: Metro Supplies, invoice: INV-077, model: CoolAir CA-24, serial: SAMPLE-AC241, photo: air-conditioner.jpg}
+  - {tag: W1, name: Water purifier, place: reception, also_called: [RO, water filter], bought: -610, price: 16500, seller: AquaPure Store, invoice: AQ-318, model: AquaPure 40, serial: SAMPLE-W4001, photo: water-purifier.jpg}
+  - {tag: CB1, name: Exercise bike 1, place: cardio corner, bought: -520, price: 28000, seller: Metro Supplies, invoice: INV-122, model: PedalMax U30, serial: SAMPLE-B3001, photo: exercise-bike.jpg}
+  - {tag: CB2, name: Exercise bike 2, place: cardio corner, bought: -520, price: 28000, seller: Metro Supplies, invoice: INV-122, model: PedalMax U30, serial: SAMPLE-B3002, photo: exercise-bike.jpg}
+  - {tag: CT1, name: Cross trainer, place: by the window, also_called: [elliptical], bought: -820, price: 78000, seller: Metro Supplies, invoice: INV-088, model: Stridex E7, serial: SAMPLE-E7001, photo: cross-trainer.jpg}
+  - {tag: BP1, name: Bench press, place: free weight area, bought: -900, price: 18500, seller: IronKraft Traders, invoice: IK-204, model: IronKraft FB2, photo: bench-press.jpg}
+  - {tag: SR1, name: Squat rack, place: free weight area, bought: -365, price: 46000, seller: IronKraft Traders, invoice: IK-377, model: IronKraft PR4, serial: SAMPLE-PR401, photo: squat-rack.jpg}
+  - {tag: CM1, name: Cable machine, place: strength area, bought: -640, price: 135000, seller: IronKraft Traders, invoice: IK-291, model: Stridex CX9, serial: SAMPLE-CX901, photo: cable-machine.jpg}
+  - {tag: LP1, name: Leg press, place: strength area, bought: -980, price: 96000, seller: IronKraft Traders, invoice: IK-188, model: IronKraft LP6, serial: SAMPLE-LP601, photo: leg-press.jpg}
+  - {tag: DB1, name: Dumbbell set, place: free weight area, also_called: [dumbbells], bought: -900, price: 64000, seller: IronKraft Traders, invoice: IK-204, model: Hex 2.5 to 30 kg, photo: dumbbells.jpg}
+  - {tag: KB1, name: Kettlebell set, place: free weight area, also_called: [kettlebells], bought: -410, price: 22500, seller: IronKraft Traders, invoice: IK-352, model: Cast iron 8 to 24 kg, photo: kettlebells.jpg}
+  - {tag: GB1, name: Gym balls and bands, place: studio corner, bought: -200, price: 7800, seller: IronKraft Traders, invoice: IK-415, photo: balls-and-bands.jpg}
+  - {tag: CC1, name: CCTV camera, place: reception, also_called: [cctv], bought: -300, price: 6500, seller: SecureView Systems, invoice: SV-052, model: SecureView D2, serial: SAMPLE-D2001, photo: cctv.jpg}
+  - {tag: MS1, name: Music system, place: reception, also_called: [speakers], bought: -320, price: 18000, seller: SoundBox, invoice: SB-771, model: SoundBox Duo, serial: SAMPLE-SB771, photo: speaker.jpg}
+  - {tag: LK1, name: Lockers, place: changing room, bought: -900, price: 31000, seller: IronKraft Traders, invoice: IK-205, model: 12 door steel, photo: lockers.jpg}
 contracts:
   - {asset: T3, vendor: fitworld, kind: warranty, starts: -548, ends: 184, parts: {belt: false}, covers_rest: true}
   - {asset: AC1, vendor: coolcare, kind: amc, starts: -358, ends: 7, covers_rest: true, cost: 6000}
+  - {asset: CB1, vendor: fitworld, kind: warranty, starts: -520, ends: 575, parts: {pedals: false}, covers_rest: true}
+  - {asset: CB2, vendor: fitworld, kind: warranty, starts: -520, ends: 575, parts: {pedals: false}, covers_rest: true}
+  - {asset: CT1, vendor: fitworld, kind: warranty, starts: -820, ends: -90, covers_rest: true}
+  - {asset: SR1, vendor: fitworld, kind: warranty, starts: -365, ends: 1460, parts: {frame: true}, covers_rest: false}
+  - {asset: CM1, vendor: fitworld, kind: amc, starts: -245, ends: 320, covers_rest: true, cost: 9000}
+  - {asset: LP1, vendor: fitworld, kind: warranty, starts: -980, ends: -250, covers_rest: true}
+  - {asset: MS1, vendor: coolcare, kind: warranty, starts: -320, ends: 410, covers_rest: true}
 
 answers:
   - {question: "What should I do if a machine gives a spark or a burning smell?", answer: "Stop using it, do not touch it, keep people away and tell Suresh at once."}

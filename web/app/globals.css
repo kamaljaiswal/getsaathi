@@ -72,6 +72,8 @@ main a { color: var(--green); font-weight: 600; } .back { display: inline-flex; 
 .filters input { flex: 1 1 240px; width: auto; min-height: 44px; }
 button[aria-pressed="true"] { background: var(--green); border-color: var(--green); color: #fff; }
 table { width: 100%; border-collapse: collapse; }
+.thumb { float: left; width: 56px; height: 42px; object-fit: cover; border-radius: 6px; margin-right: .6rem; }
+.picture { width: 100%; max-width: 22rem; border-radius: 12px; display: block; }
 th, td { text-align: left; padding: 13px 18px; border-bottom: 1px solid var(--thin); vertical-align: middle; }
 thead th { font-size: 13px; color: var(--soft); font-weight: 600; } tbody tr:last-child > * { border-bottom: 0; }
 tbody th span { display: block; font-weight: 400; } .num { text-align: right; font-variant-numeric: tabular-nums; }

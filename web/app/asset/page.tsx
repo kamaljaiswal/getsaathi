@@ -24,6 +24,7 @@ function One() {
           <div className="row"><h1>{a.name}</h1><span className={`tag ${a.tone}`}>{a.state}</span></div>
           <p className="soft">{a.tag}{a.place && `, ${a.place}`}</p>
         </header>
+        {a.photo && <img className="picture" src={`/api/pictures/${a.photo}`} alt={a.name} />}
         <div className={`call ${a.call ? "good" : "grey"}`}><b>{a.call ? `Call first: ${a.call}` : "Nobody on record to call"}</b><p>{a.why}</p></div>
         <section>
           <h2>Waiting for a repair</h2>

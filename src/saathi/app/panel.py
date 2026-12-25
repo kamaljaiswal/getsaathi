@@ -1,9 +1,11 @@
 """The admin panel's addresses. Its questions are the same drafts as in the chat, with the same checks and the same yes."""
+import re
 import uuid
 from dataclasses import replace
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
 from agentkit import drafts
@@ -22,6 +24,7 @@ FIRST = "Please answer the question that is open first."
 NOT_READ = "I could not read that as an answer. Please try other words."
 ACTIONS = {"close": "complaints.close", "remind": "complaints.nudge", "add": "assets.register", "cover": "cover.record"}
 FOR_ALL = ("add", "cover")          # staff may ask for these: a manager then approves
+PICTURES = web.PLACES / "photos"
 
 
 class Begin(BaseModel):
@@ -79,6 +82,14 @@ async def photo(id: int, signed=Depends(here)) -> Response:
     if not kept:
         raise HTTPException(404, "This photo is not here.")
     return Response(kept, media_type="application/pdf" if kept.startswith(b"%PDF-") else "image/jpeg", headers=web.PRIVATE)
+
+
+@router.get("/api/pictures/{name}")
+async def picture(name: str) -> Response:
+    """A sample picture, the same for everybody. A place's own photos and bills are under /api/files."""
+    if not re.fullmatch(r"[a-z0-9-]+\.jpg", name) or not (PICTURES / name).is_file():
+        raise HTTPException(404)
+    return FileResponse(PICTURES / name)
 
 
 @router.get("/api/repairs", dependencies=[Depends(_fresh)])

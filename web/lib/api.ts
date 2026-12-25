@@ -15,7 +15,7 @@ export type Repair = {
 };
 export type State = { state: string; tone: string };
 export type AssetLine = State & {
-  id: number; tag: string; name: string; place: string; broken: boolean; call: string | null; cover: string | null; ending: boolean; spent?: number; total?: number;
+  id: number; tag: string; name: string; place: string; photo: string | null; broken: boolean; call: string | null; cover: string | null; ending: boolean; spent?: number; total?: number;
 };
 export type Paper = { title: string; stands: string; from: string | null; to: string; file: number | null; soon: boolean; lines: { k: string; v: string }[] };
 export type Read = { bought?: string; price?: string; seller?: string; invoice?: string; model?: string; serial?: string };
@@ -24,7 +24,7 @@ export type Money = {
   papers: { id: number; title: string; cost: number | null }[];
 };
 export type Asset = State & {
-  id: number; tag: string; name: string; place: string; call: string | null; why: string; papers: Paper[]; open: Repair[]; closed: Repair[]; spent?: number; money?: Money;
+  id: number; tag: string; name: string; place: string; photo: string | null; call: string | null; why: string; papers: Paper[]; open: Repair[]; closed: Repair[]; spent?: number; money?: Money;
 };
 export type Repairs = { open: Repair[]; closed: Repair[] };
 export type Guidance = { answers: { id: number; question: string; answer: string }[]; documents: { id: number; title: string; parts: number }[] };

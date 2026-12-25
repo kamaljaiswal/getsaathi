@@ -18,3 +18,4 @@ data/
 .DS_Store
 compose.private.yml
 .gstack/
+!sample/photos/*.jpg

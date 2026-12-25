@@ -73,7 +73,7 @@ def test_a_card_is_read_shown_and_saved_after_the_yes(gym, run):
         [shown] = await t.say("treadmill 2", "suresh")
         assert shown == ("I read this on the paper. Treadmill 2: warranty with FitWorld, from 5 December 2026 until 4 December 2028."
                          " The drive motor is covered until 4 December 2031. The running belt is covered until 4 June 2027. It does not cover water damage. Shall I save it?")
-        assert len(await rows(gym, "select id from contract")) == 2
+        assert not await rows(gym, "select id from contract where file is not null")
         assert (await t.say("yes", "suresh"))[0] == "Saved: Treadmill 2 has FitWorld's warranty until 4 December 2028."
         assert len(await rows(gym, "select id from contract where file is not null")) == 3 and stand.sent == 1
         async with db.tx(gym) as c:
