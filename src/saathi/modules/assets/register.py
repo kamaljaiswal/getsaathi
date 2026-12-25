@@ -57,7 +57,7 @@ class Register:
         name, tag, place = new_name(data["name"], there), new_tag(data["name"], there), tidy(data["place"])
         if me.role != "manager":
             return await people.ask_managers(c, me, self.name, data, name)
-        await c.execute("insert into asset (tenant, tag, name, place, source) values (%s, %s, %s, %s, %s)", (me.tenant, tag, name, place, data.get("source")))
+        await add(c, me, data["name"], place, data.get("source"))
         said = f"Added: {name}. Its tag is {tag}."
         if not await drafts.more(c, me):
             said += " Does it have a warranty or an AMC? Tell me with whom, and until when."
@@ -69,6 +69,17 @@ class Register:
 
     async def refused(self, c, me: Caller, data: dict) -> list[Outbound]:
         return await people.say_refused(c, me, data, tidy(data["name"]))
+
+
+def planned(name: str, there: list[Asset]) -> tuple[str, str]:
+    """The name and the tag that it would get."""
+    return new_name(name, there), new_tag(name, there)
+
+
+async def add(c, me: Caller, name: str, place: str, source: str | None = None) -> int:
+    name, tag = planned(name, await queries.everything(c))
+    return (await db.one(c, "insert into asset (tenant, tag, name, place, source) values (%s, %s, %s, %s, %s) returning id",
+                         me.tenant, tag, name, tidy(place), source))["id"]
 
 
 def tidy(text: str) -> str:

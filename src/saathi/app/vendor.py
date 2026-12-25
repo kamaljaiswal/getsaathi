@@ -10,6 +10,7 @@ from saathi.app import answers, words
 from saathi.modules import assets, complaints, vendors
 
 THANKS = "Thank you."
+NO_PHOTO = "I cannot pass on photos yet. Please tell it in words."
 SAYS = {
     "day": "Names a day, a date or a time to come: tomorrow, Monday, kal 11 baje, Mangalwar, naale, the 29th. Or says that they will come.",
     "refused": "Says that they cannot or will not do this repair at all, or do not repair such machines.",
@@ -18,6 +19,7 @@ SAYS = {
     "other": "Anything else: a price, a question, not sure yet, will tell later, needs a part or a photo."}
 ACTIONS = {"day": "complaints.visit", "refused": "complaints.refuse", "repaired": "complaints.repaired"}
 HOUR = set("am pm baje bje gante ghante o clock oclock at subah shaam sham dopahar morning evening afternoon belagge sanje".split())
+NEXT = set("next agle agla agli week hafte hafta munde mundina din day dina parso baad month mahine अगले हफ्ते ಮುಂದಿನ ವಾರ".split())     # another day, which we could not read
 SURE = 0.5                       # they still have to say yes
 
 
@@ -25,6 +27,9 @@ LATER = set("tell inform confirm update know bataunga bataenge batata bolunga he
 
 
 async def answer(router, m: Inbound, known: list[Caller]) -> list[Outbound]:
+    if m.kind in ("photo", "document"):                  # its words are read like any others
+        said = await answer(router, replace(m, kind="text"), known) if m.text.strip() else []
+        return [*said, Outbound(m.sender, NO_PHOTO)]
     me = replace(await _place(m, known), turn=m.id, said="" if m.kind == "tap" else m.text)
     spoken, letters = words.language(me.said), words.in_own_letters(me.said)
     async with db.tx(me.tenant) as c:
@@ -34,7 +39,11 @@ async def answer(router, m: Inbound, known: list[Caller]) -> list[Outbound]:
         draft = await drafts.current(c, me)
         out = [drafts.show(draft, me.address)] if draft and draft.turn == m.id else await answers.settle(c, me, m, draft)
         if out is None and draft and _yes_and_more(draft, m.text) and await outbox.had_seen(c, me.address, draft.about, m.id):
-            out = await drafts.yes(c, me, draft) + (await complaints.pass_on(c, me, m.text))[1:]
+            at = complaints.find_time(m.text)
+            if at and await drafts.fill(c, me, draft.action, {"at": at.isoformat()}, lambda was: was.get("complaint") == draft.data.get("complaint")):
+                out = await drafts.yes(c, me, await drafts.current(c, me))
+            else:
+                out = await drafts.yes(c, me, draft) + (await complaints.pass_on(c, me, m.text))[1:]
         if out is not None:
             await outbox.put(c, me.tenant, m.id, out)
             return []
@@ -55,8 +64,16 @@ async def _reply(c, me: Caller, m: Inbound, draft, says: str, unclear: bool) -> 
         note = (await complaints.pass_on(c, me, m.text))[1:] if says == "other" and not unclear else []
         says = "day"
     named = {a.id for a in assets.find(m.text, await assets.everything(c))}
+    at = complaints.find_time(m.text)
+    if at and not day and says in ("day", "thanks", "other") and not (LATER | NEXT) & set(words.split(m.text)):       # only an hour: for the day we know
+        if draft and draft.action == ACTIONS["day"]:
+            await drafts.fill(c, me, draft.action, {"at": at.isoformat()}, lambda was: was.get("complaint") == draft.data.get("complaint"))
+            return [drafts.show(await drafts.current(c, me), me.address)]
+        booked = {x.visit_day for x in waiting if x.status == "visit" and x.visit_day >= await db.today(c)}
+        says, day = "day", booked.pop() if len(booked) == 1 else None
     if says in ACTIONS and waiting and (not named or named & {x.asset for x in waiting}):
-        await drafts.start(c, me, ACTIONS[says], {"said": m.text} | ({"day": day.isoformat()} if says == "day" and day else {}))
+        await drafts.start(c, me, ACTIONS[says], {"said": m.text} | ({"day": day.isoformat()} if says == "day" and day else {})
+                           | ({"at": at.isoformat()} if says == "day" and at else {}))
         if draft:                                        # "no, Wednesday": the new answer takes the place of the old
             await drafts.replace_with_new(c, me, draft)
         now = await drafts.current(c, me)

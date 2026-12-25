@@ -62,6 +62,7 @@ async def running(channels: dict, chat=None, router=None, workers: int = 4, tran
     try:
         async with kept.saver(cfg.app_url) as memory:
             app = await build(chat, router, memory)
+            app.channels = channels
             say = Speaker(translate or Mayura())
             jobs = [asyncio.create_task(again(lambda: inbox.run_one(app.handle), 0.3)) for _ in range(workers)]
             jobs += [asyncio.create_task(again(lambda: outbox.send_one(channels, complaints.not_told, say), 0.2)) for _ in range(3)]

@@ -7,7 +7,7 @@ from test_vendor import everyone, told
 
 from agentkit.messages import Outbound
 from agentkit.storage import db
-from saathi.app import sample
+from saathi.app import sample, vendor
 from saathi.app.settings import settings
 from saathi.modules import complaints
 
@@ -155,4 +155,35 @@ def test_a_vendor_of_two_places(gym, run):
         assert "Printer at Neem Tree" in (await t.say("the printer, wednesday", who="fitworld"))[0]
         assert "Treadmill 3 at Pragati" in (await t.say("treadmill 3 thursday", who="fitworld"))[-1]
         assert draft
+    run(work())
+
+
+def test_the_hour_is_told_too(gym, run):
+    async def work():
+        t = await told(gym)
+        assert await t.say("kal 11 baje aa jaunga", who="fitworld") == ["Treadmill 3 at Pragati Gym: you come on Tuesday, 29 December at 11 am. Is that right?"]
+        got = await everyone(t, "haan", "fitworld")
+        assert got["ravi"] == got["suresh"] == ["FitWorld will come for Treadmill 3 on Tuesday, 29 December at 11 am."]
+        got = await everyone(t, "sorry 4.30 pm", "fitworld")           # only another hour: the same day
+        assert "Tuesday, 29 December at 4:30 pm" in got["fitworld"][0]
+        assert "now come" in (await everyone(t, "yes", "fitworld"))["ravi"][0]
+        await everyone(t, "wednesday", "fitworld")               # another day without an hour: the old hour is not kept
+        assert (await everyone(t, "yes", "fitworld"))["ravi"] == ["FitWorld will now come for Treadmill 3 on Wednesday, 30 December."]
+    run(work())
+
+
+def test_a_yes_with_the_hour_is_one_answer(gym, run):
+    async def work():
+        t = await told(gym)
+        await t.say("tuesday", who="fitworld")
+        got = await everyone(t, "yes, 11 am", "fitworld")
+        assert got["suresh"] == ["FitWorld will come for Treadmill 3 on Tuesday, 29 December at 11 am."]
+    run(work())
+
+
+def test_a_vendors_photo_is_not_lost_in_silence(gym, run):
+    async def work():
+        t = await told(gym)
+        assert await t.say("", who="fitworld", kind="photo") == [vendor.NO_PHOTO]
+        assert (await t.say("tuesday", who="fitworld", kind="photo"))[-1] == vendor.NO_PHOTO
     run(work())

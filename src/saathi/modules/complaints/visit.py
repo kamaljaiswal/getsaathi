@@ -1,5 +1,5 @@
 """What a vendor can answer: a day, that they cannot do it, or that it is repaired. Each needs their own yes, like everybody's."""
-from datetime import date
+from datetime import date, time
 
 from agentkit import drafts
 from agentkit.identity import Caller
@@ -38,7 +38,8 @@ class _VendorAnswer:
     async def read(self, c, me: Caller, data: dict, field: str, text: str) -> dict | None:
         if field == "day":
             day = days.find(text, await db.today(c))
-            return {**data, "day": day.isoformat()} if day else None
+            at = days.find_time(text)
+            return {**data, "day": day.isoformat()} | ({"at": at.isoformat()} if at else {}) if day else None
         waiting = await queries.waiting(c, me.id)
         ids = {x.asset for x in waiting}
         one = assets.pick(text, [a for a in await assets.everything(c) if a.id in ids])
@@ -48,6 +49,10 @@ class _VendorAnswer:
         x = await queries.get(c, data["complaint"])
         same = [await queries.get(c, y.id) for y in await queries.waiting(c, me.id) if y.asset == x.asset]
         return await self.done(c, me, same, (await assets.get(c, x.asset)).name, data, {"complaint": x.id})
+
+
+def _hour(data: dict) -> time | None:
+    return time.fromisoformat(data["at"]) if data.get("at") else None
 
 
 class Visit(_VendorAnswer):
@@ -60,14 +65,14 @@ class Visit(_VendorAnswer):
             return Ask("day", f"{WHEN} It is for {what}.")
         if not 0 <= (day - today).days <= days.FAR:
             return Ask("day", f"I cannot note {days.say(day)}. {WHEN} It is for {what}.")
-        return Ready(f"{what}: you come on {days.say(day)}. Is that right?", data)
+        return Ready(f"{what}: you come on {days.say(day, _hour(data))}. Is that right?", data)
 
     async def done(self, c, me, all_, name, data, about) -> list[Outbound]:
-        day = date.fromisoformat(data["day"])
-        changed = "now " if any(x.status == "visit" and x.visit_day != day for x in all_) else ""
+        day, at = date.fromisoformat(data["day"]), _hour(data)
+        changed = "now " if any(x.status == "visit" and (x.visit_day, x.visit_time) != (day, at) for x in all_) else ""
         for x in all_:
-            await queries.move(c, x, "visit", visit_day=day)
-        line = f"{me.name} will {changed}come for {name} on {days.say(day)}."
+            await queries.move(c, x, "visit", visit_day=day, visit_time=at)
+        line = f"{me.name} will {changed}come for {name} on {days.say(day, at)}."
         return [Outbound(me.address, "Thank you. I have told them.", about=about),
                 *(Outbound(p.address, line, about=about) for p in await everybody(c, all_))]
 

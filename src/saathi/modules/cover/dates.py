@@ -31,7 +31,11 @@ def span(until: str, since: str, today: date, after: date | None = None) -> tupl
     if ends or not months or since and not start:
         return start, None
     start = start or (after + timedelta(days=1) if after else today)
-    return start, _later(start, months) - timedelta(days=1)
+    return start, last_day(start, months)
+
+
+def last_day(start: date, months: int) -> date:
+    return _later(start, months) - timedelta(days=1)
 
 
 def lasts(text: str) -> int | None:

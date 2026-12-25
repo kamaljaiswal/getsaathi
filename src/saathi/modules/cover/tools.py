@@ -63,13 +63,14 @@ async def record(
     until: Annotated[str, Field(description="Until when, or for how long, in English as they said it: '31 March 2027' or '1 year'. Never work out a date yourself. Empty if not said.")] = "",
     since: Annotated[str, Field(description="From when, only if they said so. Otherwise empty.")] = "",
     left_out: Annotated[str, Field(description="Parts that it does not cover, such as 'belt'. 'nothing' only if they said that everything is covered. Otherwise empty.")] = "",
+    place: Annotated[str, Field(description="Where the thing is kept, in English. Only if they were asked for it about a photo of a paper. Otherwise empty.")] = "",
     me: Caller = Depends(caller),
 ) -> str:
     """Start to save a warranty or an AMC that somebody has for a thing, or a renewed one, or give more details of the one being saved.
 
     Not for a question about a warranty. Leave empty what they did not say. Never guess. The person is asked for what is missing.
     """
-    given = {"thing": thing, "kind": kind, "vendor": vendor, "until": until, "since": since, "left_out": left_out}
+    given = {"thing": thing, "kind": kind, "vendor": vendor, "until": until, "since": since, "left_out": left_out, "place": place}
     given["left_out"] = leaves_out(left_out) or ""        # unclear words are asked about, not saved
     data = {k: " ".join(v.split())[:80] for k, v in given.items() if v.strip()}
     async with tx(me.tenant) as c:
@@ -80,10 +81,12 @@ async def record(
             before = {was["asset"]} if was.get("asset") else {a.id for a in assets.find(was.get("thing", ""), everything)}
             alike = thing.lower() == was.get("thing", "").lower() if thing and not meant else not meant or not before or bool(meant & before)
             return was["turn"] != me.turn and alike
+        if await drafts.fill(c, me, "cover.record", data, lambda was: bool(was.get("file")) and not was.get("asset") and was["turn"] != me.turn):
+            return DONE                                  # it answers what we asked about their photo
         if thing and not meant and me.role in ("staff", "manager"):
             named = set(thing.lower().split())           # new to us: add it first. The agent may have begun that already
             if not await drafts.fill(c, me, "assets.register", {}, lambda was: bool(named & set(was.get("name", "").lower().split()))):
                 await drafts.start(c, me, "assets.register", {"name": thing, "unlisted": True}, policy.nth.get())
         if not await drafts.fill(c, me, "cover.record", data, same):
-            await drafts.start(c, me, "cover.record", data, policy.nth.get())
+            return await drafts.start(c, me, "cover.record", data, policy.nth.get()) or DONE
     return DONE

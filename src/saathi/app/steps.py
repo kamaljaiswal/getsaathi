@@ -8,9 +8,11 @@ from agentkit.graph import Turn
 from agentkit.identity import Caller
 from agentkit.mcp import policy
 from agentkit.messages import Inbound, Outbound
+from agentkit.sarvam.documents import Reader
 from agentkit.sarvam.router import best
 from agentkit.storage import db, inbox, outbox
-from saathi.app import answers, vendor, words
+from saathi.app import answers, papers, vendor, words
+from saathi.app.questions import ANSWERS, DANGER, DETAILS
 from saathi.modules import assets, complaints, people, vendors
 
 SURE = 0.7                       # to answer without an agent
@@ -27,18 +29,6 @@ NOTHING = "Okay. I am not waiting for an answer from you. Tell me if something n
 CHANGED = "Okay, I have changed it."
 NEXT = "I will ask you about that one next. First:"
 STRANGER = "I don't know this number. Please ask your manager to add you."
-ANSWERS = {                      # a draft is waiting: what is this message about?
-    "correction": "Says the report above is wrong: not that machine or not that problem, but a different one instead. "
-                  "For example: no, the other one; not this, that; nahi, woh wala; beda, adu alla.",
-    "another": "The report above is right, and one more machine has a problem too: also, too, bhi, kooda. "
-               "Or a new problem is told without saying that the report is wrong.",
-    "other": "A question, a yes, thanks, or anything else."}
-DETAILS = {"details": "Tells more about the same thing, or answers the question above: its name, its place, a company, a date, how long, a part."}
-DANGER = {
-    "danger": "Fire, smoke, burning smell, sparks, electric shock or current in the body of a machine, gas leak, explosion, "
-              "somebody hurt, fallen or stuck in a machine.",
-    "none": "Anything else: a machine that is broken, noisy, leaking water, not starting or not cooling, a loose or torn part, "
-            "a question, an answer or a greeting."}
 LANGUAGES = {"en": "English", "hi": "Hindi", "kn": "Kannada"}
 
 
@@ -47,6 +37,7 @@ class Conversation:
 
     def __init__(self, registry, agents, router, memory):
         self.registry, self.agents, self.router, self.memory = registry, agents, router, memory
+        self.reader, self.channels = Reader(), {}        # for photos: who reads them, and where they come from
         self.labels = {name: a.manifest.wants for name, a in agents.items()} | {
             "greeting": "Only a greeting or thanks, such as hello, good morning, namaste, namaskara. Nothing is asked.",
             "off_topic": "Has nothing to do with machines, repairs, warranties or AMCs: news, sport, jokes, homework."}
@@ -54,7 +45,7 @@ class Conversation:
 
     async def receive(self, m: Inbound) -> None:
         """What a channel calls. A danger is warned of here, not when the message's turn comes."""
-        if await inbox.add(m) and m.kind == "text" and words.danger(m.text) and (me := await people.at(m.sender)):
+        if await inbox.add(m) and m.kind in ("text", "photo") and words.danger(m.text) and (me := await people.at(m.sender)):
             await self.warn(me, m)
 
     async def handle(self, m: Inbound) -> list[Outbound]:
@@ -118,6 +109,8 @@ class Conversation:
         me, m, draft = turn.me, turn.message, turn.draft
         if draft and draft.turn == m.id:
             return True                                  # made by this very message, which is being handled again
+        if m.kind in ("photo", "document"):
+            return False
         yes, no = answers.plain(m)
         if not draft and m.kind != "tap":
             return (yes or no) and await self._to_nothing(turn)
@@ -152,6 +145,8 @@ class Conversation:
 
     async def route(self, turn: Turn) -> str | None:
         text = turn.message.text
+        if turn.message.kind in ("photo", "document"):
+            return await self._photo(turn)
         if turn.message.kind == "tap" or not text.strip():
             return None
         await self._look(turn)
@@ -167,6 +162,15 @@ class Conversation:
         if turn.told:
             return "service"                             # a danger is never small talk
         say(turn, self._greeting(turn) if turn.label == "greeting" else OFF_TOPIC)
+        return None
+
+    async def _photo(self, turn: Turn) -> str | None:
+        """A fault that the words under it tell of goes to its agent. Else we read what is on it."""
+        await self._look(turn)
+        if turn.likely and best(turn.likely["wants"])[0] == "service" and turn.likely["wants"]["service"] >= LIKELY:
+            return "service"
+        for text in await papers.take(self.reader, self.channels, turn.me, turn.message):
+            say(turn, text)
         return None
 
     @staticmethod
@@ -196,6 +200,8 @@ class Conversation:
             parts.append(f"The talk was last about: {focus}.")
         if turn.draft:
             parts.append(f"This is waiting for their answer: \"{turn.draft.asks.question if turn.draft.asks else turn.draft.summary}\"")
+            if self._grows(turn):
+                parts.append(f"If they tell more about it, call {turn.draft.action.replace('.', '_')}.")
             if turn.corrects:
                 parts.append("Now they say that it is wrong. Start it again as it should be.")
         if turn.facts:

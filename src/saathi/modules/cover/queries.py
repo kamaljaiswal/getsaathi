@@ -5,7 +5,7 @@ from agentkit.storage import db
 from saathi.modules import vendors
 from saathi.modules.cover.rules import Contract, Decision, choose
 
-FIELDS = "id, asset, vendor, kind, starts, ends, parts, covers_rest, exclusions"
+FIELDS = "id, asset, vendor, kind, starts, ends, parts, covers_rest, exclusions, file"
 
 
 async def decide(c, asset: int, part: str | None, vendor: int | None = None) -> Decision:
@@ -29,5 +29,6 @@ async def ending(c, within: int) -> list[Contract]:
     today = await db.today(c)
     return [Contract(**r) for r in await db.rows(c, f"""select {FIELDS} from contract k where ends between %s and %s
         and not exists (select 1 from contract newer where newer.asset = k.asset and newer.kind = k.kind
-                        and newer.vendor = k.vendor and newer.ends > k.ends) order by ends, id""",
+                        and newer.vendor = k.vendor and newer.ends > k.ends
+                        and (newer.covers_rest is not false or k.covers_rest is false)) order by ends, id""",
                                                  today, today + timedelta(days=within))]

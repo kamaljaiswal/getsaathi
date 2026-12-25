@@ -10,7 +10,7 @@ from agentkit.messages import Outbound
 from agentkit.module import Ask, Gone, Ready
 from agentkit.storage import db
 from saathi.modules import assets, people, vendors
-from saathi.modules.cover import dates, queries, rules
+from saathi.modules.cover import dates, paper, queries, rules
 
 AMC = set("amc contract maintenance ಎಎಂಸಿ एएमसी".split())
 WARRANTY = set("warranty guarantee guaranty waranty warrenty वारंटी गारंटी ವಾರಂಟಿ ಗ್ಯಾರಂಟಿ".split())
@@ -19,11 +19,14 @@ SMALL = set("the a an is are left out part parts except excluding and yes".split
 UNSURE = set("only just bas sirf matra covered covers cover included includes not".split())      # it may mean the opposite
 SAME = set("same before earlier previous old wahi wohi pehle pahle ade hinde वही पहले ಅದೇ ಹಿಂದೆ".split())
 WITH = re.compile(r"^(?:it is |its |it's )?(?:with|from|by)\s+|\s+(?:se|ke saath|jothe|inda)$", re.IGNORECASE)
-MORE = ("kind", "vendor", "until", "since", "left_out", "by", "source")
+MORE = ("kind", "vendor", "until", "since", "left_out", "by", "source", "file", "exclusions", "periods")
 
 
 class Record:
-    """Data, in their words: thing, kind, vendor, until, since, left_out. asset: once we know which. by, source: staff asked for it."""
+    """Data, in their words: thing, kind, vendor, until, since, left_out. asset: once we know which. by, source: staff asked for it.
+
+    From a photo of the paper also: file, exclusions, periods (parts with a period of their own), and place and new, if the thing is new to us.
+    """
     name, roles = "cover.record", ("staff", "manager")
     grows = True
 
@@ -32,30 +35,42 @@ class Record:
         if data.get("source") and await db.one(c, "select 1 as yes from contract where source = %s", data["source"]):
             return Gone(f"The {rules.KINDS[kind_of(data['kind'])]} with {data['vendor']} is already saved.")
         found, everything = await _things(c, data)
-        if len(found) != 1:
+        photo, name = data.get("file"), ""
+        if photo and data.get("thing") and (data.get("new") or not found):       # new to us: one yes for the thing and its paper
+            name, tag = assets.planned(data["thing"], everything)
+            if not data.get("place"):
+                return Ask("place", f"Where is {name} kept?" if data.get("new") else
+                           f"The paper is for a {data['thing']}, and I have none of that name. If it is new, where is it kept? If not, which one is it?")
+        elif len(found) != 1:
+            if photo and found:
+                return Ask("asset", f"{assets.which(found)} Or is it a new one?")
             if data.get("thing") and not found:
                 if me.role != "manager":
                     return Gone(f"I do not have {data['thing']} on record yet. Once it is added, please tell me about its warranty or AMC again.")
                 return Ask("asset", f"I do not have {data['thing']} yet. For which one is it?")
             return Ask("asset", assets.which(found) if found else "For which one is it?")
-        asset, kind = found[0], kind_of(data.get("kind", ""))
-        name = asset.name
+        asset, kind = None if name else found[0], kind_of(data.get("kind", ""))
+        name = name or asset.name
         if not kind:
             return Ask("kind", f"Is it a warranty or an AMC, for {name}?")
         called = rules.KINDS[kind]
         today, there = await db.today(c), await vendors.everyone(c)
-        had = [k for k in await queries.papers(c, asset.id) if k.kind == kind]
+        had = [k for k in (await queries.papers(c, asset.id) if asset else []) if k.kind == kind]
         if had and (not data.get("vendor") or SAME & set(split(data["vendor"]))):
             data = {**data, "vendor": next(v.name for v in there if v.id == had[0].vendor)}      # renewed: they see it before the yes
         if not data.get("vendor") or SAME & set(split(data["vendor"])):
             return Ask("vendor", f"With whom is the {called} for {name}?")
         vendor = vendors.named(data["vendor"], there)
-        now = [k for k in had if vendor and k.vendor == vendor.id]
+        now = [k for k in had if vendor and k.vendor == vendor.id and k.covers_rest is not False]
         after = now[0].ends if now and now[0].ends >= today else None
+        if photo and not data.get("since") and not dates.named(data.get("until", ""), today):
+            return Ask("since", f"I cannot see on the paper from when the {called} counts. When was it bought or signed?")
         starts, ends = dates.span(data.get("until", ""), data.get("since", ""), today, after)
         if not ends:
             return Ask("until", f"Until when is the {called}? A date, or how long, such as 1 year.")
-        if ends < today:
+        if photo and ends < today and not any(end >= today for _, end in paper.periods(data, starts)):
+            return Gone(f"This paper says that the {called} ended on {rules.day(ends, None)}, so I have not saved it.")
+        if ends < today and not photo:
             return Ask("until", f"{rules.day(ends, None)} is already over. Until when is the {called}?")
         if starts and starts > ends:
             return Ask("until", f"That would end before it starts. Until when is the {called}?")
@@ -70,11 +85,15 @@ class Record:
         since = f"from {rules.day(starts, None)} " if starts else ""
         says = f"{name}: {called} with {vendor.name if vendor else data['vendor']}, {since}until {rules.day(ends, None)}. "
         says += "What it covers is not known." if data["left_out"] == "?" else f"It covers {covers}."
+        if photo:
+            says = f"I read this on the paper. {says.removesuffix('It covers everything.').strip()}{paper.details(data, starts)}"
+        if name and not asset:
+            says += f" {name} is new here, so I will add it {data['place']}, with the tag {tag}."
         if after:
             says += f" It follows the one that ends on {rules.day(after, None)}."
         if not vendor:
             says += f" {data['vendor']} is new here, so I will add the name."
-        data = {**data, "asset": asset.id, "starts": starts and starts.isoformat(), "ends": ends.isoformat()}
+        data = {**data, "asset": asset and asset.id, "starts": starts and starts.isoformat(), "ends": ends.isoformat()}
         if data.get("by"):
             return Ready(f"{(await people.get(c, data['by'])).name} asks me to save this. {says} Shall I save it?", data)
         ask = "Shall I save it?" if me.role == "manager" else f"Shall I ask {await people.who(c)} to approve it?"
@@ -84,8 +103,18 @@ class Record:
         """Only what plainly answers the question. Anything else goes to the agent, which understands more."""
         if field == "asset":
             found, everything = await _things(c, data)
+            if data.get("file") and paper.is_new(text) and data.get("thing"):
+                return {**data, "new": True}
             one = assets.pick(text, found or everything)
             return {**data, "asset": one.id} if one else None
+        if field == "place":
+            one = next((a for a in await assets.everything(c) if {a.name.lower(), a.tag.lower()} & {assets.tidy(text).lower()}), None)
+            if one:
+                return {**data, "asset": one.id}
+            if paper.is_new(text) and len(split(text)) <= 3:
+                return {**data, "new": True}
+            fits = me.language == "en" and not asking(text) and not assets.UNKNOWN.search(text) and text not in ("yes", "no") and len(split(text)) <= 5
+            return {**data, "place": assets.tidy(text)} if fits else None
         if field == "left_out":
             out = "?" if assets.UNKNOWN.search(text) else text if text == "yes" else leaves_out(text)
             plain = out in ("?", "yes", "nothing") or me.language == "en"            # the agent puts other languages into English
@@ -96,6 +125,8 @@ class Record:
             return None
         if field == "kind":
             return {**data, "kind": text} if kind_of(text) else None
+        if field == "since":
+            return {**data, "since": text} if dates.span("1 year", text, await db.today(c))[0] else None
         if field == "until":
             return {**data, "until": text} if dates.span(text, data.get("since", ""), await db.today(c))[1] else None
         known, name = vendors.named(text, await vendors.everyone(c)), WITH.sub("", " ".join(text.split()).strip(" .!,"))
@@ -103,16 +134,21 @@ class Record:
         return {**data, "vendor": known.name if known else name[:60]} if known or fits else None
 
     async def apply(self, c, me: Caller, data: dict) -> list[Outbound]:
-        name = (await assets.get(c, data["asset"])).name
+        name = await _name(c, data)
         kind = kind_of(data["kind"])
         if me.role != "manager":
             return await people.ask_managers(c, me, self.name, data, f"the {rules.KINDS[kind]} for {name}")
         vendor = vendors.named(data["vendor"], await vendors.everyone(c)) or await vendors.add(c, me, data["vendor"])
         starts, ends = data["starts"] and date.fromisoformat(data["starts"]), date.fromisoformat(data["ends"])
-        out = parts(data["left_out"])
-        await c.execute("insert into contract (tenant, asset, vendor, kind, starts, ends, parts, covers_rest, source) values (%s, %s, %s, %s, %s, %s, %s, %s, %s)",
-                        (me.tenant, data["asset"], vendor.id, kind, starts, ends, Jsonb({p: False for p in out}),
-                         None if data["left_out"] == "?" else True, data.get("source")))
+        asset = data["asset"] or await assets.add(c, me, data["thing"], data["place"])
+        own = paper.periods(data, starts)
+        told_of = {p: False for p in parts(data["left_out"])} | {p: end > ends for p, end in own}
+        lines = [(starts, ends, told_of, None if data["left_out"] == "?" else True, data.get("exclusions"), data.get("source"))]
+        lines += [(starts, end, {p: True}, False, None, None) for p, end in own]             # each part's own period
+        for begins, until, covered, rest, left, source in lines:
+            await c.execute("insert into contract (tenant, asset, vendor, kind, starts, ends, parts, covers_rest, exclusions, source, file)"
+                            " values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
+                            (me.tenant, asset, vendor.id, kind, begins, until, Jsonb(covered), rest, left, source, data.get("file")))
         said = f"Saved: {name} has {vendor.name}'s {rules.KINDS[kind]} until {rules.day(ends, None)}."
         more = "" if vendor.messages_ok and vendor.address else f" I cannot write to {vendor.name} yet, so please call them when it breaks."
         told = [Outbound(me.address, f"{said}{more}")]
@@ -122,7 +158,11 @@ class Record:
         return told
 
     async def refused(self, c, me: Caller, data: dict) -> list[Outbound]:
-        return await people.say_refused(c, me, data, f"the {rules.KINDS[kind_of(data['kind'])]} for {(await assets.get(c, data['asset'])).name}")
+        return await people.say_refused(c, me, data, f"the {rules.KINDS[kind_of(data['kind'])]} for {await _name(c, data)}")
+
+
+async def _name(c, data: dict) -> str:
+    return (await assets.get(c, data["asset"])).name if data.get("asset") else assets.planned(data["thing"], await assets.everything(c))[0]
 
 
 async def _things(c, data: dict) -> tuple[list, list]:

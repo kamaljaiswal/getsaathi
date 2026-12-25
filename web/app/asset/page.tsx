@@ -57,6 +57,7 @@ function PaperCard({ p }: { p: Paper }) {
       <div className="line"><b>{p.title}</b><span className={`tag ${p.soon ? "warn" : p.stands === "In force" ? "good" : "grey"}`}>{p.soon ? "Ends soon" : p.stands}</span></div>
       <div className="line small"><span>{p.from ? "Dates" : "Until"}</span><span>{p.from ? `${p.from} to ${p.to}` : p.to}</span></div>
       {p.lines.map((l) => <div key={l.k} className="line small"><span>{l.k}</span><span>{l.v}</span></div>)}
+      {p.file && <div className="line small"><a href={`/api/files/${p.file}`} target="_blank" rel="noreferrer">See the photo of the paper</a></div>}
     </div>
   );
 }

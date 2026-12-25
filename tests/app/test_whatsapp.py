@@ -170,3 +170,30 @@ def test_connecting_a_place(gym, run):
         async with db.tx(tenant) as c:
             assert all(v.address is None and not v.messages_ok for v in await vendors.everyone(c))
     run(work())
+
+
+def test_photos_and_files_are_told_apart():
+    got = whatsapp.parse(event({"id": "1", "from": RAVI, "type": "image", "image": {"id": "77", "mime_type": "image/jpeg", "caption": "card of T1"}},
+                               {"id": "2", "from": RAVI, "type": "document", "document": {"id": "78", "mime_type": "image/png"}},
+                               {"id": "3", "from": RAVI, "type": "document", "document": {"id": "79", "mime_type": "application/pdf"}}), OUR)
+    assert [(m.kind, m.text, m.media) for m in got] == [("photo", "card of T1", "77"), ("photo", "", "78"), ("document", "", "79")]
+
+
+@pytest.mark.parametrize("url, good", [("https://lookaside.fbsbx.com/x", True), ("https://example.com/x", False), ("http://lookaside.fbsbx.com/x", False),
+                                       ("https://evilfbsbx.com/x", False)])
+def test_our_key_goes_only_to_meta(run, url, good):
+    asked = []
+
+    def meta(request):
+        asked.append(str(request.url))
+        return httpx.Response(200, json={"url": url}) if "/77" in str(request.url) else httpx.Response(200, content=b"photo")
+
+    async def work():
+        w = whatsapp.WhatsApp("t", OUR, frozenset({RAVI}), httpx.MockTransport(meta))
+        if good:
+            assert await w.media("77") == b"photo"
+        else:
+            with pytest.raises(ValueError):
+                await w.media("77")
+            assert len(asked) == 1
+    run(work())

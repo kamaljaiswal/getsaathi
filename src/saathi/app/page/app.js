@@ -21,7 +21,7 @@ function note(text) {
 }
 
 async function call(path, body) {
-  const options = body ? { method: "POST", headers: { "Content-Type": "application/json", "X-Saathi": "1" }, body: JSON.stringify(body) } : {};
+  const options = body instanceof Blob ? { method: "POST", headers: { "Content-Type": body.type }, body } : body ? { method: "POST", headers: { "Content-Type": "application/json", "X-Saathi": "1" }, body: JSON.stringify(body) } : {};
   const r = await fetch(path, options);
   const got = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(typeof got.detail === "string" ? got.detail : "That did not work. Please try again.");
@@ -60,7 +60,7 @@ function build() {
     const part = chats[role] = { log, input, title: el("h2"), tries: el("div", { className: "tries" }), key: null, seen: 0,
       pick: el("select", { hidden: true, onchange: () => { part.key = part.pick.value; part.input.value = ""; draw(); } }) };
     part.pick.setAttribute("aria-label", `Which ${title.toLowerCase()}`);
-    const form = el("form", { onsubmit: (e) => { e.preventDefault(); send(role, input.value); } }, input, el("button", { textContent: "Send" }));
+    const form = el("form", { onsubmit: (e) => { e.preventDefault(); send(role, input.value); } }, attach(role), input, el("button", { textContent: "Send" }));
     return part.box = el("section", { className: "chat" }, el("header", {}, part.title, part.pick), log, part.tries, form);
   }));
   document.querySelector(".tabs").replaceChildren(...[...Object.entries(ROLES).map(([k, v]) => [k, v[0]]), ["board", "Board"]].map(([k, name]) => {
@@ -69,6 +69,39 @@ function build() {
     b.dataset.tab = k;
     return b;
   }));
+}
+
+// A clip button, which opens the camera or the photos on a phone.
+function attach(role) {
+  const file = el("input", { type: "file", accept: "image/*", hidden: true, onchange: () => { if (file.files[0]) sendPhoto(role, file.files[0]); file.value = ""; } });
+  const button = el("button", { type: "button", className: "clip", textContent: "Photo", onclick: () => file.click() });
+  button.setAttribute("aria-label", `Send a photo as ${ROLES[role][0].toLowerCase()}`);
+  return el("span", { className: "attach", hidden: role === "vendor" }, button, file);
+}
+
+// Made smaller here, so that it is quick on a phone's connection.
+async function smaller(photo) {
+  const image = await createImageBitmap(photo).catch(() => { throw new Error("I could not open this photo. Please choose a JPEG or PNG."); });
+  const scale = Math.min(1, 2000 / Math.max(image.width, image.height));
+  const canvas = el("canvas", { width: Math.round(image.width * scale), height: Math.round(image.height * scale) });
+  canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
+  return new Promise((done) => canvas.toBlob(done, "image/jpeg", 0.86));
+}
+
+async function sendPhoto(role, photo) {
+  const part = chats[role];
+  if (part.busy) return;
+  part.busy = true;
+  try {
+    await call(`/demo/photo?${new URLSearchParams({ who: part.key, text: part.input.value.trim() })}`, await smaller(photo));
+    part.input.value = "";
+    await look();
+  } catch (e) { note(e.message); }
+  part.busy = false;
+}
+
+async function sendSample(role, name) {
+  try { await sendPhoto(role, await (await fetch(`/demo/papers/${name}`)).blob()); } catch (e) { note(e.message); }
 }
 
 async function send(role, text, tap = false) {
@@ -131,7 +164,8 @@ function drawChat(role, part) {
   part.title.replaceChildren(me.name, el("small", { textContent: title }));
   const rows = [];
   for (const m of talk) {
-    rows.push(el("div", { className: m.mine ? "msg mine" : "msg", textContent: m.text }));
+    if (m.photo) rows.push(el("img", { className: "msg mine photo", src: `/demo/photo/${encodeURIComponent(m.photo)}`, alt: "A photo that was sent" }));
+    if (m.text) rows.push(el("div", { className: m.mine ? "msg mine" : "msg", textContent: m.text }));
     if (m.english && !m.text.endsWith(m.english)) rows.push(el("div", { className: "english", textContent: `In English: ${m.english}` }));
     if (m.did) rows.push(el("div", { className: "did", textContent: did(m.did) }));
   }
@@ -143,8 +177,8 @@ function drawChat(role, part) {
   part.log.replaceChildren(...rows);
   part.log.scrollTop = part.log.scrollHeight;
   const said = new Set(talk.filter((m) => m.mine).map((m) => m.text));
-  const tries = role === "vendor" && !talk.length ? [] : me.try.filter((t) => !said.has(t)).slice(0, 2);
-  part.tries.replaceChildren(...tries.map((t) => el("button", { type: "button", textContent: t,
+  const tries = role === "vendor" && !talk.length ? [] : me.try.filter((t) => t.photo ? !talk.some((m) => m.photo) : !said.has(t)).slice(0, 2);
+  part.tries.replaceChildren(...tries.map((t) => t.photo ? el("button", { type: "button", textContent: t.name, onclick: () => sendSample(role, t.photo) }) : el("button", { type: "button", textContent: t,
     onclick: () => { part.input.value = t; part.input.focus(); } })));
   const heard = state.talk.filter((m) => !m.mine && state.people.some((p) => p.role === role && p.key === m.who)).length;
   part.box.classList.toggle("off", tab !== role);
@@ -157,6 +191,7 @@ function drawChat(role, part) {
 function did(d) {
   const agents = d.agents.map((a) => a[0].toUpperCase() + a.slice(1) + " agent");
   const time = `${(d.ms / 1000).toFixed(1)} s`;
+  if (!agents.length && d.tools.length) return [...new Set(d.tools), time].join(", ");
   return agents.length ? [...new Set(agents), ...new Set(d.tools), time].join(", ") : `Handled without an agent, ${time}`;
 }
 

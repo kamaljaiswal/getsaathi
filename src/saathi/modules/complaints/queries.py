@@ -1,13 +1,13 @@
 """Complaints, kept and found again."""
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import date, datetime, time
 from decimal import Decimal
 
 from agentkit.identity import Caller
 from agentkit.storage import db
 from saathi.modules.complaints import rules
 
-FIELDS = "id, asset, problem, part, raised_by, also, vendor, contract, covered, status, visit_day, amount, created_at, told_at, closed_at"
+FIELDS = "id, asset, problem, part, raised_by, also, vendor, contract, covered, status, visit_day, visit_time, amount, created_at, told_at, closed_at"
 
 
 @dataclass(frozen=True)
@@ -23,6 +23,7 @@ class Complaint:
     covered: bool | None         # None: not known
     status: str                  # open | told | visit | refused | fixed | closed | cancelled
     visit_day: date | None
+    visit_time: time | None
     amount: Decimal | None
     created_at: datetime
     told_at: datetime | None
@@ -89,13 +90,14 @@ async def unfinished(c, me: Caller) -> list[Complaint]:
     return [_complaint(r) for r in found]
 
 
-async def move(c, x: Complaint, to: str, visit_day: date | None = None, amount: str | None = None) -> None:
+async def move(c, x: Complaint, to: str, visit_day: date | None = None, visit_time: time | None = None, amount: str | None = None) -> None:
     """The only way to a new status, but for the first."""
     if not rules.may_move(x.status, to):
         raise ValueError(f"a complaint cannot go from {x.status} to {to}")
-    await c.execute("""update complaint set status = %s, visit_day = coalesce(%s, visit_day), amount = coalesce(%s::numeric, amount),
+    await c.execute("""update complaint set status = %s, visit_day = coalesce(%s, visit_day),
+        visit_time = case when %s then %s else visit_time end, amount = coalesce(%s::numeric, amount),
         told_at = case when %s = 'told' then now() else told_at end, closed_at = case when %s = 'closed' then now() end where id = %s""",
-                    (to, visit_day, amount, to, to, x.id))
+                    (to, visit_day, visit_day is not None, visit_time, amount, to, to, x.id))
 
 
 def stamp(x: Complaint) -> str:

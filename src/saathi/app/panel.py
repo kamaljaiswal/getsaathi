@@ -9,13 +9,13 @@ from pydantic import BaseModel, Field
 from agentkit import drafts
 from agentkit.identity import Caller
 from agentkit.messages import Inbound, Outbound
-from agentkit.storage import db, outbox
+from agentkit.storage import db, files, outbox
 from saathi.app import answers, web, words
 from saathi.app import assets, repairs
 from saathi.app.home import home, question
 from saathi.app.signin import here, open_for, ours
 from saathi.modules import assets as things
-from saathi.modules import complaints, people
+from saathi.modules import complaints, cover, people
 
 router = APIRouter()
 FIRST = "Please answer the question that is open first."
@@ -67,6 +67,16 @@ async def one_asset(id: int, signed=Depends(here)) -> dict:
         if not found:
             raise HTTPException(404, "This one is not here.")
         return found | {"question": await question(c, signed[0])}
+
+
+@router.get("/api/files/{id}")
+async def photo(id: int, signed=Depends(here)) -> Response:
+    """The photo of a paper that is on record in this place."""
+    async with db.tx(signed[0].tenant) as c:
+        kept = await files.photo(c, id) if any(k.file == id for k in await cover.papers(c)) else None
+    if not kept:
+        raise HTTPException(404, "This photo is not here.")
+    return Response(kept, media_type="image/jpeg", headers=web.PRIVATE)
 
 
 @router.get("/api/repairs", dependencies=[Depends(_fresh)])

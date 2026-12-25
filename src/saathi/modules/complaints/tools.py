@@ -13,7 +13,7 @@ from agentkit.mcp import policy
 from agentkit.mcp.server import DONE
 from agentkit.storage.db import one, tx
 from saathi.modules import assets, vendors
-from saathi.modules.complaints import money, queries, repair
+from saathi.modules.complaints import days, money, queries, repair
 
 router = FastMCP("complaints", mask_error_details=True)
 
@@ -66,7 +66,7 @@ def progress(x: queries.Complaint, vendor: str | None) -> str:
     """Where the repair stands."""
     who = vendor or "the vendor"
     if x.status == "visit" and x.visit_day:
-        return f"{who} comes on {day(x.visit_day)}"
+        return f"{who} comes on {day(x.visit_day)}{f' at {days.hour(x.visit_time)}' if x.visit_time else ''}"
     return {"open": "reported, no vendor told yet", "told": f"{who} was told, no day given yet",
             "refused": f"{who} refused", "fixed": "fixed, not yet closed"}.get(x.status, x.status)
 

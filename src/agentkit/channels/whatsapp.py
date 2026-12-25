@@ -5,6 +5,7 @@ A person must have written in the last 24 hours, else Meta refuses the message, 
 import hashlib
 import hmac
 import logging
+from urllib.parse import urlsplit
 
 import httpx
 
@@ -12,6 +13,9 @@ from agentkit.messages import Inbound, Outbound, Receipt
 
 log = logging.getLogger("agentkit")
 NAME = "whatsapp"
+GRAPH = "https://graph.facebook.com/v23.0"
+METAS = (".fbsbx.com", ".facebook.com", ".whatsapp.net")      # only here does our key go
+BIGGEST = 8_000_000              # bytes of a photo
 STATES = {"delivered": "delivered", "read": "read", "failed": "failed"}
 
 
@@ -35,6 +39,10 @@ def _one(m: dict) -> Inbound:
     kind, sender = m.get("type"), f"{NAME}:{m['from']}"
     if kind == "text":
         return Inbound(m["id"], sender, "text", m["text"]["body"][:4096])
+    if kind in ("image", "document"):
+        got = m[kind]
+        photo = kind == "image" or got.get("mime_type", "").startswith("image/")
+        return Inbound(m["id"], sender, "photo" if photo else "document", got.get("caption", "")[:1024], got.get("id"))
     if kind == "audio":
         return Inbound(m["id"], sender, "voice", media=m["audio"].get("id"))
     if kind == "interactive" and "button_reply" in m["interactive"]:
@@ -69,7 +77,7 @@ def code_for(to: str, code: str, template: str, language: str) -> dict:
 class WhatsApp:
     def __init__(self, token: str, number: str, allowed: frozenset[str], transport: httpx.AsyncBaseTransport | None = None):
         self.allowed = allowed
-        self.url = f"https://graph.facebook.com/v23.0/{number}/messages"
+        self.url = f"{GRAPH}/{number}/messages"
         self.http = httpx.AsyncClient(timeout=10, headers={"Authorization": f"Bearer {token}"}, transport=transport)
 
     async def send(self, message: Outbound, ref: str) -> Receipt:
@@ -84,6 +92,23 @@ class WhatsApp:
             return Receipt("failed", error="number not approved")
         got = await self._post(code_for(to, code, template, language))
         return await self._post(code_for(to, code, "", "")) if template and got.state == "failed" else got
+
+    async def media(self, id: str) -> bytes:
+        """A photo that somebody sent. Meta gives an address for it that works for a few minutes."""
+        if not id.isalnum():
+            raise ValueError("not a media number")
+        about = (await self.http.get(f"{GRAPH}/{id}")).raise_for_status().json()
+        at = urlsplit(about["url"])
+        if at.scheme != "https" or not (at.hostname or "").endswith(METAS):
+            raise ValueError("not an address of Meta")
+        raw = bytearray()
+        async with self.http.stream("GET", about["url"]) as r:
+            r.raise_for_status()
+            async for piece in r.aiter_bytes():
+                raw += piece
+                if len(raw) > BIGGEST:
+                    break                                # one byte too many is enough to be refused as too big
+        return bytes(raw)
 
     async def _post(self, body: dict) -> Receipt:
         try:

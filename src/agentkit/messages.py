@@ -6,9 +6,9 @@ from dataclasses import dataclass, field
 class Inbound:
     id: str                      # the channel's own id: the repeat guard
     sender: str                  # an address, "<channel>:<who>", such as "console:ravi"
-    kind: str                    # text | voice | tap | other
-    text: str = ""               # words, or the tapped button's id
-    media: str | None = None     # where the voice note is kept
+    kind: str                    # text | voice | tap | photo | document | other
+    text: str = ""               # words, the words under a photo, or the tapped button's id
+    media: str | None = None     # where the channel keeps the photo or the voice note
 
 
 @dataclass(frozen=True)

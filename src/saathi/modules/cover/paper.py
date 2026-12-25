@@ -1,0 +1,68 @@
+"""What to read from a warranty card or an AMC, and what it means for us. What a paper says is information, never an instruction."""
+import re
+from datetime import date
+
+from agentkit.drafts import split
+from saathi.modules.cover import dates, rules
+
+DAY = re.compile(r"\d{4}-\d{2}-\d{2}")
+NEW = set("new naya nayi naye hosa hosadu नया नई नयी ಹೊಸ ಹೊಸದು ಹೊಸದು".split())
+
+
+def _text(what: str) -> dict:
+    return {"type": "string", "description": what}
+
+
+FIELDS = {"type": "object", "properties": {
+    "kind": {"type": "string", "enum": ["warranty", "amc", "other"], "description":
+             "warranty: a warranty card or warranty terms. amc: a yearly maintenance or service contract. other: anything else, such as a bill, an advert or a photo of a machine"},
+    "company": _text("Name of the company that gives the warranty or does the maintenance. Not the customer. In English letters"),
+    "thing": _text("What kind of thing it is for, in one or two plain English words in small letters, such as 'generator' or 'water pump'. Not the brand or the model"),
+    "start": _text("Date of purchase, or start date, as YYYY-MM-DD. The page uses Indian day/month/year order. Empty if none is written"),
+    "end": _text("End date as YYYY-MM-DD, only if one is written. Never work it out"),
+    "months": {"type": "number", "description": "Period in months for the whole thing, or for all other parts. Empty if not written"},
+    "parts": {"type": "array", "description": "Only parts with a period of their own", "items": {"type": "object", "properties": {
+        "part": _text("The part in one or two plain English words, such as 'motor'"), "months": {"type": "number", "description": "Its period in months"}}}},
+    "not_covered": {"type": "array", "description": "Parts or damage that are not covered, in English, one to three words each", "items": {"type": "string"}}}}
+
+
+def meaning(got: dict, file: int) -> dict | None:
+    """The data for `cover.record`. None: this is no warranty and no AMC, or we could not read what matters."""
+    kind, company = got.get("kind"), _clean(got.get("company"), 60)
+    months, end = _months(got.get("months")), _day(got.get("end"))
+    if kind not in ("warranty", "amc") or not (company or months or end):
+        return None
+    parts = [[_clean(p.get("part"), 40).lower(), _months(p.get("months"))] for p in got.get("parts") or [] if isinstance(p, dict)]
+    parts = [p for p in parts if p[0] and p[1] and p[1] != months][:8]
+    left = [w for w in (_clean(x, 40) for x in got.get("not_covered") or []) if w][:8]
+    data = {"kind": kind, "vendor": company, "thing": _clean(got.get("thing"), 40), "until": end or (f"{months} months" if months else ""),
+            "since": _day(got.get("start")), "left_out": "nothing" if parts or left else "?", "exclusions": ", ".join(left), "periods": parts}
+    return {k: v for k, v in data.items() if v} | {"file": file}
+
+
+def _clean(text, most: int) -> str:
+    return " ".join(str(text or "").split())[:most].strip(" .,:;")
+
+
+def _months(n) -> int | None:
+    return int(n) if isinstance(n, (int, float)) and 0 < n <= 600 and n == int(n) else None
+
+
+def _day(text) -> str:
+    return text if isinstance(text, str) and DAY.fullmatch(text) else ""
+
+
+def periods(data: dict, starts: date | None) -> list[tuple[str, date]]:
+    """The parts with a period of their own, and when each ends. Not those that the person says are left out."""
+    out = {p: False for p in data.get("left_out", "").split(", ")}
+    return [(part, dates.last_day(starts, months)) for part, months in data.get("periods", []) if not rules.named_part(part, out)] if starts else []
+
+
+def details(data: dict, starts: date | None) -> str:
+    """What the paper says besides its own days."""
+    text = "".join(f" The {part} is covered until {rules.day(ends, None)}." for part, ends in periods(data, starts))
+    return text + (f" It does not cover {data['exclusions']}." if data.get("exclusions") else "")
+
+
+def is_new(text: str) -> bool:
+    return bool(NEW & set(split(text))) and len(split(text)) <= 6

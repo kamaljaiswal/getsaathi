@@ -17,7 +17,7 @@ export type State = { state: string; tone: string };
 export type AssetLine = State & {
   id: number; tag: string; name: string; place: string; broken: boolean; call: string | null; cover: string | null; ending: boolean; spent?: number;
 };
-export type Paper = { title: string; stands: string; from: string | null; to: string; soon: boolean; lines: { k: string; v: string }[] };
+export type Paper = { title: string; stands: string; from: string | null; to: string; file: number | null; soon: boolean; lines: { k: string; v: string }[] };
 export type Asset = State & {
   id: number; tag: string; name: string; place: string; call: string | null; why: string; papers: Paper[]; open: Repair[]; closed: Repair[]; spent?: number;
 };

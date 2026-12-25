@@ -43,7 +43,7 @@ async def home(c, me: Caller) -> dict:
                                 "text": complaints.progress(x, firms[x.vendor].name if x.vendor else None)} for x in reports[:20]]}
     who = {p.id: p.name for p in await people.everyone(c)}
     needs = [n for x in reversed(reports) if (n := _need(x, names[x.asset], firms.get(x.vendor), who, today, zone))]
-    visits = [(x.visit_day, f"{firms[x.vendor].name} comes", f"{names[x.asset]}: {x.problem}") for x in reports
+    visits = [(x.visit_day, f"{firms[x.vendor].name} comes{f' at {complaints.hour(x.visit_time)}' if x.visit_time else ''}", f"{names[x.asset]}: {x.problem}") for x in reports
               if x.status == "visit" and x.vendor and x.visit_day >= today]
     papers = [(k.ends, f"{names[k.asset]}: {'AMC' if k.kind == 'amc' else k.kind} ends", f"With {firms[k.vendor].name}") for k in await cover.ending(c, AHEAD)]
     coming = sorted([*visits, *papers])

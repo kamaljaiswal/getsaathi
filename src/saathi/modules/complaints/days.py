@@ -1,6 +1,6 @@
 """From "Mangalwar" or "day after tomorrow" to a date. Code does this, never a model. In doubt: None, and we ask."""
 import re
-from datetime import date, timedelta
+from datetime import date, time, timedelta
 
 from agentkit.drafts import split
 
@@ -78,5 +78,28 @@ def _on(day: int, month: int | None, today: date, year: int | None = None) -> da
     return None
 
 
-def say(d: date) -> str:
-    return f"{d:%A}, {d.day} {d:%B}"
+CLOCK = re.compile(r"(?<![\d/.:-])(\d{1,2})(?:[:.](\d{2}))?\s*(a\.?m\b|p\.?m\b|o.?clock|baje|bje|gante|gantege|बजे|ಗಂಟೆ)?", re.IGNORECASE)
+MORNING = set("morning subah subha savere belagge beligge सुबह ಬೆಳಗ್ಗೆ ಬೆಳಿಗ್ಗೆ".split())
+LATE = set("afternoon evening shaam sham dopahar madhyahna sanje शाम दोपहर ಮಧ್ಯಾಹ್ನ ಸಂಜೆ".split())
+
+
+def find_time(text: str) -> time | None:
+    """The one hour they name: "11 baje", "4.30 pm". Without am or pm it is a working hour, 8 to 7. In doubt None. They see it before their yes."""
+    found, words = set(), set(split(text))
+    for hour, minute, mark in CLOCK.findall(text):
+        h, m, mark = int(hour), int(minute or 0), mark.lower().replace(".", "")
+        if not mark and not (minute and ":" in text) or h > 23 or m > 59:
+            continue
+        if mark in ("am", "pm") and h > 12:
+            return None
+        late = mark == "pm" or mark != "am" and (bool(words & LATE) or not words & MORNING and h < 8)
+        found.add(time(h % 12 + 12 if late and h <= 12 else 0 if mark == "am" and h == 12 else h, m))
+    return found.pop() if len(found) == 1 else None
+
+
+def hour(at: time) -> str:
+    return f"{at.hour % 12 or 12}{f':{at:%M}' if at.minute else ''} {'am' if at.hour < 12 else 'pm'}"
+
+
+def say(d: date, at: time | None = None) -> str:
+    return f"{d:%A}, {d.day} {d:%B}{f' at {hour(at)}' if at else ''}"

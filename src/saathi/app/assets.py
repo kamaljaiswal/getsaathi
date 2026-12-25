@@ -72,4 +72,4 @@ def _paper(k: cover.Contract, vendor: str, today: date) -> dict:
     if k.exclusions:
         lines.append({"k": "Left out", "v": k.exclusions})
     return {"title": f"{vendor}, {cover.KINDS[k.kind]}", "stands": stands, "from": _day(k.starts) if k.starts else None, "to": _day(k.ends),
-            "soon": stands == "In force" and (k.ends - today).days <= SOON, "lines": lines}
+            "file": k.file, "soon": stands == "In force" and (k.ends - today).days <= SOON, "lines": lines}

@@ -1,5 +1,5 @@
 """Which paper covers a repair, and how to say it. We never say that a repair is free."""
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 
 from agentkit.drafts import split
@@ -20,6 +20,7 @@ class Contract:
     parts: dict                  # {"motor": true, "belt": false}
     covers_rest: bool | None     # None: the paper does not say
     exclusions: str | None
+    file: int | None = None      # the photo of the paper
 
 
 @dataclass(frozen=True)
@@ -47,6 +48,7 @@ def judge(k: Contract, part: str | None) -> str:
 
 def choose(contracts: list[Contract], vendors: dict[int, Vendor], part: str | None, today: date) -> Decision:
     """The first kind of paper that covers it; else one that may; else none. `contracts` are those in force today."""
+    contracts = contracts if part else [_besides(k, contracts) for k in contracts]
     for wanted in ("covered", "unsure"):
         for kind in KINDS:
             fit = [k for k in contracts if k.kind == kind and judge(k, part) == wanted]
@@ -58,6 +60,12 @@ def choose(contracts: list[Contract], vendors: dict[int, Vendor], part: str | No
                 return Decision(wanted, fit[0], vendors[who[0]], today=today)
     left_out = next((k for kind in KINDS for k in contracts if k.kind == kind), None)
     return Decision("none", left_out, vendors[left_out.vendor] if left_out else None, today=today)
+
+
+def _besides(k: Contract, all_: list[Contract]) -> Contract:
+    """A part that it leaves out is not "left out" while a period of its own still covers it."""
+    own = {p for o in all_ if o.covers_rest is False and (o.vendor, o.kind) == (k.vendor, k.kind) for p, yes in o.parts.items() if yes}
+    return replace(k, parts={p: yes for p, yes in k.parts.items() if yes or p not in own}) if own else k
 
 
 def phrase(d: Decision, part: str | None) -> str:
@@ -88,6 +96,8 @@ def named_part(text: str | None, parts: dict) -> str | None:
     """The part of the paper that these words name: "the belt is torn" names "belt"."""
     words = {w.removesuffix("s") for w in split(text or "")}
     fit = [p for p in parts if {w.removesuffix("s") for w in split(p)} - SMALL <= words]
+    if not fit:                                          # the paper says "running belt", people say "belt"
+        fit = [p for p in parts if split(p) and split(p)[-1].removesuffix("s") in words]
     return max(fit, key=len, default=None)
 
 
