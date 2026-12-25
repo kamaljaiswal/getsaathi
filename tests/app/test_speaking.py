@@ -125,6 +125,11 @@ def test_the_languages_mayura_lacks_keep_names_as_written(run, monkeypatch):
     async def work():
         say = translate.Translator(httpx.MockTransport(server))
         assert await say("Tell FitWorld", "ur", names=("FitWorld",)) == "بتاؤ FitWorld"
-        await say("Tell FitWorld", "hi", names=("FitWorld",))
-        assert [(a["model"], a["input"]) for a in asked] == [("sarvam-translate:v1", "Tell {0}"), ("mayura:v1", "Tell FitWorld")]
+        await say("Tell FitWorld", "kn", names=("FitWorld",))
+        await say("Tell FitWorld", "hi", names=("FitWorld",))             # formal: it would write the name in Hindi letters
+        await say("Tell FitWorld", "hi", False, names=("FitWorld",))
+        assert [(a["model"], a.get("mode"), a["input"]) for a in asked] == [
+            ("sarvam-translate:v1", None, "Tell {0}"), ("mayura:v1", "modern-colloquial", "Tell FitWorld"),
+            ("mayura:v1", "formal", "Tell {0}"), ("mayura:v1", "modern-colloquial", "Tell FitWorld")]
+        assert {a["numerals_format"] for a in asked} == {"international"}
     run(work())

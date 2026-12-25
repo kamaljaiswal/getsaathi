@@ -1,4 +1,7 @@
 """What the router is asked about a message, besides which agent it is for."""
+from agentkit.sarvam.router import best
+
+CLEARLY = 0.3                   # by this much a correction must lead over "one more", for the open report is then dropped
 ANSWERS = {                      # a draft is waiting: what is this message about?
     "correction": "Says the report above is wrong: not that machine or not that problem, but a different one instead. "
                   "For example: no, the other one; not this, that; nahi, woh wala; beda, adu alla.",
@@ -11,3 +14,9 @@ DANGER = {
               "somebody hurt, fallen or stuck in a machine.",
     "none": "Anything else: a machine that is broken, noisy, leaking water, not starting or not cooling, a loose or torn part, "
             "a question, an answer or a greeting."}
+
+
+def about_draft(likely: dict[str, float]) -> str:
+    """What a message is about while a draft waits. In doubt it is one more: nothing that was told may be lost."""
+    label = best(likely)[0]
+    return "another" if label == "correction" and likely[label] - likely.get("another", 0) < CLEARLY else label

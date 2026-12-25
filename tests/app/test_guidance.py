@@ -50,6 +50,16 @@ def test_it_does_not_take_the_place_of_a_report(gym, run):
     run(work())
 
 
+def test_a_written_question_is_answered_while_something_is_waiting(gym, run):
+    async def work():
+        t = await talk()
+        await t.say("T3 is not starting")                                  # "Shall I tell FitWorld?" is now open
+        got = await t.say("where is the main power switch")
+        assert got[0] == SWITCH and len(got) == 2 and "FitWorld" in got[1]   # answered, and asked again
+        assert "FitWorld" not in " ".join(await t.say("no"))                 # the question was still the same one
+    run(work())
+
+
 def test_an_agent_looks_it_up_in_a_document(gym, run):
     async def work():
         t = await talk([(r"tank", ("guidance_search", {"words": "when is the water tank cleaned"}))])

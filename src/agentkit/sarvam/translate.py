@@ -1,4 +1,6 @@
-"""English into an Indian language: Sarvam Mayura, in everyday words, and Sarvam-Translate for the languages Mayura does not have."""
+"""English into an Indian language: Sarvam Mayura, in everyday words, and Sarvam-Translate for the languages Mayura does not have.
+
+Hindi in its own letters is formal: the everyday style leaves too many English words in it."""
 import asyncio
 import os
 import re
@@ -12,6 +14,7 @@ KEEP = 1000
 BUSY = (429, 503)
 WAITS = (1, 2, None)             # seconds before another try
 EVERYDAY = frozenset("bn gu hi kn ml mr od pa ta te".split())      # what Mayura has; the others are formal and in their own letters
+FORMAL = frozenset({"hi"})       # asked of Mayura, when written in their own letters
 
 
 class Translator:
@@ -26,11 +29,12 @@ class Translator:
         key = text, language, own_letters, names
         if key not in self.seen:
             body = {"source_language_code": "en-IN", "target_language_code": f"{language}-IN", "numerals_format": "international"}
-            held = () if language in EVERYDAY else names          # Mayura leaves names alone by itself
+            formal = language in FORMAL and own_letters
+            held = () if language in EVERYDAY and not formal else names      # in everyday words Mayura leaves names alone
             for i, name in enumerate(held):
                 text = re.sub(rf"\b{re.escape(name)}\b", f"{{{i}}}", text)
             if language in EVERYDAY:
-                body |= {"model": "mayura:v1", "mode": "modern-colloquial"} | ({} if own_letters else {"output_script": "roman"})
+                body |= {"model": "mayura:v1", "mode": "formal" if formal else "modern-colloquial"} | ({} if own_letters else {"output_script": "roman"})
             else:
                 body |= {"model": "sarvam-translate:v1"}
             body["input"] = text

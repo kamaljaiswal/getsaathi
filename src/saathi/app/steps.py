@@ -15,12 +15,12 @@ from agentkit.storage import db, inbox, outbox
 from saathi.app import answers, correcting, hearing, morning, papers, replies, tongues, vendor, words
 from saathi.app.phrases import (CHANGED, FAILED, NEXT, NOT_CLOSED, NOT_DONE, NOT_HEARD, NOT_SAFE, NOTHING, OFF_TOPIC, PARTLY, RESEND,  # noqa: F401
                                 STRANGER, UNCLEAR, WARNING)
-from saathi.app.questions import ANSWERS, DANGER, DETAILS
+from saathi.app.questions import ANSWERS, DANGER, DETAILS, about_draft
 from saathi.modules import assets, complaints, guidance, people, vendors
 
 SURE = 0.7                       # to answer without an agent
+ASIDE = 0.9                      # the same while a question is open: what they wrote may well be its answer
 LIKELY = 0.55                    # to choose an agent: it can still pass it on
-CLEARLY = 0.3                   # by this much a correction must lead over "one more", for the open report is then dropped
 MAYBE_DANGER = 0.3              # a warning too many is better than one too few
 
 
@@ -108,6 +108,8 @@ class Conversation:
             return (yes or no) and await self._to_nothing(turn)
         if m.kind != "tap" and not yes and not no:
             await self._look(turn)                       # an answer may tell of a danger too
+            if self._written(turn):
+                return False                             # they ask something else: it is not the answer we wait for
         async with db.tx(me.tenant) as c:
             out = await answers.settle(c, me, m, draft)
             if out is None:
@@ -130,7 +132,7 @@ class Conversation:
         if turn.likely or not turn.message.text.strip():
             return
         questions = {"wants": self.labels, "danger": DANGER} | ({"answers": ANSWERS | (DETAILS if self._grows(turn) else {})} if turn.draft else {})
-        if turn.ready and not turn.draft:
+        if turn.ready:
             questions["ready"] = {str(a.id): a.question for a in turn.ready} | {"none": "None of these questions."}
         turn.likely = await self.router.decide(turn.message.text, questions)
         if turn.likely["danger"].get("danger", 0) >= MAYBE_DANGER and not turn.told:
@@ -145,15 +147,14 @@ class Conversation:
             return None
         await self._look(turn)
         turn.label, turn.score = best(turn.likely["wants"])
+        if written := self._written(turn):
+            say(turn, written)                           # the admin's own words, and no model's
+            return None
         about = about_draft(turn.likely["answers"]) if turn.draft else ""
         about = "correction" if turn.draft and await correcting.read_by_code(turn) else about
         if about in ("correction", "details"):
             turn.corrects = about == "correction"
             return self._owner(turn.draft)
-        ready, sure = best(turn.likely.get("ready", {}))
-        if sure >= SURE and ready != "none" and turn.label not in set(self.agents) - {self.unsure} and not turn.told:
-            say(turn, next(a.answer for a in turn.ready if str(a.id) == ready))      # the admin's own words, and no model's
-            return None
         if turn.score < (LIKELY if turn.label in self.agents else SURE) or turn.label not in self.labels:
             return self.unsure
         if turn.label in self.agents:
@@ -162,6 +163,14 @@ class Conversation:
             return self.urgent                           # a danger is never small talk
         say(turn, self._greeting(turn) if turn.label == "greeting" else OFF_TOPIC)
         return None
+
+    def _written(self, turn: Turn) -> str | None:
+        """The admin's answer to what this message asks, unless an agent has work to do with it or a danger was told of."""
+        ready, sure = best(turn.likely.get("ready", {}))
+        busy = turn.told or best(turn.likely.get("wants", {}))[0] in set(self.agents) - {self.unsure}
+        if busy or ready == "none" or sure < (ASIDE if turn.draft else SURE):
+            return None
+        return next((a.answer for a in turn.ready if str(a.id) == ready), None)
 
     async def _photo(self, turn: Turn) -> str | None:
         """A fault that the words under it tell of goes to its agent. Else we read what is on it."""
@@ -233,12 +242,6 @@ class Conversation:
             turn.out.append(drafts.show(draft, me.address))
         if not turn.out and not turn.told:
             say(turn, UNCLEAR)
-
-
-def about_draft(likely: dict[str, float]) -> str:
-    """What a message is about while a draft waits. In doubt it is one more: nothing that was told may be lost."""
-    label = best(likely)[0]
-    return "another" if label == "correction" and likely[label] - likely.get("another", 0) < CLEARLY else label
 
 
 def say(turn: Turn, text: str) -> None:

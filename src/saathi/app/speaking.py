@@ -20,7 +20,7 @@ SOON, PATIENT = 3, 9            # seconds. A warning does not wait long for its 
 NUMBER = re.compile(r"\d+")
 NAME = re.compile(r"(?<![.!?:\n])(?<!^) ([A-Z][A-Za-z]+)")          # a capital inside a sentence
 NO_NAMES = set("""I Shall Which It A Is Monday Tuesday Wednesday Thursday Friday Saturday Sunday January February March April May June July
-August September October November December Rs""".split())
+August September October November December Rs AC ACs AMC""".split())
 log = logging.getLogger("saathi")
 
 
