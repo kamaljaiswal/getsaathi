@@ -70,10 +70,10 @@ class Register:
         return out
 
     async def lapsed(self, c, me: Caller, data: dict) -> list[Outbound]:
-        return await people.say_lapsed(c, data, tidy(data["name"]))
+        return await people.say_lapsed(c, data, tidy(data.get("name", "")))
 
     async def refused(self, c, me: Caller, data: dict) -> list[Outbound]:
-        return await people.say_refused(c, me, data, tidy(data["name"]))
+        return await people.say_refused(c, me, data, tidy(data.get("name", "")))
 
 
 def planned(name: str, there: list[Asset]) -> tuple[str, str]:

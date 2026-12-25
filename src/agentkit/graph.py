@@ -38,6 +38,7 @@ class Turn:
     ready: list = field(default_factory=list)        # answers written beforehand, which may be sent as they are
     news: list[str] = field(default_factory=list)     # what others' doings brought them lately
     draft: Any = None
+    written: str = ""     # an answer written beforehand, sent as it is
     done: bool = False           # no agent is needed
     settled: bool = False        # everything is on its way already: `reply` adds nothing
     label: str = ""

@@ -159,10 +159,10 @@ class Record:
         return told
 
     async def lapsed(self, c, me: Caller, data: dict) -> list[Outbound]:
-        return await people.say_lapsed(c, data, f"the {rules.KINDS[kind_of(data['kind'])]} for {await _name(c, data)}")
+        return await people.say_lapsed(c, data, f"the {rules.KINDS[kind_of(data['kind'])]} for {await _name(c, data)}") if data.get("by") else []
 
     async def refused(self, c, me: Caller, data: dict) -> list[Outbound]:
-        return await people.say_refused(c, me, data, f"the {rules.KINDS[kind_of(data['kind'])]} for {await _name(c, data)}")
+        return await people.say_refused(c, me, data, f"the {rules.KINDS[kind_of(data['kind'])]} for {await _name(c, data)}") if data.get("by") else []
 
 
 async def _name(c, data: dict) -> str:

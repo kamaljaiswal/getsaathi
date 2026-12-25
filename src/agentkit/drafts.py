@@ -52,12 +52,18 @@ async def start(c, whom: Caller, action: str, data: dict, nth: int = 0) -> str |
 
 
 async def ask(c, me: Caller, whom: Caller, action: str, data: dict) -> list[Outbound]:
-    """What I said needs an answer from another person: start one for them and give its question. Nothing to send if another of theirs is open: it comes after that."""
+    """What I said needs an answer from another person: start one for them and give its question.
+
+    If another of theirs is open, this one comes after it. When that one is of another kind, an action with `waiting` says so at once and
+    the open one is shown again: else nobody would know that something waits for them."""
     whom, data = replace(whom, turn=me.turn), {**data, "awaited": True}      # somebody waits: they are reminded, and it is told if it lapses
     shown = await expire(c, whom)                        # an old one must not stand in the way
     before = await current(c, whom)
+    queued = await _queued(c, whom)
     await start(c, whom, action, data)
     now = await current(c, whom)
+    if before and before.action != action and hasattr(ACTIONS[action], "waiting") and await _queued(c, whom) > queued:
+        return [*shown, Outbound(whom.address, await ACTIONS[action].waiting(c, whom, data)), show(before, whom.address)]
     return shown or ([show(now, whom.address)] if now and not before else [])
 
 
@@ -75,6 +81,10 @@ async def fill(c, me: Caller, action: str, data: dict, same: Callable[[dict], bo
 async def more(c, me: Caller) -> bool:
     """Is another of theirs waiting behind the one that is open?"""
     return bool(await db.one(c, "select 1 as yes from draft where who = %s and state = 'queued' limit 1", me.who))
+
+
+async def _queued(c, whom: Caller) -> int:
+    return (await db.one(c, "select count(*) as n from draft where who = %s and state = 'queued'", whom.who))["n"]
 
 
 async def owns(c, me: Caller, id: str) -> bool:

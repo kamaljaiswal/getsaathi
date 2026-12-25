@@ -50,6 +50,11 @@ class _Repair:
         line = f"{who} said that {await _name(c, x)} is working again, but nobody has confirmed it, so it is not closed. Please check it and tell me."
         return [Outbound(m.address, line, about={"complaint": x.id}) for m in await people.managers(c)]
 
+    async def waiting(self, c, me: Caller, data: dict) -> str:
+        x = await queries.get(c, data["complaint"])
+        who = data.get("vendor_says") or data.get("staff_says")
+        return f"{who} says that {await _name(c, x)} is working again. I will ask you about it after you answer this:"
+
     async def tell_again(self, c, me: Caller, x, name: str, data: dict) -> list[Outbound]:
         """It was not repaired after all."""
         about, others = {"complaint": x.id}, [m for m in await people.managers(c) if m.id != me.id]

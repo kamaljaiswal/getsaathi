@@ -1,4 +1,6 @@
 """Which of the agents' words go out. A claim that our code did not make true is never passed on."""
+from dataclasses import replace
+
 from agentkit import drafts
 from agentkit.graph import Turn
 from agentkit.messages import Outbound
@@ -23,6 +25,14 @@ def from_agents(turn: Turn, draft, looked_up: bool) -> None:
             own = None if draft and text.endswith("?") else Outbound(turn.me.address, text, english=turn.me.language not in tongues.AGENTS_WRITE)
         if own and all(o.text != own.text for o in turn.out):
             turn.out.append(own)
+
+
+def ask_again(turn: Turn, asked: Outbound) -> None:
+    """The open question after an answer. A written answer and a plain question go as one message, saying why we ask."""
+    if turn.written and not asked.buttons and [o.text for o in turn.out] == [turn.written]:
+        turn.out[0] = replace(asked, text=f"{turn.written}\n\nI am still waiting on your earlier request: {asked.text} Or say no to leave it.")
+    else:
+        turn.out.append(asked)
 
 
 def already_asked(turn: Turn, draft) -> bool:

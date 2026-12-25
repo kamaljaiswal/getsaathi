@@ -6,6 +6,7 @@ import httpx
 import pytest
 from test_steps import CHAT, ROUTES, Talk
 
+from agentkit import drafts
 from agentkit import signin as kit
 from agentkit.sarvam.embed import Gemma
 from agentkit.sarvam.scripted import ScriptedChat, ScriptedRouter
@@ -57,6 +58,16 @@ def test_a_written_question_is_answered_while_something_is_waiting(gym, run):
         got = await t.say("where is the main power switch")
         assert got[0] == SWITCH and len(got) == 2 and "FitWorld" in got[1]   # answered, and asked again
         assert "FitWorld" not in " ".join(await t.say("no"))                 # the question was still the same one
+    run(work())
+
+
+def test_an_answer_and_the_waiting_question_are_one_message(gym, run):
+    async def work():
+        t = await talk()
+        async with db.tx(gym) as c:
+            await drafts.start(c, await people.at("console:suresh"), "assets.register", {})
+        [got] = await t.say("where is the main power switch", who="suresh")
+        assert got.startswith(SWITCH) and "What is it called?" in got and "say no" in got
     run(work())
 
 

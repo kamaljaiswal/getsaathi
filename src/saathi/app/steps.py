@@ -149,6 +149,7 @@ class Conversation:
         turn.label, turn.score = best(turn.likely["wants"])
         if written := self._written(turn):
             say(turn, written)                           # the admin's own words, and no model's
+            turn.written = written
             return None
         about = about_draft(turn.likely["answers"]) if turn.draft else ""
         about = "correction" if turn.draft and await correcting.read_by_code(turn) else about
@@ -239,7 +240,7 @@ class Conversation:
             begun = changed or later or draft and draft.turn == turn.message.id
             say(turn, PARTLY if begun else RESEND if draft else FAILED)
         if draft and (later or not replies.already_asked(turn, draft)):     # "First:" needs its question
-            turn.out.append(drafts.show(draft, me.address))
+            replies.ask_again(turn, drafts.show(draft, me.address))
         if not turn.out and not turn.told:
             say(turn, UNCLEAR)
 

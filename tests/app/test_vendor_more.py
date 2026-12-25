@@ -5,11 +5,12 @@ import pytest
 from test_steps import saved
 from test_vendor import everyone, told
 
+from agentkit import drafts
 from agentkit.messages import Outbound
 from agentkit.storage import db
 from saathi.app import sample, vendor
 from saathi.app.settings import settings
-from saathi.modules import complaints
+from saathi.modules import complaints, people
 
 ASKED = ("it is working now", "yes")
 
@@ -186,4 +187,34 @@ def test_a_vendors_photo_is_not_lost_in_silence(gym, run):
         t = await told(gym)
         assert await t.say("", who="fitworld", kind="photo") == [vendor.NO_PHOTO]
         assert (await t.say("tuesday", who="fitworld", kind="photo"))[-1] == vendor.NO_PHOTO
+    run(work())
+
+
+def test_a_manager_with_another_question_open_hears_that_one_waits(gym, run):
+    async def work():
+        t = await told(gym)
+        suresh = await people.at("console:suresh")
+        async with db.tx(gym) as c:
+            await drafts.start(c, suresh, "assets.register", {})                  # "What is it called?" stays open
+        before = len(t.sent)
+        await t.say("it is working now")
+        await t.say("yes")
+        got = [m.text for m in t.sent[before:] if m.to == "console:suresh"]
+        assert got[0].startswith("Ravi says that Treadmill 3") and "after you answer this" in got[0], got
+        assert got[1] == "What is it called?"                                    # and what he has to answer first
+        assert any("Treadmill 3" in m and "close" in m.lower() for m in await t.say("no", who="suresh"))
+    run(work())
+
+
+@pytest.mark.parametrize("action", ["assets.register", "cover.record"])
+def test_leaving_a_half_filled_form_does_not_fail(gym, run, action):
+    async def work():
+        t = await told(gym)
+        suresh = await people.at("console:suresh")
+        async with db.tx(gym) as c:
+            await drafts.start(c, suresh, action, {})
+        assert len(await t.say("no", who="suresh")) == 1                          # they had not seen it: it is shown
+        assert await t.say("no", who="suresh")                                    # now it is an answer
+        async with db.tx(gym) as c:
+            assert not await drafts.current(c, suresh)
     run(work())
