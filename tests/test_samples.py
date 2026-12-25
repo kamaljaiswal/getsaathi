@@ -1,4 +1,5 @@
 """Another kind of place needs one file in sample/ and no code: every file there must load and take a report."""
+import re
 from pathlib import Path
 
 import pytest
@@ -16,6 +17,8 @@ FILES = sorted((Path(__file__).parent.parent / "sample").glob("*.yaml"))
 @pytest.mark.parametrize("file", FILES, ids=lambda f: f.stem)
 def test_every_sample_place_works(gym, run, file):
     place = sample.read(file)
+    if brand := place.get("brand"):
+        assert (file.parent / "photos" / brand["logo"]).is_file() and all(re.fullmatch("#[0-9a-f]{6}", brand[k]) for k in ("colour", "dark"))
     tenant = sample.load(settings().owner_url, file, prefix=f"try-{file.stem}")
     drafts.register(MODULES)
 

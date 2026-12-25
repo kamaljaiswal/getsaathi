@@ -14,6 +14,14 @@ const ROLES = {
 const chats = {};          // role -> its parts on the page
 let state = null, timer = 0, noteTimer = 0, tab = "staff", asked = 0;
 
+// The place's own colour and logo, when it has them.
+function wear(brand) {
+  const root = document.documentElement.style;
+  if (brand) { root.setProperty("--brand", brand.colour); root.setProperty("--on-brand", "#ffffff"); } else { root.removeProperty("--brand"); root.removeProperty("--on-brand"); }
+  $("logo").hidden = !brand;
+  if (brand) $("logo").src = `/api/pictures/${brand.logo}`;
+}
+
 function note(text) {
   $("note").textContent = text;
   clearTimeout(noteTimer);
@@ -33,8 +41,9 @@ async function welcome() {
   $("demo").hidden = $("panel").hidden = $("morning").hidden = $("again").hidden = true;
   $("welcome").hidden = false;
   $("place").textContent = "";
+  wear(null);
   $("places").replaceChildren(...(await call("/demo/places")).map((p) =>
-    el("button", { type: "button", onclick: () => start(p.id) }, el("b", { textContent: p.name }),
+    el("button", { type: "button", onclick: () => start(p.id) }, p.logo && el("img", { src: `/api/pictures/${p.logo}`, alt: "" }), el("b", { textContent: p.name }),
       el("span", { textContent: `${p.about}. ${p.things} things to look after.` }))));
 }
 
@@ -134,6 +143,7 @@ function show(got) {
   $("welcome").hidden = true;
   $("demo").hidden = $("panel").hidden = $("morning").hidden = $("again").hidden = false;
   $("place").textContent = got.place;
+  wear(got.brand);
   for (const [role, part] of Object.entries(chats)) {
     const people = got.people.filter((p) => p.role === role);
     if (!people.some((p) => p.key === part.key)) part.key = people[0] && people[0].key;
@@ -161,7 +171,7 @@ function drawChat(role, part) {
   if (!me) return;
   const talk = state.talk.filter((m) => m.who === part.key);
   const [title, hint] = ROLES[role];
-  part.title.replaceChildren(me.name, el("small", { textContent: title }));
+  part.title.replaceChildren(el("span", { className: "face", ariaHidden: "true", textContent: me.name.slice(0, 2).toUpperCase() }), me.name, el("small", { textContent: title }));
   const rows = [];
   for (const m of talk) {
     if (m.photo) rows.push(el("img", { className: "msg mine photo", src: `/demo/photo/${encodeURIComponent(m.photo)}`, alt: "A photo that was sent" }));

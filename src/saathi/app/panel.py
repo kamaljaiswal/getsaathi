@@ -47,8 +47,8 @@ def _fresh(response: Response) -> None:
 async def me(signed=Depends(here)) -> dict:
     who, member = signed
     async with db.tx(who.tenant) as c:
-        place = await db.one(c, "select name, visitor is not null as made_up from tenant where id = %s", who.tenant)
-    return {"name": who.name, "rank": member.rank, "place": place["name"], "simulation": place["made_up"]}
+        place = await db.one(c, "select name, brand, visitor is not null as made_up from tenant where id = %s", who.tenant)
+    return {"name": who.name, "rank": member.rank, "place": place["name"], "brand": place["brand"], "simulation": place["made_up"]}
 
 
 @router.get("/api/home", dependencies=[Depends(_fresh)])
@@ -87,9 +87,9 @@ async def photo(id: int, signed=Depends(here)) -> Response:
 @router.get("/api/pictures/{name}")
 async def picture(name: str) -> Response:
     """A sample picture, the same for everybody. A place's own photos and bills are under /api/files."""
-    if not re.fullmatch(r"[a-z0-9-]+\.jpg", name) or not (PICTURES / name).is_file():
+    if not re.fullmatch(r"[a-z0-9-]+\.(jpg|svg)", name) or not (PICTURES / name).is_file():
         raise HTTPException(404)
-    return FileResponse(PICTURES / name)
+    return FileResponse(PICTURES / name, headers={"Content-Security-Policy": "default-src 'none'", "X-Content-Type-Options": "nosniff"})
 
 
 @router.get("/api/repairs", dependencies=[Depends(_fresh)])

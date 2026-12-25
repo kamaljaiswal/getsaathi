@@ -1,5 +1,6 @@
 "use client";
 import { type FormEvent, useEffect, useRef, useState } from "react";
+import { Mark } from "@/components/Mark";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -53,7 +54,7 @@ export default function SignIn() {
   return (
     <div className="flex min-h-screen flex-col md:flex-row">
       <section className="flex flex-col gap-3 bg-sidebar p-6 text-lg text-sidebar-foreground md:basis-2/5 md:p-14">
-        <div className="font-heading text-4xl font-bold text-white">Saathi</div>
+        <div className="flex items-center gap-3 font-heading text-4xl font-bold text-white"><Mark className="size-11" />Saathi</div>
         <p>Your things, papers and repairs in one place.</p>
         <p className="mt-auto hidden text-sm md:block">Only numbers that your owner or admin has added can sign in.</p>
       </section>

@@ -80,7 +80,7 @@ def test_a_code_opens_the_door_once(phones, run):
             assert r.status_code == 200 and "httponly" in cookie and "samesite=lax" in cookie
             await settle()
             assert "new device" in phones[-1]["text"]["body"]
-            assert (await b.get("/api/me")).json() == {"name": "Suresh", "rank": "owner", "place": "Pragati Gym", "simulation": False}
+            assert (await b.get("/api/me")).json() == {"name": "Suresh", "rank": "owner", "place": "Pragati Gym", "brand": {"logo": "pragati-logo.svg", "colour": "#c2410c", "dark": "#1c1917"}, "simulation": False}
             assert (await other.post("/api/signin", json={"number": SURESH, "code": code})).status_code == 401      # used
             stolen = dict(b.cookies)
             assert (await b.post("/api/signout")).status_code == 200

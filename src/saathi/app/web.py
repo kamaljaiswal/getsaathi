@@ -89,14 +89,14 @@ async def page() -> FileResponse:
 
 @router.get("/page/{name}")
 async def part(name: str) -> FileResponse:
-    if name not in ("app.js", "app.css"):
+    if name not in ("app.js", "app.css", "mark.svg"):
         raise HTTPException(404)
     return FileResponse(PAGE / name, headers=SAFE)
 
 
 @router.get("/demo/places")
 async def choices() -> list[dict]:
-    return [{"id": id, "name": p["place"], "about": p.get("about", ""), "things": len(p["assets"])} for id, p in places().items()]
+    return [{"id": id, "name": p["place"], "about": p.get("about", ""), "things": len(p["assets"]), "logo": p.get("brand", {}).get("logo")} for id, p in places().items()]
 
 
 @router.post("/demo/start")
@@ -216,13 +216,14 @@ async def state(request: Request, response: Response, seen: str = "") -> dict:
         mark = await web.mark(c, addresses)
         if mark == seen:
             return {"started": True, "same": True}
-        name = (await db.one(c, "select name from tenant where id = %s", tenant))["name"]
+        place = await db.one(c, "select name, brand from tenant where id = %s", tenant)
+        name = place["name"]
         talk = await web.talk(c, addresses)
         manager = (await people.managers(c))[0]
         shown = await board(c, manager)
     key = lambda address: address.rsplit(":", 1)[1]  # noqa: E731
     tries = next((p.get("try", {}) for p in places().values() if p["place"] == name), {})
-    return {"started": True, "mark": mark, "place": name, "board": shown, "left": MESSAGES - sum(m["mine"] for m in talk),
+    return {"started": True, "mark": mark, "place": name, "brand": place["brand"], "board": shown, "left": MESSAGES - sum(m["mine"] for m in talk),
             "people": [{"key": key(p["address"]), "name": p["name"], "role": p["role"], "try": tries.get(key(p["address"]), [])} for p in cast],
             "talk": [m | {"who": key(m["who"])} for m in talk]}
 

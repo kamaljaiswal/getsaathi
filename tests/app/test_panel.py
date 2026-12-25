@@ -14,7 +14,7 @@ def test_home_shows_what_needs_a_manager(site, run):
     async def work():
         async with browser() as b:
             t = await begin(b)
-            assert (await b.get("/api/me")).json() == {"name": "Suresh", "rank": "owner", "place": "Pragati Gym", "simulation": True}
+            assert (await b.get("/api/me")).json() == {"name": "Suresh", "rank": "owner", "place": "Pragati Gym", "brand": {"logo": "pragati-logo.svg", "colour": "#c2410c", "dark": "#1c1917"}, "simulation": True}
             await make(t, "update complaint set told_at = timestamptz '2026-12-28 09:00+05:30'")       # the tests' own day
             home = (await b.get("/api/home")).json()
             assert home["needs"] == [] and home["question"] is None and home["day"] == "Monday, 28 December 2026"

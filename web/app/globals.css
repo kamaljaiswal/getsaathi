@@ -24,7 +24,7 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--primary);
-  --color-sidebar: #12332f;
+  --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: #c5d8d3;
   --color-success: #dcebe7;
   --color-success-foreground: #0b4f47;
@@ -45,6 +45,7 @@
   --foreground: #16181d;
   --card: #fff;
   --primary: #0f6e63;
+  --sidebar: #0b2b28;
   --muted: #efefea;
   --muted-foreground: #4b5160;
   --border: #e2e2dc;

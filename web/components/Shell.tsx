@@ -2,8 +2,10 @@
 import { BookOpen, Box, House, type LucideIcon, Wrench } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect } from "react";
 import { Ask } from "@/components/Ask";
+import { Mark } from "@/components/Mark";
+import { Profile } from "@/components/Profile";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
@@ -11,7 +13,6 @@ import { api } from "@/lib/api";
 import type { Page } from "@/lib/usePage";
 import { cn } from "@/lib/utils";
 
-const RANK = { owner: "Owner", admin: "Admin", staff: "Staff" };
 const PAGES: { href: string; also?: string; label: string; icon: LucideIcon }[] = [      // each new page adds its line. `also`: pages below it
   { href: "/", label: "Home", icon: House },
   { href: "/assets", also: "/asset", label: "Assets", icon: Box },
@@ -23,6 +24,13 @@ const PAGES: { href: string; also?: string; label: string; icon: LucideIcon }[] 
 export function Shell({ on, title, children }: { on: Page; title: string; children: () => ReactNode }) {
   const path = usePathname().replace(/\/$/, "") || "/";
   const { me, page, told, error, act, busy } = on;
+  const brand = me?.brand;
+  useEffect(() => {                         // on the whole page, so that menus and dialogs wear it too
+    if (!brand) return;
+    const root = document.documentElement.style;
+    root.setProperty("--primary", brand.colour); root.setProperty("--sidebar", brand.dark);
+    return () => { root.removeProperty("--primary"); root.removeProperty("--sidebar"); };
+  }, [brand?.colour, brand?.dark]);
   if (!me || !page) {
     return (
       <div role="status" className="flex min-h-screen flex-col items-center justify-center gap-4 p-6 text-center text-muted-foreground">
@@ -39,7 +47,10 @@ export function Shell({ on, title, children }: { on: Page; title: string; childr
     <div className="flex min-h-screen flex-col md:flex-row">
       <title>{`${title} · Saathi`}</title>
       <nav aria-label="Main" className="flex shrink-0 items-center justify-between gap-4 bg-sidebar px-4 py-3 text-sm text-sidebar-foreground md:sticky md:top-0 md:h-screen md:w-56 md:flex-col md:items-stretch md:justify-start md:gap-6 md:px-3 md:py-6">
-        <div className="min-w-0 md:px-3"><div className="font-heading text-2xl font-bold text-white">Saathi</div><div className="truncate">{me.place}</div></div>
+        <div className="flex min-w-0 items-center gap-3 md:px-2">
+          {me.brand ? <img src={`/api/pictures/${me.brand.logo}`} alt="" className="size-10 shrink-0 rounded-lg" /> : <Mark className="size-10" />}
+          <div className="min-w-0"><div className="truncate font-heading text-lg leading-tight font-bold text-white">{me.place}</div><div className="flex items-center gap-1.5">with Saathi</div></div>
+        </div>
         <div className="fixed inset-x-0 bottom-0 z-20 flex bg-sidebar p-1.5 md:static md:flex-col md:gap-1 md:p-0">
           {PAGES.map((p) => {
             const here = path === p.href || path === p.also;
@@ -51,10 +62,7 @@ export function Shell({ on, title, children }: { on: Page; title: string; childr
             );
           })}
         </div>
-        <div className="flex items-center gap-3 md:mt-auto md:flex-col md:items-start md:gap-1 md:px-3">
-          <div className="hidden md:block"><div className="font-semibold text-white">{me.name}</div><div>{RANK[me.rank]}</div></div>
-          <button className="min-h-11 whitespace-nowrap text-white underline-offset-4 hover:underline md:min-h-8" onClick={leave}>{me.simulation ? "Back to the chats" : "Sign out"}</button>
-        </div>
+        <div className="md:mt-auto"><Profile me={me} onLeave={leave} /></div>
       </nav>
       <main className="mx-auto flex w-full max-w-6xl min-w-0 flex-1 flex-col gap-6 px-4 pt-4 pb-24 md:px-8 md:py-8">
         {me.simulation && <Alert variant="warning">Simulation: this place, its people and its vendors are made up. Nothing here reaches a real phone.</Alert>}
