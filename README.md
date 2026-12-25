@@ -143,7 +143,7 @@ It stays off until the four WhatsApp values in `.env.example` are set. Point the
 
 ## The admin panel
 
-At `/admin`. People sign in with their WhatsApp number and a 6-digit code: no passwords. Only numbers in `WHATSAPP_ALLOWED` that belong to somebody in the place get one, and the page never says which numbers it knows. Staff see their own reports; managers see what is stuck, read a reminder before it goes to the vendor, and close repairs. Its questions are the same drafts as in the chat, so a yes in one place settles it in both.
+At `/admin`. People sign in with their WhatsApp number and a 6-digit code: no passwords. Only numbers in `WHATSAPP_ALLOWED` that belong to somebody in the place get one, and the page never says which numbers it knows. Staff see their own reports; managers see what is stuck, read a reminder before it goes to the vendor, and close repairs. On the People page an admin can change names, languages, roles, vendors' consent and WhatsApp numbers: only numbers on the approved list, and only an owner changes an admin. Its questions are the same drafts as in the chat, so a yes in one place settles it in both.
 
 It is written in Next.js in `web/`, and served as plain files by the Python app. For the code, name your approved Meta "authentication" template in `WHATSAPP_OTP_TEMPLATE`. Without one, a code only reaches people who wrote in the last 24 hours.
 
@@ -164,7 +164,7 @@ On a thing's page, a manager can add its bill as a PDF or a photo. With `SARVAM_
 
 - WhatsApp voice notes are built but not yet tried on WhatsApp.
 - There is no telephone number for calls in or out.
-- People and vendors can be seen in the panel, not added or changed there. There are no report pages.
+- People and vendors can be changed in the panel, not yet added or removed there. There are no report pages.
 - The fine print of a warranty paper is not searched: its dates, parts and exclusions are kept.
 
 ## Progress

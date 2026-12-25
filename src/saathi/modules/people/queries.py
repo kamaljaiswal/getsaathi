@@ -38,5 +38,12 @@ async def remember_language(c, id: int, language: str, own_letters: bool = True)
     await c.execute("update person set language = %s, own_letters = %s where id = %s", (language, own_letters, id))
 
 
+async def change(c, id: int, name: str, role: str, language: str, address: str | None) -> None:
+    """A new number is noted: for a day nothing about people may be changed from it."""
+    await c.execute("update person set name = %s, role = %s, language = %s, own_letters = own_letters or language <> %s,"
+                    " number_changed_at = case when address is distinct from %s then now() else number_changed_at end, address = %s"
+                    " where id = %s", (name, role, language, language, address, address, id))
+
+
 def _caller(row: dict) -> Caller:
     return Caller(row["tenant"], row["id"], row["name"], row["role"], row["address"] or "", row["language"], row["own_letters"])

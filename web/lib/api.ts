@@ -31,10 +31,9 @@ export type Asset = State & {
 export type Repairs = { open: Repair[]; closed: Repair[] };
 export type Guidance = { answers: { id: number; question: string; answer: string }[]; documents: { id: number; title: string; parts: number; added: string }[] };
 export type Found = { answers: Guidance["answers"]; passages: { title: string; body: string }[] };
-export type Team = {
-  people: { id: number; name: string; rank: Me["rank"]; reached: string; language: string }[];
-  vendors: { id: number; name: string; reached: string; messages: boolean; calls: boolean; language: string }[];
-};
+export type Person = { id: number; name: string; rank: Me["rank"]; reached: string; language: string; may: { edit: boolean; rank: boolean; number: boolean } };
+export type Firm = { id: number; name: string; reached: string; messages: boolean; calls: boolean; language: string };
+export type Team = { people: Person[]; vendors: Firm[]; languages: { code: string; name: string }[]; numbers: boolean };
 export type Told = { question: Question | null; told: string[] };
 
 export class Problem extends Error {
@@ -65,6 +64,8 @@ export const api = {
   guidance: () => call<Guidance & { question: Question | null }>("/api/guidance"),
   tryGuidance: (q: string) => call<Found>(`/api/guidance/try?q=${encodeURIComponent(q)}`),
   team: () => call<Team & { question: Question | null }>("/api/team"),
+  changePerson: (id: number, given: { name: string; language: string; rank: string; number: string | null }) => call<Told>(`/api/team/people/${id}`, given),
+  changeVendor: (id: number, given: { name: string; language: string; number: string | null; messages: boolean; calls: boolean }) => call<Told>(`/api/team/vendors/${id}`, given),
   addAnswer: (question: string, answer: string) => call<Told>("/api/guidance/answers", { question, answer }),
   addAnswers: (file: File) => call<Told>(`/api/guidance/answers/csv?name=${encodeURIComponent(file.name)}`, file),
   addDocument: (file: File) => call<Told>(`/api/guidance/documents?name=${encodeURIComponent(file.name)}`, file),

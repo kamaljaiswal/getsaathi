@@ -51,5 +51,13 @@ async def add(c, me: Caller, name: str) -> Vendor:
     return _vendor(await db.one(c, "insert into vendor (tenant, name) values (%s, %s) returning *", me.tenant, name))
 
 
+async def change(c, id: int, name: str, language: str, address: str | None, messages: bool, calls: bool) -> None:
+    """The day they agreed stays, unless the number is new: then it is the day this was written down."""
+    await c.execute("update vendor set name = %s, language = %s, own_letters = own_letters or language <> %s,"
+                    " messages_ok_at = case when not %s then null when address is distinct from %s then now() else coalesce(messages_ok_at, now()) end,"
+                    " calls_ok_at = case when not %s then null when address is distinct from %s then now() else coalesce(calls_ok_at, now()) end,"
+                    " address = %s where id = %s", (name, language, language, messages, address, calls, address, address, id))
+
+
 def _vendor(r: dict) -> Vendor:
     return Vendor(r["id"], r["name"], r["address"], r["language"], r["messages_ok_at"] is not None, r["calls_ok_at"] is not None)
