@@ -16,6 +16,12 @@ async def buy(c, id: int, bought: date | None, price: Decimal | None, seller: st
                              bought, price, seller, invoice, model, serial, id))
 
 
+async def plate(c, id: int, model: str | None, serial: str | None) -> None:
+    """The model and serial number from a paper, where we have none yet: what is on record stays."""
+    await c.execute("update asset set model = coalesce(nullif(model, ''), %s), serial = coalesce(nullif(serial, ''), %s) where id = %s",
+                    (model or None, serial or None, id))
+
+
 async def bill(c, id: int, file: int) -> bool:
     return bool(await db.one(c, "update asset set invoice_file = %s where id = %s returning id", file, id))
 

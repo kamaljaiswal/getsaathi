@@ -19,7 +19,7 @@ SMALL = set("the a an is are left out part parts except excluding and yes".split
 UNSURE = set("only just bas sirf matra covered covers cover included includes not".split())      # it may mean the opposite
 SAME = set("same before earlier previous old wahi wohi pehle pahle ade hinde वही पहले ಅದೇ ಹಿಂದೆ".split())
 WITH = re.compile(r"^(?:it is |its |it's )?(?:with|from|by)\s+|\s+(?:se|ke saath|jothe|inda)$", re.IGNORECASE)
-MORE = ("kind", "vendor", "until", "since", "left_out", "by", "source", "file", "exclusions", "periods")
+MORE = ("kind", "vendor", "until", "since", "left_out", "by", "source", "file", "exclusions", "periods", "model", "serial")
 
 
 class Record:
@@ -88,7 +88,7 @@ class Record:
         if photo:
             says = f"I read this on the paper. {says.removesuffix('It covers everything.').strip()}{paper.details(data, starts)}"
         if name and not asset:
-            says += f" {name} is new here, so I will add it {data['place']}, with the tag {tag}."
+            says += f" {name} is new here, so I will add it with the tag {tag}. Kept: {data['place']}."
         if after:
             says += f" It follows the one that ends on {rules.day(after, None)}."
         if not vendor:
@@ -141,6 +141,7 @@ class Record:
         vendor = vendors.named(data["vendor"], await vendors.everyone(c)) or await vendors.add(c, me, data["vendor"])
         starts, ends = data["starts"] and date.fromisoformat(data["starts"]), date.fromisoformat(data["ends"])
         asset = data["asset"] or await assets.add(c, me, data["thing"], data["place"])
+        await assets.plate(c, asset, data.get("model"), data.get("serial"))
         own = paper.periods(data, starts)
         told_of = {p: False for p in parts(data["left_out"])} | {p: end > ends for p, end in own}
         lines = [(starts, ends, told_of, None if data["left_out"] == "?" else True, data.get("exclusions"), data.get("source"))]

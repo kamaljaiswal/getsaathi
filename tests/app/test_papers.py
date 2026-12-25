@@ -74,7 +74,7 @@ def test_a_card_is_read_shown_and_saved_after_the_yes(gym, run):
         assert got[0] == papers.READING and got[1].startswith("Which one") and got[1].endswith("Or is it a new one?")
         [shown] = await t.say("treadmill 2", "suresh")
         assert shown == ("I read this on the paper. Treadmill 2: warranty with FitWorld, from 5 December 2026 until 4 December 2028."
-                         " The drive motor is covered until 4 December 2031. The running belt is covered until 4 June 2027. It does not cover water damage. Shall I save it?")
+                         " Cover for the drive motor runs until 4 December 2031. Cover for the running belt runs until 4 June 2027. It does not cover water damage. Shall I save it?")
         assert not await rows(gym, "select id from contract where file is not null")
         assert (await t.say("yes", "suresh"))[0] == "Saved: Treadmill 2 has FitWorld's warranty until 4 December 2028."
         assert len(await rows(gym, "select id from contract where file is not null")) == 3 and stand.sent == 1
@@ -92,7 +92,7 @@ def test_a_card_of_something_new_adds_it_too(gym, run):
         t, _ = await begin(CARD | {"thing": "generator", "parts": []})
         assert "I have none of that name" in (await t.say("", "suresh", "photo"))[-1]
         [shown] = await t.say("behind the desk", "suresh")
-        assert "Generator is new here, so I will add it behind the desk, with the tag G1." in shown
+        assert "Generator is new here, so I will add it with the tag G1. Kept: behind the desk." in shown
         await t.say("yes", "suresh")
         [a] = await rows(gym, "select a.name, a.place, k.file from asset a join contract k on k.asset = a.id where a.tag = 'G1'")
         assert a["name"] == "Generator" and a["place"] == "behind the desk" and a["file"]
@@ -247,5 +247,28 @@ def test_a_part_that_they_say_is_left_out(gym, run):
             me = next(p for p in await people.everyone(c) if p.name == "Suresh")
             await drafts.fill(c, me, "cover.record", {"left_out": "belt"}, lambda was: True)
             shown = (await drafts.current(c, me)).summary
-        assert "It covers everything except belt. The drive motor is covered until" in shown and "running belt" not in shown
+        assert "It covers everything except belt. Cover for the drive motor runs until" in shown and "running belt" not in shown
+    run(work())
+
+
+def test_the_model_and_serial_on_a_card_are_kept(gym, run):
+    async def work():
+        t, _ = await begin(CARD | {"thing": "generator", "parts": [], "model": "GX-5", "serial": "SN-77"})
+        await t.say("", "suresh", "photo")
+        [shown] = await t.say("behind the desk", "suresh")
+        assert "On it: model GX-5, serial SN-77." in shown
+        await t.say("yes", "suresh")
+        assert await rows(gym, "select model, serial from asset where tag = 'G1'") == [{"model": "GX-5", "serial": "SN-77"}]
+    run(work())
+
+
+def test_a_card_does_not_change_what_is_on_record(gym, run):
+    async def work():
+        async with db.tx(gym) as c:
+            await c.execute("update asset set model = 'OLD-1', serial = null where tag = 'T2'")
+        t, _ = await begin(CARD | {"model": "NEW-2", "serial": "SN-9"})
+        await t.say("", "suresh", "photo")
+        await t.say("treadmill 2", "suresh")
+        await t.say("yes", "suresh")
+        assert await rows(gym, "select model, serial from asset where tag = 'T2'") == [{"model": "OLD-1", "serial": "SN-9"}]
     run(work())

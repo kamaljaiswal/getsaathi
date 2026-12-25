@@ -20,6 +20,8 @@ FIELDS = {"type": "object", "properties": {
     "thing": _text("What kind of thing it is for, in one or two plain English words in small letters, such as 'generator' or 'water pump'. Not the brand or the model"),
     "start": _text("Date of purchase, or start date, as YYYY-MM-DD. The page uses Indian day/month/year order. Empty if none is written"),
     "end": _text("End date as YYYY-MM-DD, only if one is written. Never work it out"),
+    "model": _text("Model name or number of the thing, exactly as written. Empty if none is written"),
+    "serial": _text("Serial number of the thing, exactly as written. Not an invoice or card number. Empty if none is written"),
     "months": {"type": "number", "description": "Period in months for the whole thing, or for all other parts. Empty if not written"},
     "parts": {"type": "array", "description": "Only parts with a period of their own", "items": {"type": "object", "properties": {
         "part": _text("The part in one or two plain English words, such as 'motor'"), "months": {"type": "number", "description": "Its period in months"}}}},
@@ -36,7 +38,8 @@ def meaning(got: dict, file: int) -> dict | None:
     parts = [p for p in parts if p[0] and p[1] and p[1] != months][:8]
     left = [w for w in (_clean(x, 40) for x in got.get("not_covered") or []) if w][:8]
     data = {"kind": kind, "vendor": company, "thing": _clean(got.get("thing"), 40), "until": end or (f"{months} months" if months else ""),
-            "since": _day(got.get("start")), "left_out": "nothing" if parts or left else "?", "exclusions": ", ".join(left), "periods": parts}
+            "since": _day(got.get("start")), "left_out": "nothing" if parts or left else "?", "exclusions": ", ".join(left), "periods": parts,
+            "model": _clean(got.get("model"), 60), "serial": _clean(got.get("serial"), 60)}
     return {k: v for k, v in data.items() if v} | {"file": file}
 
 
@@ -60,7 +63,9 @@ def periods(data: dict, starts: date | None) -> list[tuple[str, date]]:
 
 def details(data: dict, starts: date | None) -> str:
     """What the paper says besides its own days."""
-    text = "".join(f" The {part} is covered until {rules.day(ends, None)}." for part, ends in periods(data, starts))
+    text = "".join(f" Cover for the {part} runs until {rules.day(ends, None)}." for part, ends in periods(data, starts))
+    plate = ", ".join(f"{name} {data[name]}" for name in ("model", "serial") if data.get(name))
+    text += f" On it: {plate}." if plate else ""
     return text + (f" It does not cover {data['exclusions']}." if data.get("exclusions") else "")
 
 
