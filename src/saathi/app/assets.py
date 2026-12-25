@@ -36,6 +36,7 @@ async def everything(c, me: Caller) -> list[dict]:
     firms = {v.id: v for v in await vendors.everyone(c)}
     papers, spent = await cover.papers(c), await complaints.spent(c, me)
     owned, pictures = await complaints.ownership(c, me), await assets.pictures(c)
+    bought = await assets.all_bought(c)
     out = []
     for a in await assets.everything(c):
         own = [k for k in papers if k.asset == a.id]
@@ -45,6 +46,7 @@ async def everything(c, me: Caller) -> list[dict]:
                 "cover": f"{cover.KINDS[k.kind].capitalize() if k.kind != 'amc' else 'AMC'} to {_day(k.ends)}" if k else None,
                 "ended": f"{cover.KINDS[last.kind].capitalize() if last.kind != 'amc' else 'AMC'} ended {_day(last.ends)}" if last else None,
                 "ending": bool(k and (k.ends - today).days <= SOON)} | _state(broken.get(a.id))
+        line["find"] = " ".join(x for x in (bought[a.id]["model"], bought[a.id]["serial"], me.role == "manager" and bought[a.id]["invoice"]) if x)     # bills: admins only
         out.append(line | ({"spent": float(spent.get(a.id, 0)), "total": float(owned[a.id]["total"])} if me.role == "manager" else {}))
     return out
 

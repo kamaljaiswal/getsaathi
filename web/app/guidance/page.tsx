@@ -50,8 +50,8 @@ export default function GuidancePage() {
               {!answers.length && <Nothing title="No answers yet" />}
             </Rows>
           </Section>
-          <Section title={`Documents (${documents.length})`} sub="A manual, a rule book or a note. Agents look passages up by keyword.">
-            {admin && <Upload label="Drop a document here" hint="PDF, text or Markdown, up to 2 MB. A scanned page cannot be read yet." accept=".pdf,.txt,.md"
+          <Section title={`Documents (${documents.length})`} sub="A manual, a rule book or a note. Agents look passages up by meaning, so the words need not match.">
+            {admin && <Upload label="Drop a document here" hint="PDF, text or Markdown, up to 2 MB. Its text goes to Sarvam to be made searchable. A scanned page cannot be read yet." accept=".pdf,.txt,.md"
               busy={on.busy && !!sending} working={`Reading ${sending}…`}
               onFile={(file) => { setSending(file.name); on.act(async () => { try { return await api.addDocument(file); } finally { setSending(""); } }); }} />}
             <Rows>
@@ -87,7 +87,7 @@ function Try() {
     <Card className="gap-3 px-5 shadow-xs">
       <form onSubmit={look} className="flex flex-wrap items-end gap-3">
         <Field className="min-w-0 flex-1 basis-60">
-          <FieldLabel htmlFor="try">Try a question, in English</FieldLabel>
+          <FieldLabel htmlFor="try">Try a question</FieldLabel>
           <Input id="try" required minLength={2} maxLength={200} value={words} placeholder="When is the water tank cleaned?" onChange={(e) => { setWords(e.target.value); setFound(null); }} />
         </Field>
         <Button type="submit" variant="outline"><Search aria-hidden />See what is found</Button>

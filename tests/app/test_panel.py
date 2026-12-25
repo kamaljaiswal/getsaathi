@@ -184,3 +184,17 @@ def test_the_people_page_is_for_admins_and_shows_no_whole_number(site, run):
             b.cookies.set("saathi", await kit.open_session(t, staff.id))
             assert (await b.get("/api/team")).status_code == 403
     run(work())
+
+
+def test_a_thing_is_found_by_its_serial_and_only_an_admin_by_its_bill(site, run):
+    async def work():
+        async with browser() as b:
+            t = await begin(b)
+            line = next(a for a in (await b.get("/api/assets")).json()["assets"] if a["tag"] == "T3")
+            assert "SAMPLE-T2001" in line["find"] and "INV-120" in line["find"]
+            async with db.tx(t) as c:
+                ravi = next(p for p in await people.everyone(c) if p.name == "Ravi")
+            b.cookies.set("saathi", await kit.open_session(t, ravi.id))
+            line = next(a for a in (await b.get("/api/assets")).json()["assets"] if a["tag"] == "T3")
+            assert "SAMPLE-T2001" in line["find"] and "INV-120" not in line["find"]
+    run(work())

@@ -7,7 +7,7 @@ from pydantic import Field
 
 from agentkit.identity import Caller, caller
 from agentkit.storage.db import tx
-from saathi.modules.guidance import queries
+from saathi.modules.guidance import meaning, queries
 
 router = FastMCP("guidance", mask_error_details=True)
 
@@ -21,9 +21,10 @@ async def search(
 
     For what to do, who to call, rules of the place and what a manual says. Answer only from what this gives.
     """
+    close = await meaning.of_question(words[:200])
     async with tx(me.tenant) as c:
         common = await queries.like(c, words[:200])
-        found = await queries.search(c, words[:200])
+        found = await queries.search(c, words[:200], close)
     lines = [f"Approved answer to \"{a.question}\": {a.answer}" for a in common]
     lines += [f"From the document \"{p['title']}\": {p['body']}" for p in found]
     return "\n".join(lines) or "Nothing is written about that. Say that you do not know, and that they can ask the admin."

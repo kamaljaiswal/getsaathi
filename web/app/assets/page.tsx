@@ -27,12 +27,12 @@ export default function AssetsPage() {
     <Shell on={on} title="Assets">{() => {
       const all = on.page!.assets, money = on.me!.rank !== "staff";
       const typed = words.toLowerCase().split(/\s+/).filter(Boolean);
-      const rows = all.filter(FILTERS[pick][1]).filter((a) => typed.every((w) => `${a.tag} ${a.name} ${a.place} ${a.call ?? ""}`.toLowerCase().includes(w)));
+      const rows = all.filter(FILTERS[pick][1]).filter((a) => typed.every((w) => `${a.tag} ${a.name} ${a.place} ${a.call ?? ""} ${a.find}`.toLowerCase().includes(w)));
       return <>
         <PageHead title="Assets" sub={`${all.length} things to look after, and who to call first for each.`} action={<Button disabled={on.waiting} onClick={() => on.act(api.add)}>Add an asset</Button>} />
         <div className="flex flex-wrap items-center gap-3">
-          <label htmlFor="find" className="sr-only">Find by name, place or vendor</label>
-          <Input id="find" type="search" className="flex-1 basis-60" value={words} placeholder="Find by name, place or vendor" onChange={(e) => setWords(e.target.value)} />
+          <label htmlFor="find" className="sr-only">Find by name, place, vendor, model, serial or bill number</label>
+          <Input id="find" type="search" className="flex-1 basis-60" value={words} placeholder="Name, place, vendor, model, serial or bill number" onChange={(e) => setWords(e.target.value)} />
           <ToggleGroup variant="outline" className="flex-wrap" aria-label="Show" value={[String(pick)]} onValueChange={(v) => v.length && setPick(Number(v[0]))}>
             {FILTERS.map(([name, test], i) => <ToggleGroupItem key={name} value={String(i)} className="h-11 bg-card px-3 aria-pressed:bg-primary aria-pressed:text-primary-foreground md:h-10">{name} ({all.filter(test).length})</ToggleGroupItem>)}
           </ToggleGroup>

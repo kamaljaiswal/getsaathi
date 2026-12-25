@@ -1,5 +1,6 @@
 """The admin's guidance in the panel. Everyone signed in may read it; only an admin may change it."""
 import asyncio
+import time
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, Field
@@ -13,6 +14,17 @@ from saathi.modules import guidance
 router = APIRouter(prefix="/api/guidance")
 ANSWERS, DOCUMENTS = 50, 20      # for each place
 BIGGEST = 2_000_000
+MADE_UP_PARTS, MADE_UP_A_DAY = 40, 1500     # passages embedded: of one document, and of all made-up places in a day
+_embedded: list[tuple[float, int]] = []     # when and how many; one process serves the app
+
+
+def _room_for_a_visitor(parts: int) -> bool:
+    """It costs money, and anybody can make a made-up place."""
+    _embedded[:] = [(t, n) for t, n in _embedded if time.monotonic() - t < 86400]
+    if parts > MADE_UP_PARTS or sum(n for _, n in _embedded) + parts > MADE_UP_A_DAY:
+        return False
+    _embedded.append((time.monotonic(), parts))
+    return True
 
 
 class Written(BaseModel):
@@ -36,9 +48,10 @@ async def everything(signed=Depends(here)) -> dict:
 
 @router.get("/try")
 async def try_a_question(q: str = Query(min_length=2, max_length=200), who: Caller = Depends(admin)) -> dict:
-    """What a question would find, so an admin can check what they have written. No model is asked."""
+    """What a question would find, so an admin can check what they have written. No agent is asked."""
+    close = await guidance.meaning.of_question(q)
     async with db.tx(who.tenant) as c:
-        return {"answers": [vars(a) for a in await guidance.like(c, q)], "passages": await guidance.search(c, q)}
+        return {"answers": [vars(a) for a in await guidance.like(c, q)], "passages": await guidance.search(c, q, close)}
 
 
 @router.post("/answers", dependencies=[Depends(ours)])
@@ -64,12 +77,23 @@ async def add_document(request: Request, name: str = Query(min_length=1, max_len
         parts = guidance.passages(await asyncio.to_thread(guidance.read, name, bytes(raw)))
     except guidance.Unreadable as e:
         raise HTTPException(422, str(e)) from None
+    title = " ".join(name.split())
     async with db.tx(who.tenant) as c:
-        if len(await guidance.documents(c)) >= DOCUMENTS:
-            raise HTTPException(409, f"There is room for {DOCUMENTS} documents. Please remove one first.")
-        await guidance.add_document(c, who.tenant, " ".join(name.split()), parts)
+        _room(await guidance.documents(c))
+        made_up = (await db.one(c, "select visitor is not null as v from tenant where id = %s", who.tenant))["v"]
+    meanings = None                              # asked for outside a transaction: it takes seconds
+    if guidance.meaning.on() and (not made_up or _room_for_a_visitor(len(parts))):
+        meanings = await guidance.meaning.of_passages(title, parts)
+    async with db.tx(who.tenant) as c:
+        _room(await guidance.documents(c))
+        await guidance.add_document(c, who.tenant, title, parts, meanings)
         await db.log(c, who, "guidance", added="document", parts=len(parts))
-    return {"told": [f"Added {name}."]}
+    return {"told": [f"Added {name}." if meanings or not guidance.meaning.on() else f"Added {name}. For now it is found by its words only."]}
+
+
+def _room(there: list) -> None:
+    if len(there) >= DOCUMENTS:
+        raise HTTPException(409, f"There is room for {DOCUMENTS} documents. Please remove one first.")
 
 
 @router.post("/{what}/{id}/remove", dependencies=[Depends(ours)])

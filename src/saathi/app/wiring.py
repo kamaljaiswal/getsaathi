@@ -12,6 +12,7 @@ from langgraph.checkpoint.memory import InMemorySaver
 from agentkit import drafts, memory as kept
 from agentkit.agent import Agent, Manifest
 from agentkit.mcp import server
+from agentkit.sarvam.embed import Gemma
 from agentkit.module import in_order
 from agentkit.sarvam.translate import Translator
 from agentkit.storage import db, inbox, outbox, schema
@@ -19,6 +20,7 @@ import saathi.modules
 from saathi.app.settings import settings
 from saathi.app import morning
 from saathi.app.speaking import Speaker
+from saathi.modules import guidance
 
 # Every folder in saathi/modules is a module. Nothing lists them: a new one plugs in by being there.
 MODULES = tuple(in_order(tuple(importlib.import_module(f"saathi.modules.{f.name}").MODULE for f in pkgutil.iter_modules(saathi.modules.__path__))))
@@ -74,10 +76,11 @@ async def again(step, idle: float) -> None:
 
 
 @asynccontextmanager
-async def running(channels: dict, chat=None, router=None, workers: int = 4, translate=None):
+async def running(channels: dict, chat=None, router=None, workers: int = 4, translate=None, embed=None):
     """The whole app at work, until the block ends."""
     cfg = settings()
     await db.open_pool()
+    guidance.meaning.use(embed or (Gemma() if cfg.has_sarvam_key else None))
     try:
         async with kept.saver(cfg.app_url) as memory:
             app = await build(chat, router, memory)
@@ -93,4 +96,5 @@ async def running(channels: dict, chat=None, router=None, workers: int = 4, tran
                     job.cancel()
                 await asyncio.gather(*jobs, return_exceptions=True)
     finally:
+        guidance.meaning.use(None)
         await db.close_pool()

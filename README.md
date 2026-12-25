@@ -96,6 +96,7 @@ flowchart LR
 |---|---|---|---|
 | Sarvam 105B | `sarvam-105b` | understands the message and picks the tool | [chat.py](src/agentkit/sarvam/chat.py) |
 | [Token Factory](https://docs.sarvam.ai/api/token-factory) | `clef`, on the Decisions API (`/v2/systemone`) | chooses which agent should answer, sees when you are correcting it, and watches for danger | [router.py](src/agentkit/sarvam/router.py) |
+| Token Factory | `embeddinggemma-2`, on `/v2/embeddings` | finds the passage of a document by what it means | [embed.py](src/agentkit/sarvam/embed.py) |
 | Mayura and Sarvam-Translate | `mayura:v1`, and `sarvam-translate:v1` for Urdu, Assamese and Nepali | says our answers in thirteen Indian languages, in the letters the person writes in | [translate.py](src/agentkit/sarvam/translate.py) |
 | Saaras | `saaras:v4` | turns a WhatsApp voice note of up to 30 seconds into words | [speech.py](src/agentkit/sarvam/speech.py) |
 | Document AI | extract jobs, and a workflow for bills | reads a warranty card or AMC paper from its photo, and a bill when a workflow is named in `.env` | [documents.py](src/agentkit/sarvam/documents.py), [flow.py](src/agentkit/sarvam/flow.py) |
@@ -103,12 +104,16 @@ flowchart LR
 
 ### How it looks things up
 
-An admin writes answers to common questions and adds documents (PDF, text or Markdown) on the panel's Guidance page. Both are searched with Postgres full-text search, by keyword:
+**Warranties and AMCs are not searched.** Each is a record of a machine, a vendor, dates and parts. Code reads the records of the machine you mean and decides who pays.
+
+**Guidance** is what an admin writes on the panel: answers to common questions, and documents (PDF, text or Markdown).
 
 - A question that matches a written answer gets that answer as it is, with no model writing it.
-- Otherwise an agent calls a tool that returns the three best passages, and answers from them.
+- Otherwise an agent asks for the three best passages of the documents, and answers from them.
+- Passages are ranked by meaning, with `embeddinggemma-2`, so a question need not use the document's words. A code such as `E4` is also looked for as written.
+- If the embedding service is off or fails, passages are found by keyword with Postgres full-text search.
 
-No embeddings or vector database are used yet, so a question that shares no word with a document does not find it.
+The numbers are kept in a Postgres column and compared in the app; there is no vector database.
 
 The code is in modules, one folder for each subject: `people`, `vendors`, `assets`, `cover`, `complaints`. The reusable part is `src/agentkit`. See [docs/CONTRACT.md](docs/CONTRACT.md).
 
@@ -160,7 +165,7 @@ On a thing's page, a manager can add its bill as a PDF or a photo. With `SARVAM_
 - WhatsApp voice notes are built but not yet tried on WhatsApp.
 - There is no telephone number for calls in or out.
 - People and vendors can be seen in the panel, not added or changed there. There are no report pages.
-- Documents are found by keyword, not by meaning.
+- The fine print of a warranty paper is not searched: its dates, parts and exclusions are kept.
 
 ## Progress
 

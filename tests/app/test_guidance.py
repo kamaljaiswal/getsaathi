@@ -1,12 +1,17 @@
 """The admin's answers and documents: who may change them, what is sent as written, and what an agent can look up."""
+import json
+
+import httpx
 import pytest
 from test_steps import CHAT, ROUTES, Talk
 
 from agentkit import signin as kit
+from agentkit.sarvam.embed import Gemma
 from agentkit.sarvam.scripted import ScriptedChat, ScriptedRouter
 from agentkit.storage import db
 from saathi.app import wiring
 from saathi.modules import guidance, people
+from saathi.modules.guidance import meaning
 
 from tests_panel import begin, browser, site  # noqa: F401
 
@@ -139,4 +144,65 @@ def test_an_admin_can_try_a_question_and_staff_cannot(site, run):
             assert (await b.get("/api/guidance/try", params={"q": "parking"})).json() == {"answers": [], "passages": []}
             b.cookies.set("saathi", await kit.open_session(t, ravi.id))
             assert (await b.get("/api/guidance/try", params={"q": "water tank"})).status_code == 403
+    run(work())
+
+
+class Meanings:
+    """Stands in for the embedding model: texts about the same subject lie together."""
+    SUBJECTS = (("electricity", "power switch"), ("cartridge", "purifier candle"))
+
+    def __init__(self, fails=False):
+        self.fails = fails
+
+    def _of(self, text):
+        found = [float(any(w in text.lower() for w in words)) for words in self.SUBJECTS]
+        return found if any(found) else [0.0, 0.0]
+
+    async def question(self, words):
+        if self.fails:
+            raise TimeoutError
+        return self._of(words)
+
+    async def passages(self, title, parts):
+        if self.fails:
+            raise TimeoutError
+        return [self._of(p) for p in parts]
+
+
+def test_a_passage_is_found_by_its_meaning_and_a_code_as_written(site, run):
+    async def work():
+        async with browser() as b:
+            await begin(b)
+            meaning.use(Meanings())
+            try:
+                for name, body in (("a.md", b"The main power switch is behind the desk."), ("b.md", b"Error E4 means a loose sensor.")):
+                    assert (await b.post(f"/api/guidance/documents?name={name}", content=body)).json()["told"] == [f"Added {name}."]
+                found = lambda q: b.get("/api/guidance/try", params={"q": q})  # noqa: E731
+                assert [p["title"] for p in (await found("turn off the electricity")).json()["passages"]] == ["a.md"]
+                assert [p["title"] for p in (await found("electricity E4")).json()["passages"]] == ["b.md", "a.md"]
+                assert (await found("parking")).json()["passages"] == []
+                meaning.use(Meanings(fails=True))                      # the service is down: words still find it
+                assert [p["title"] for p in (await found("where is the switch")).json()["passages"]] == ["a.md"]
+                told = (await b.post("/api/guidance/documents?name=c.md", content=b"Towels go on Monday.")).json()["told"]
+                assert told == ["Added c.md. For now it is found by its words only."]
+                meaning.use(Meanings())                                # one with no meaning kept is still found
+                assert [p["title"] for p in (await found("when do towels go")).json()["passages"]] == ["c.md"]
+            finally:
+                meaning.use(None)
+    run(work())
+
+
+def test_the_embedding_model_is_asked_and_its_numbers_made_length_one(run, monkeypatch):
+    monkeypatch.setenv("SARVAM_API_KEY", "a stand-in")
+    asked = []
+
+    def server(request):
+        asked.append(json.loads(request.content))
+        return httpx.Response(200, json={"data": [{"index": i, "embedding": [3.0, 4.0]} for i in range(len(asked[-1]["input"]))]})
+
+    async def work():
+        model = Gemma(httpx.MockTransport(server))
+        assert await model.question("water") == [0.6, 0.8]
+        assert len(await model.passages("Rules", ["a"] * 40)) == 40 and [len(a["input"]) for a in asked] == [1, 32, 8]
+        assert asked[1]["model"] == "embeddinggemma-2" and asked[1]["input"][0] == "title: Rules | text: a"
     run(work())

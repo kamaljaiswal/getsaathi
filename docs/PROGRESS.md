@@ -14,7 +14,8 @@
 - **WhatsApp:** text chat, for approved numbers only.
 - **Admin panel:** sign-in by WhatsApp code; assets, repairs, total cost and guidance.
 - **Agents:** LangGraph agents with MCP tools that check who is asking.
-- **Sarvam:** 105B, Clef on Token Factory, Mayura, Sarvam-Translate, Saaras, Document AI and voice agents ([what each does](../README.md)).
+- **Documents:** a passage is found by what it means, not only by its words.
+- **Sarvam:** 105B, Clef and EmbeddingGemma 2 on Token Factory, Mayura, Sarvam-Translate, Saaras, Document AI and voice agents ([what each does](../README.md)).
 
 ### Checked
 - 820 automated tests passed on the last full run.
@@ -24,4 +25,3 @@
 - WhatsApp voice notes are built but not yet tried on WhatsApp.
 - Calls on a telephone number.
 - Native speakers checking the newer languages.
-- Search by meaning: documents are found by keyword.
