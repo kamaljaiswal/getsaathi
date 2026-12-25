@@ -1,0 +1,76 @@
+"""The voice agent's side: who is calling, and what a vendor can do on the line. No call is made."""
+import pytest
+
+from agentkit import passes
+from agentkit.storage import db
+
+from tests_panel import begin, browser, last_to, make, site, work_off  # noqa: F401
+
+KEY = {"Authorization": "Bearer a stand-in key"}
+VENDOR, STAFF, OTHER = "911111111111", "919100000001", "919100000009"       # none of these can be a real phone
+
+
+@pytest.fixture
+def voice(site, monkeypatch):  # noqa: F811
+    monkeypatch.setenv("VOICE_TOOL_KEY", "a stand-in key")
+    monkeypatch.setenv("WHATSAPP_ALLOWED", f"{VENDOR},{STAFF}")
+
+
+async def ring(b, tenant, number):
+    """The sample's addresses are made up words; give two of them numbers for the test."""
+    await make(tenant, "update vendor set address = %s where name = 'FitWorld'", VENDOR)
+    await make(tenant, "update person set address = %s where name = 'Ravi'", STAFF)
+    return (await b.post("/voice/caller", json={"number": f"+{number}"}, headers=KEY)).json()
+
+
+def test_who_is_calling(voice, run):
+    async def work():
+        async with browser() as b:
+            t = await begin(b)
+            firm = await ring(b, t, VENDOR)
+            assert (firm["role"], firm["name"], firm["open"]) == ("vendor", "FitWorld", "Treadmill 3: not starting")
+            ravi = await ring(b, t, STAFF)
+            assert (ravi["role"], ravi["name"]) == ("staff", "Ravi") and "Treadmill 3" in ravi["open"] and "₹" not in ravi["open"]
+            assert (await ring(b, t, OTHER))["role"] == "unknown"
+            refused = await b.post("/voice/visit_day", json={"pass": ravi["pass"], "day": "tomorrow"}, headers=KEY)
+            assert refused.status_code == 403
+    run(work())
+
+
+def test_a_vendor_names_a_day(voice, run):
+    async def work():
+        async with browser() as b:
+            t = await begin(b)
+            token = (await ring(b, t, VENDOR))["pass"]
+            post = lambda name, **said: b.post(f"/voice/{name}", json={"pass": token} | said, headers=KEY)  # noqa: E731
+            assert (await post("visit_day", day="soon")).json() == {"done": False, "say": "Which day can you come?"}
+            assert (await post("visit_day", day="tomorrow", machine="bench press")).json()["done"] is False
+            assert (await post("visit_day", day="tomorrow", at="11 am")).json()["done"] is True
+            async with db.tx(t) as c:
+                got = await db.one(c, "select status, visit_day - %s::date as away, visit_time from complaint", await db.today(c))
+            assert (got["status"], got["away"], got["visit_time"].hour) == ("visit", 1, 11)
+            await work_off()
+            assert "FitWorld will come for Treadmill 3" in await last_to(t, "ravi") or "Treadmill 3" in await last_to(t, "suresh")
+    run(work())
+
+
+def test_not_ours(voice, run):
+    async def work():
+        async with browser() as b:
+            t = await begin(b)
+            assert (await b.post("/voice/caller", json={"number": VENDOR})).status_code == 401
+            old = passes.make("a stand-in key", -1, t=t, i=1, r="vendor")
+            forged = passes.make("another key", 60, t=t, i=1, r="vendor")
+            for token in (old, forged, "nonsense", "ಅ.b"):
+                assert (await b.post("/voice/visit_refused", json={"pass": token}, headers=KEY)).status_code == 403
+    run(work())
+
+
+def test_off_without_a_key(site, run, monkeypatch):  # noqa: F811
+    monkeypatch.delenv("VOICE_TOOL_KEY", raising=False)
+
+    async def work():
+        async with browser() as b:
+            await begin(b)
+            assert (await b.post("/voice/caller", json={"number": VENDOR}, headers=KEY)).status_code == 404
+    run(work())

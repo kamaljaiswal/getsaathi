@@ -1,0 +1,158 @@
+"""What a voice agent may ask us and do, over the phone.
+
+It proves itself with our key. Who is on the line comes from the phone number, never from what is said; every
+tool then takes only the pass made here. A vendor can answer about their own repairs and nothing else.
+"""
+import hmac
+import uuid
+from dataclasses import replace
+
+from fastapi import APIRouter, Depends, Header, HTTPException
+from pydantic import BaseModel, Field
+
+from agentkit import passes
+from agentkit.identity import Caller
+from agentkit.module import Ask, Gone
+from agentkit.storage import db, outbox
+from saathi.app.settings import settings
+from saathi.modules import assets, complaints, people, vendors
+
+LIVES = 30 * 60                  # one call, with room to spare
+NOBODY = {"role": "unknown", "say": "I do not know this number. Please ask your manager to add you."}
+NOT_NOW = "I cannot do that on this call."
+ACTS = {a.name: a for a in complaints.MODULE.actions}
+
+
+def ours(authorization: str = Header("")) -> None:
+    key = settings().voice_tool_key
+    if not key:
+        raise HTTPException(404)                 # voice is off
+    if not hmac.compare_digest(authorization.encode(), f"Bearer {key}".encode()):
+        raise HTTPException(401)
+
+
+router = APIRouter(prefix="/voice", dependencies=[Depends(ours)])
+
+
+class Ringing(BaseModel):
+    number: str = Field(max_length=30)           # with the country code
+
+
+class Said(BaseModel):
+    token: str = Field(alias="pass", max_length=600)
+    machine: str = Field("", max_length=80)      # needed only when more than one waits
+
+
+class Day(Said):
+    day: str = Field(max_length=40)
+    at: str = Field("", max_length=20)
+
+
+class Words(Said):
+    words: str = Field("", max_length=300)
+
+
+@router.post("/caller")
+async def caller(who: Ringing) -> dict:
+    """Asked before the agent speaks: who is this, and what is open for them?"""
+    number = "".join(ch for ch in who.number if ch.isascii() and ch.isdigit())
+    if number not in settings().whatsapp_allowed:            # the same approved numbers as for chat
+        return NOBODY
+    found = [person] if (person := await people.at(number)) else await vendors.at(number)
+    mine = [(me, await _open(me)) for me in found]
+    busy = [(me, jobs) for me, jobs in mine if jobs]
+    if not found or len(busy) > 1:                           # two places wait for them: a person must sort it out
+        return NOBODY if not found else {"role": "unclear", "say": "Please answer on WhatsApp, where I can show you which place it is."}
+    me, jobs = busy[0] if busy else mine[0]
+    token = passes.make(settings().voice_tool_key, LIVES, t=me.tenant, i=me.id, r=me.role)
+    return {"role": me.role, "name": me.name, "language": me.language, "open": "; ".join(jobs), "pass": token}
+
+
+async def _open(me: Caller) -> list[str]:
+    async with db.tx(me.tenant) as c:
+        waiting = await (complaints.waiting(c, me.id) if me.role == "vendor" else complaints.unfinished(c, me))
+        names = {a.id: a.name for a in await assets.everything(c)}
+        firms = {v.id: v.name for v in await vendors.everyone(c)}
+    return [f"{names[x.asset]}: {x.problem}" + ("" if me.role == "vendor" else f", {complaints.progress(x, firms.get(x.vendor))}") for x in waiting]
+
+
+async def _vendor(c, said: Said, who: dict) -> tuple[Caller, dict | str]:
+    """The vendor on the line, and which repair they mean; or what to ask them."""
+    firm = await vendors.get(c, who["i"])
+    me = Caller(who["t"], firm.id, firm.name, "vendor", firm.address or "", firm.language)
+    waiting = await complaints.waiting(c, me.id)
+    everything = await assets.everything(c)
+    if said.machine:
+        named = {a.id for a in assets.find(said.machine, everything)}
+        waiting = [x for x in waiting if x.asset in named]
+    names = sorted({a.name for a in everything if a.id in {x.asset for x in waiting}})
+    if len(names) != 1:
+        return me, f"Which one: {' or '.join(names)}?" if names else "There is no such repair waiting for you."
+    return me, {"complaint": waiting[-1].id}
+
+
+def _who(said: Said) -> dict:
+    who = passes.read(settings().voice_tool_key, said.token)
+    if not who or who["r"] != "vendor":
+        raise HTTPException(403, NOT_NOW)
+    return who
+
+
+async def _answer(said: Said, action: str, data: dict) -> dict:
+    """The agent has read it back and heard a yes. The same rules as in the chat decide whether it can be noted."""
+    who = _who(said)
+    async with db.tx(who["t"]) as c:
+        me, job = await _vendor(c, said, who)
+        if isinstance(job, str):
+            return {"done": False, "say": job}
+        ready = await ACTS[action].prepare(c, me, data | job)
+        if isinstance(ready, (Ask, Gone)):
+            return {"done": False, "say": ready.text}
+        await _send(c, me, await ACTS[action].apply(c, me, ready.data))
+    return {"done": True, "say": "Thank you. I have told them."}
+
+
+async def _send(c, me: Caller, out: list) -> None:
+    """To the others only: the one on the line has just heard it."""
+    await outbox.put(c, me.tenant, f"voice:{uuid.uuid4().hex}", [o for o in out if o.to != me.address])
+
+
+@router.post("/visit_day")
+async def visit_day(said: Day) -> dict:
+    today = await _today(said)
+    day = complaints.find_day(said.day, today)
+    if not day:
+        return {"done": False, "say": "Which day can you come?"}
+    at = complaints.find_time(said.at) if said.at else None
+    return await _answer(said, "complaints.visit", {"said": said.day, "day": day.isoformat()} | ({"at": at.isoformat()} if at else {}))
+
+
+async def _today(said: Said):
+    async with db.tx(_who(said)["t"]) as c:
+        return await db.today(c)
+
+
+@router.post("/visit_refused")
+async def visit_refused(said: Words) -> dict:
+    return await _answer(said, "complaints.refuse", {"said": said.words})
+
+
+@router.post("/visit_unsure")
+async def visit_unsure(said: Words) -> dict:
+    """Nothing is booked. The managers read what was said."""
+    who = _who(said)
+    async with db.tx(who["t"]) as c:
+        me, _ = await _vendor(c, said.model_copy(update={"machine": ""}), who)
+        await _send(c, me, await complaints.pass_on(c, me, said.words or "I will tell you the day later."))
+    return {"done": True, "say": "Thank you. I will tell them."}
+
+
+@router.post("/wrong_number")
+async def wrong_number(said: Said) -> dict:
+    who = _who(said)
+    async with db.tx(who["t"]) as c:
+        me, _ = await _vendor(c, said, who)
+        note = await complaints.pass_on(c, me, "Wrong number.")
+        told = [replace(o, text=f"The number saved for {me.name} is not theirs. Please check it.") for o in note]
+        await _send(c, me, told)
+    return {"done": True, "say": "Sorry for the trouble."}

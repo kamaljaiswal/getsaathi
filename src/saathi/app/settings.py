@@ -23,6 +23,7 @@ class Settings:
     bill_flow_environment: str = "test"
     code_template: str = ""      # Meta's authentication template; without it a code goes as plain text
     code_language: str = "en"
+    voice_tool_key: str = ""     # what a voice agent shows to use our tools; empty: voice is off
 
     @property
     def signin_key(self) -> str:
@@ -54,5 +55,6 @@ def settings() -> Settings:
         whatsapp_token=env("WHATSAPP_TOKEN", ""), whatsapp_number=env("WHATSAPP_PHONE_NUMBER_ID", ""),
         whatsapp_secret=env("META_APP_SECRET", ""), whatsapp_verify=env("WHATSAPP_VERIFY_TOKEN", ""),
         code_template=env("WHATSAPP_OTP_TEMPLATE", ""), code_language=env("WHATSAPP_OTP_LANGUAGE", "") or "en",
+        voice_tool_key=env("VOICE_TOOL_KEY", ""),
         whatsapp_allowed=_numbers(env("WHATSAPP_ALLOWED", "")),
     )
