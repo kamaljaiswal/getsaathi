@@ -7,6 +7,7 @@ import pytest
 from agentkit.sarvam.speech import Saaras, Unheard
 from saathi.app import steps, tongues, words
 from saathi.app.phrases import NOT_HEARD
+from saathi.modules import people
 
 from test_steps import saved, talk
 
@@ -92,3 +93,26 @@ def test_a_photo_is_not_smoke():
 def test_hindi_marathi_and_plain_english():
     assert words.language("मशीन चालू नहीं है", "mr") == "hi" and words.language("मशीन बंद", "mr") == "mr"
     assert words.language("Send me warranty card", "hi") == "en" and words.language("warranty card bhej do na bhai", "en") == "hi"
+
+
+@pytest.mark.parametrize("word", ["yes", "હા", "haan", "ஆமாம்"])
+def test_a_bare_yes_is_not_taken_as_the_fault(gym, run, word):
+    async def work():
+        t = await talk()
+        asked = (await t.say("hall ac is broken"))[-1]
+        t2 = await spoken(word)
+        t2.ids, t2.sent = t.ids, t.sent
+        for got in (await t2.say("", kind="voice"), await t.say(word)):
+            assert got[-1].endswith("?") and len(await saved(gym)) == 0 and word not in got[-1]
+        assert "What is wrong" in asked
+    run(work())
+
+
+def test_one_spoken_word_does_not_change_the_language(gym, run):
+    async def work():
+        t = await spoken("હા")
+        await t.say("", kind="voice")
+        assert (await people.at("console:ravi")).language != "gu"
+        await t.say("ટ્રેડમિલ ત્રણ ચાલુ થતું નથી")
+        assert (await people.at("console:ravi")).language == "gu"
+    run(work())

@@ -65,7 +65,7 @@ export function Shell({ on, title, children }: { on: Page; title: string; childr
         <div className="md:mt-auto"><Profile me={me} onLeave={leave} /></div>
       </nav>
       <main className="mx-auto flex w-full max-w-6xl min-w-0 flex-1 flex-col gap-6 px-4 pt-4 pb-24 md:px-8 md:py-8">
-        {me.simulation && <p className="text-xs text-muted-foreground">Simulation: everything here is made up. Nothing reaches a real phone.</p>}
+        {me.simulation && <p className="text-xs text-muted-foreground">Simulation: everything here is made up. Nothing reaches a real phone. <a href="/admin/signin/" className="underline">Sign in to your real place</a></p>}
         <div aria-live="polite" className="flex flex-col gap-2 empty:-mt-6">
           {told.map((line, i) => <Alert key={i} variant="success">{line}</Alert>)}
           {error && <Alert variant="danger">{error}</Alert>}

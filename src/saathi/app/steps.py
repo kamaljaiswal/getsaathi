@@ -81,14 +81,14 @@ class Conversation:
         async with db.tx(me.tenant) as c:
             await c.execute("select pg_advisory_xact_lock(hashtext(%s))", (source,))
             if not await db.one(c, "select 1 as sent from outbound where source = %s limit 1", source):
-                await hearing.language(c, me, m.text)
+                await hearing.language(c, me, m.text, m.heard)
                 alarm = f"{me.name} wrote about a possible danger: \"{m.text[:300]}\". I asked them to stop using it and keep people away. Please check now."
                 others = [x for x in await people.managers(c) if x.id != me.id]
                 await outbox.put(c, me.tenant, source, [Outbound(me.address, WARNING), *(Outbound(x.address, alarm) for x in others)], urgent=True)
 
     async def load(self, turn: Turn) -> None:
         async with db.tx(turn.me.tenant) as c:
-            turn.me = me = await hearing.language(c, turn.me, turn.me.said)
+            turn.me = me = await hearing.language(c, turn.me, turn.me.said, turn.message.heard)
             await drafts.expire(c, me)
             turn.draft = await drafts.current(c, me)
             turn.news = await outbox.from_others(c, me.tenant, me.address)

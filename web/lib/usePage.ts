@@ -19,6 +19,8 @@ export function usePage<T extends { question: Question | null }>(get: () => Prom
     const mine = ++newest.current;
     try {
       const [who, now] = await Promise.all([api.me(), get()]);
+      // A practice copy is shown only in the tab that opened it from the simulation: a typed address asks for sign-in.
+      if (who.simulation && !sessionStorage.getItem("practice")) return location.replace("/admin/signin/");
       if (mine === newest.current) { setMe(who); setPage(now); }        // a slow, older answer must not win
     } catch (e) { if (mine === newest.current) failed(e); }
   }, [get, failed]);

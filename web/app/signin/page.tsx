@@ -57,6 +57,7 @@ export default function SignIn() {
         <div className="flex items-center gap-3 font-heading text-4xl font-bold text-white"><Mark className="size-11" />Saathi</div>
         <p>Your things, papers and repairs in one place.</p>
         <p className="mt-auto hidden text-sm md:block">Only numbers that your owner or admin has added can sign in.</p>
+        <a href="/simulation" className="self-start text-base underline">Just looking? Try the simulation</a>
       </section>
       <main className="flex min-w-0 flex-1 items-start justify-center px-5 py-8 md:items-center md:p-14">
         <Card className="w-full max-w-md p-6 shadow-sm">

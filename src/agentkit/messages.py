@@ -9,6 +9,7 @@ class Inbound:
     kind: str                    # text | voice | tap | photo | document | other
     text: str = ""               # words, the words under a photo, or the tapped button's id
     media: str | None = None     # where the channel keeps the photo or the voice note
+    heard: bool = False          # its words come from a voice note
 
 
 @dataclass(frozen=True)

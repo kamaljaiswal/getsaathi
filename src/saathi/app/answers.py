@@ -34,6 +34,8 @@ async def settle(c, me: Caller, m: Inbound, draft: drafts.Draft | None) -> list[
         return await drafts.drop(c, me, await drafts.current(c, me))
     if m.kind != "tap" and words.stops(m.text):
         return await drafts.drop(c, me, draft)
+    if asks and yes and not decides and m.kind != "tap":
+        return [drafts.show(draft, me.address)]                      # a bare yes names no fault, place or date: ask again
     if asks and (decides or not no):
         return await drafts.answer(c, me, draft, "yes" if yes and decides else "no" if no and decides else m.text)
     if no:

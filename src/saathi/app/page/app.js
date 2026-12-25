@@ -233,7 +233,7 @@ const view = (box, name) => { $(box).onchange = () => document.querySelector(".c
 view("in-english", "with-english");
 view("steps-on", "with-steps");
 $("morning").onclick = () => call("/demo/morning", {}).then(() => { tab = "manager"; return look(); }).then(draw).catch((e) => note(e.message));
-$("panel").onclick = () => call("/demo/panel", {}).then(() => { location.href = "/admin/"; }).catch((e) => note(e.message));
+$("panel").onclick = () => call("/demo/panel", {}).then(() => { sessionStorage.setItem("practice", "1"); location.href = "/admin/"; }).catch((e) => note(e.message));
 // The same place, as new: everything said and done in this copy is left behind.
 $("reset").onclick = async () => {
   if (!confirm("Start again? All chats and repairs in this copy are cleared.")) return;
