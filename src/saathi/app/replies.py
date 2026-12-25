@@ -3,7 +3,8 @@ from agentkit import drafts
 from agentkit.graph import Turn
 from agentkit.messages import Outbound
 from saathi.app import tongues, words
-from saathi.app.phrases import NOT_DONE, NOT_SAFE, WARNING
+from saathi.app.phrases import NOT_CLOSED, NOT_DONE, NOT_SAFE, WARNING
+from saathi.modules import complaints
 
 
 def from_agents(turn: Turn, draft, looked_up: bool) -> None:
@@ -16,6 +17,8 @@ def from_agents(turn: Turn, draft, looked_up: bool) -> None:
             own = Outbound(turn.me.address, NOT_SAFE)
         elif words.claims_done(text, looked_up):
             own = None if draft else Outbound(turn.me.address, NOT_DONE)
+        elif not draft and not looked_up and turn.facts and not text.endswith("?") and complaints.works(turn.me.said):
+            own = Outbound(turn.me.address, NOT_CLOSED)          # "it works" and nothing was started: never just agree
         else:
             own = None if draft and text.endswith("?") else Outbound(turn.me.address, text, english=turn.me.language not in tongues.AGENTS_WRITE)
         if own and all(o.text != own.text for o in turn.out):

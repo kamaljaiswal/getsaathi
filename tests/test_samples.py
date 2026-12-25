@@ -34,3 +34,16 @@ def test_every_sample_place_works(gym, run, file):
                 assert not contract or next(v["name"] for v in place["vendors"] if v["key"] == contract["vendor"]) in now.summary
                 await drafts.drop(c, me, now)
     run(work())
+
+
+@pytest.mark.parametrize("file", sorted((Path(__file__).parent.parent / "sample").glob("*.yaml")), ids=lambda f: f.stem)
+def test_the_dates_make_sense(file):
+    place = sample.read(file)
+    bought = {a["tag"]: a.get("bought") for a in place["assets"]}
+    for k in place["contracts"]:
+        start = k.get("starts")
+        if start is None:
+            continue
+        assert start < k["ends"] and (bought[k["asset"]] is None or start >= bought[k["asset"]]), k["asset"]
+        if k["kind"] == "amc":
+            assert 360 <= k["ends"] - start <= 370, f"{k['asset']}: a yearly contract lasts a year"

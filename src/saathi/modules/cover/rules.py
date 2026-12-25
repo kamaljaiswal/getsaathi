@@ -85,7 +85,7 @@ def phrase(d: Decision, part: str | None) -> str:
         names = [v.name for v in d.options]
         return f"It is under {KINDS[k.kind]} with {', '.join(names[:-1])} and {names[-1]}."
     if d.ended:
-        return f"{d.vendor.name}'s {KINDS[d.ended.kind]} ended on {day(d.ended.ends, d.today)}. I found no warranty or AMC in force for it."
+        return f"{d.vendor.name}'s {KINDS[d.ended.kind]} ended on {day(d.ended.ends, None)}. I found no warranty or AMC in force for it."
     if not k:
         return "I found no warranty or AMC for it."
     paper = f"{d.vendor.name}'s {KINDS[k.kind]}"

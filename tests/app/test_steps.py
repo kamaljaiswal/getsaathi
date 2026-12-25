@@ -447,3 +447,15 @@ def test_what_is_not_a_correction_by_code(gym, run, words):
         await t.say("T3 is not starting")
         assert steps.CHANGED not in await t.say(words)
     run(work())
+
+
+def test_it_works_is_never_just_agreed_with(gym, run):
+    async def work():
+        t = await talk(chat=[(r"t3 is not starting", ("complaints_report", {"machine": "T3", "problem": "not starting"})),
+                             (r"theek chal", "Fine, Treadmill 3 is working now.")])
+        await t.say("T3 is not starting")
+        await t.say("yes")
+        got = await t.say("theek chal raha hai", "suresh")
+        assert steps.NOT_CLOSED in got and not any("working now" in m for m in got)
+        assert [c["status"] for c in await saved(gym)] != ["closed"]
+    run(work())

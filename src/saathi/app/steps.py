@@ -13,7 +13,7 @@ from agentkit.sarvam.router import best
 from agentkit.sarvam.speech import Saaras
 from agentkit.storage import db, inbox, outbox
 from saathi.app import answers, correcting, hearing, morning, papers, replies, tongues, vendor, words
-from saathi.app.phrases import (CHANGED, FAILED, NEXT, NOT_DONE, NOT_HEARD, NOT_SAFE, NOTHING, OFF_TOPIC, PARTLY, RESEND,  # noqa: F401
+from saathi.app.phrases import (CHANGED, FAILED, NEXT, NOT_CLOSED, NOT_DONE, NOT_HEARD, NOT_SAFE, NOTHING, OFF_TOPIC, PARTLY, RESEND,  # noqa: F401
                                 STRANGER, UNCLEAR, WARNING)
 from saathi.app.questions import ANSWERS, DANGER, DETAILS
 from saathi.modules import assets, complaints, guidance, people, vendors
