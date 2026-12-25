@@ -82,14 +82,23 @@ flowchart LR
 - **Code decides who pays,** from the contracts: warranty first, then AMC. The model never decides.
 - **Agents** are [LangGraph](https://docs.langchain.com/oss/python/langgraph/overview) nodes made from small YAML files. Their tools come from one [FastMCP](https://gofastmcp.com) server that checks who is asking each time.
 
-| Sarvam product | Does |
-|---|---|
-| Sarvam 105B | understands the message and picks the tool |
-| Mayura | says our answers in ten Indian languages, in the letters the person writes in |
-| Saaras | turns a WhatsApp voice note of up to 30 seconds into words |
-| Clef | chooses which agent should answer, sees when you are correcting it, and watches for danger |
-| Document AI | reads a warranty card or AMC paper from its photo, and a bill when a workflow is named in `.env` |
-| Voice agents | talk with staff, managers and vendors |
+| Sarvam product | Model or API the code calls | Does | Code |
+|---|---|---|---|
+| Sarvam 105B | `sarvam-105b` | understands the message and picks the tool | [chat.py](src/agentkit/sarvam/chat.py) |
+| [Token Factory](https://docs.sarvam.ai/api/token-factory) | `clef`, on the Decisions API (`/v2/systemone`) | chooses which agent should answer, sees when you are correcting it, and watches for danger | [router.py](src/agentkit/sarvam/router.py) |
+| Mayura | `mayura:v1` | says our answers in ten Indian languages, in the letters the person writes in | [translate.py](src/agentkit/sarvam/translate.py) |
+| Saaras | `saaras:v4` | turns a WhatsApp voice note of up to 30 seconds into words | [speech.py](src/agentkit/sarvam/speech.py) |
+| Document AI | extract jobs, and a workflow for bills | reads a warranty card or AMC paper from its photo, and a bill when a workflow is named in `.env` | [documents.py](src/agentkit/sarvam/documents.py), [flow.py](src/agentkit/sarvam/flow.py) |
+| Voice agents | Sarvam's voice agent service | talk with staff, managers and vendors | [calls.py](src/saathi/app/calls.py), [voice/AGENT.md](voice/AGENT.md) |
+
+### How it looks things up
+
+An admin writes answers to common questions and adds documents (PDF, text or Markdown) on the panel's Guidance page. Both are searched with Postgres full-text search, by keyword:
+
+- A question that matches a written answer gets that answer as it is, with no model writing it.
+- Otherwise an agent calls a tool that returns the three best passages, and answers from them.
+
+No embeddings or vector database are used yet, so a question that shares no word with a document does not find it.
 
 The code is in modules, one folder for each subject: `people`, `vendors`, `assets`, `cover`, `complaints`. The reusable part is `src/agentkit`. See [docs/CONTRACT.md](docs/CONTRACT.md).
 
