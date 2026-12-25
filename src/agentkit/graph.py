@@ -33,6 +33,7 @@ class Turn:
     out: list[Outbound] = field(default_factory=list)    # still to be sent
     told: list[str] = field(default_factory=list)        # already on its way to this person, by another road
     facts: list[str] = field(default_factory=list)
+    news: list[str] = field(default_factory=list)     # what others' doings brought them lately
     draft: Any = None
     done: bool = False           # no agent is needed
     settled: bool = False        # everything is on its way already: `reply` adds nothing

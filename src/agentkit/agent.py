@@ -36,11 +36,12 @@ class Manifest:
     tools: tuple[str, ...]
     skills: tuple[str, ...] = ()
     focus: tuple[str, ...] = ()  # the tool inputs that name what the talk is about
+    takes: tuple[str, ...] = ()  # "unsure": what nobody else claims. "danger": what may hurt somebody
 
     @classmethod
     def load(cls, path: Path) -> "Manifest":
         d = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
-        return cls(d["name"], d["for"], d["prompt"].strip(), tuple(d["tools"]), tuple(d.get("skills", ())), tuple(d.get("focus", ())))
+        return cls(d["name"], d["for"], d["prompt"].strip(), tuple(d["tools"]), tuple(d.get("skills", ())), tuple(d.get("focus", ())), tuple(d.get("takes", ())))
 
 
 @dataclass(frozen=True)
@@ -113,7 +114,14 @@ class _Run(AgentMiddleware):
             self.focus = next((str(inputs[f]) for f in self.manifest.focus if inputs.get(f)), self.focus)
             return text
         return StructuredTool.from_function(coroutine=call, name=tool.name, description=tool.description or tool.name,
-                                            args_schema=tool.model_dump(by_alias=True)["inputSchema"])
+                                            args_schema=self._schema(tool))
+
+    def _schema(self, tool) -> dict:
+        """The tool's inputs. The agent is not offered its own desk to pass on to."""
+        schema = tool.model_dump(by_alias=True)["inputSchema"]
+        if tool.name == "desk_pass_on" and "enum" in (to := schema["properties"]["to"]):     # one desk only has no list
+            to["enum"] = [name for name in to["enum"] if name != self.manifest.name]
+        return schema
 
     def _note(self, text: str) -> None:
         """A tool may end the run, and may name the agent that should go on."""

@@ -18,7 +18,7 @@ def ask(gym, run):
     from saathi.app.wiring import MODULES
     from saathi.modules import people
     drafts.register(MODULES)
-    registry = server.build(MODULES)
+    registry = server.build(MODULES, {"general": "", "service": ""})
 
     def go(who, tool, said="", **inputs):
         async def inside():
@@ -46,7 +46,7 @@ def person(gym, run, who) -> Caller:
 
 def test_no_real_tool_shows_the_caller_and_each_names_its_roles(gym, run):
     from saathi.app.wiring import MODULES
-    tools = run(server.build(MODULES).list_tools(run_middleware=False))
+    tools = run(server.build(MODULES, {"general": "", "service": ""}).list_tools(run_middleware=False))
     assert {t.name for t in tools} == TOOLS | {"desk_pass_on", "complaints_fix", "assets_register", "cover_record", "cover_renew"}
     for t in tools:
         assert "me" not in t.parameters["properties"] and t.meta["roles"] and t.description
@@ -54,7 +54,7 @@ def test_no_real_tool_shows_the_caller_and_each_names_its_roles(gym, run):
 
 def test_the_skill_is_served(gym, run):
     from saathi.app.wiring import MODULES
-    skill = run(server.build(MODULES).read_resource("skill://report-fault/SKILL.md"))
+    skill = run(server.build(MODULES, {"general": "", "service": ""}).read_resource("skill://report-fault/SKILL.md"))
     assert "complaints_report" in skill.contents[0].content
 
 
@@ -128,7 +128,7 @@ def test_another_tenant_sees_nothing(ask, gym, run):
     async def inside():
         token = current_caller.set(stranger)
         try:
-            return (await server.build(MODULES).call_tool("assets_card", {"words": "T3"})).content[0].text
+            return (await server.build(MODULES, {"general": "", "service": ""}).call_tool("assets_card", {"words": "T3"})).content[0].text
         finally:
             current_caller.reset(token)
     assert run(inside()) == "I found no machine called T3."

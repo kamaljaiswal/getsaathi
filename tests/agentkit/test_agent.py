@@ -41,7 +41,7 @@ def registry() -> FastMCP:
     @toy.tool(meta={"roles": ["manager"], "kind": "read"})
     def money() -> str:
         return "a lot"
-    return build([Module("toy", "/nowhere", tools=toy)])
+    return build([Module("toy", "/nowhere", tools=toy)], {"general": "questions"})
 
 
 class Says(ScriptedChat):

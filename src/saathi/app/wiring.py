@@ -1,6 +1,8 @@
 """The only place that chooses the real parts and joins them. If something does not fit, the app does not start."""
 import asyncio
+import importlib
 import logging
+import pkgutil
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -12,14 +14,27 @@ from agentkit.mcp import server
 from agentkit.module import in_order
 from agentkit.sarvam.translate import Mayura
 from agentkit.storage import db, inbox, outbox, schema
+import saathi.modules
 from saathi.app.settings import settings
 from saathi.app import morning
 from saathi.app.speaking import Speaker
-from saathi.modules import assets, complaints, cover, people, vendors
 
-MODULES = (people.MODULE, vendors.MODULE, assets.MODULE, cover.MODULE, complaints.MODULE)
+# Every folder in saathi/modules is a module. Nothing lists them: a new one plugs in by being there.
+MODULES = tuple(in_order(tuple(importlib.import_module(f"saathi.modules.{f.name}").MODULE for f in pkgutil.iter_modules(saathi.modules.__path__))))
+OWN = ("greeting", "off_topic")     # the router's own labels: no agent may be called so
 AGENTS = Path(__file__).parent / "agents"
 log = logging.getLogger("saathi")
+
+
+def desks(manifests: list[Manifest]) -> dict[str, str]:
+    """Each agent's name and what it is for. The app does not start if they do not fit together."""
+    names = [m.name for m in manifests]
+    if len(set(names)) != len(names) or set(names) & set(OWN):
+        raise RuntimeError(f"agent names must differ from each other and from {', '.join(OWN)}")
+    for what in ("unsure", "danger"):
+        if sum(what in m.takes for m in manifests) != 1:
+            raise RuntimeError(f"exactly one agent must take: {what}")
+    return {m.name: m.wants for m in manifests}
 
 
 def prepare() -> None:
@@ -36,8 +51,9 @@ async def build(chat=None, router=None, memory=None):
     from saathi.app.steps import Conversation
     in_order(MODULES)
     drafts.register(MODULES)
-    registry = server.build(MODULES)
     manifests = [Manifest.load(f) for f in sorted(AGENTS.glob("*.yaml"))]
+    registry = server.build(MODULES, desks(manifests))
+    await server.check(registry)
     agents = {m.name: Agent(m, registry, chat or sarvam_chat.model) for m in manifests}
     for agent in agents.values():
         await agent.check()

@@ -61,6 +61,12 @@ flowchart LR
 
 The code is in modules, one folder for each subject: `people`, `vendors`, `assets`, `cover`, `complaints`. The reusable part is `src/agentkit`. See [docs/CONTRACT.md](docs/CONTRACT.md).
 
+## Adding an agent or a module
+- **An agent** is one file in `src/saathi/app/agents`: its name, what it is for, its tools, its skills and its prompt. The router and the other agents learn of it from that file. One agent says `takes: [unsure]` and one `takes: [danger]`.
+- **A module** is one folder in `src/saathi/modules` with a `MODULE`: its tables, tools, skills and the changes it can make. Nothing else lists it.
+
+The app does not start if a file names a tool that is not there, or a tool does not say who may use it.
+
 ## Tests
 
 ```bash

@@ -1,4 +1,5 @@
 name: general
+takes: [unsure]
 for: >-
   A question about a warranty or an AMC, what ends soon, or which machine is where.
 tools: [assets_card, cover_check, cover_due, complaints_mine, desk_pass_on]

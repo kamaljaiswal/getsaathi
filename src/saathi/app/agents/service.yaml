@@ -1,4 +1,5 @@
 name: service
+takes: [danger]
 for: >-
   Something is broken, leaking, noisy, not starting, not cooling or needs repair,
   or a machine works again: it is starting, cooling or running now, or was repaired, or the person asks what happened to an earlier complaint or when the technician comes.

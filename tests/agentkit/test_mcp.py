@@ -49,7 +49,7 @@ def registry(tmp_path):
     folder = tmp_path / "skills" / "play-nicely"
     folder.mkdir(parents=True)
     (folder / "SKILL.md").write_text("---\nname: play-nicely\ndescription: How to share toys.\n---\nTake turns.\n")
-    return server.build([Module("toys", str(tmp_path), tools=toys), Module("plain", str(tmp_path / "none"))])
+    return server.build([Module("toys", str(tmp_path), tools=toys), Module("plain", str(tmp_path / "none"))], {"general": "questions"})
 
 
 @contextmanager

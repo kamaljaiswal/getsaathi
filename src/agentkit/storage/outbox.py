@@ -50,6 +50,14 @@ async def asked(c, to: str) -> bool:
     return bool(last and "?" in (last["text"] or ""))
 
 
+async def from_others(c, tenant: int, to: str) -> list[str]:
+    """What reached them in the last day that answers nothing they wrote: a request, a vendor's news, a reminder. Oldest first."""
+    found = await db.rows(c, "select body ->> 'text' as text from outbound o where tenant = %s and recipient = %s and state <> 'failed'"
+                             " and changed_at > now() - interval '1 day' and not exists (select 1 from inbound i where i.sender = o.recipient"
+                             " and (o.source = i.id or starts_with(o.source, i.id || ':'))) order by id desc limit 3", tenant, to)
+    return [r["text"] for r in reversed(found)]
+
+
 async def last_place(c, to: str, message: str) -> int | None:
     """Whose message had they got last when they wrote this one?"""
     last = await db.one(c, "select tenant from outbound where recipient = %s and tenant is not null and sent_at"
