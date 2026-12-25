@@ -1,11 +1,11 @@
 "use client";
 import { type FormEvent, type ReactNode, useState } from "react";
 import { Row, Rows, Section } from "@/components/page";
+import { Upload } from "@/components/Upload";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Spinner } from "@/components/ui/spinner";
 import { api, type Money, type Read, rupees } from "@/lib/api";
 import type { Page } from "@/lib/usePage";
 
@@ -38,15 +38,9 @@ export function Cost({ asset, money, on }: { asset: number; money: Money; on: Pa
         <Row className="bg-muted/50 text-base"><b>Total{money.price === null && " (without the price)"}</b><b>{rupees(money.total)}</b></Row>
         {(money.model || money.serial) && <Row small><span>Model and serial number</span><span>{[money.model, money.serial].filter(Boolean).join(", ")}</span></Row>}
         {money.bill && <Row small><a className="font-semibold text-primary hover:underline" href={`/api/files/${money.bill}`} target="_blank" rel="noreferrer">See the bill</a></Row>}
-        <Row>
-          <label htmlFor="bill" className="flex items-center gap-2 font-semibold">{on.busy && <Spinner />}{on.busy ? "Reading, about half a minute…" : "Add the bill, to fill these in (PDF or photo)"}</label>
-          <Input id="bill" type="file" className="max-w-xs" accept="image/*,.pdf" disabled={on.busy} onChange={(e) => {
-            const file = e.target.files?.[0];
-            e.target.value = "";
-            if (file) on.act(async () => { const got = await api.bill(asset, file); setRead((was) => ({ n: was.n + 1, found: got.read })); setOpen(true); return got; });
-          }} />
-        </Row>
       </Rows>
+      <Upload label="Add the bill, to fill these in" hint="A PDF or a photo. Nothing is saved until you press Save." accept="image/*,.pdf" busy={on.busy} working="Reading, about half a minute…"
+        onFile={(file) => on.act(async () => { const got = await api.bill(asset, file); setRead((was) => ({ n: was.n + 1, found: got.read })); setOpen(true); return got; })} />
       {open && <Card className="px-5 shadow-xs"><form key={read.n} onSubmit={save}>
         <FieldGroup className="grid sm:grid-cols-2">
           <Line id="bought" label="Bought on"><Input id="bought" name="bought" type="date" defaultValue={filled.bought} /></Line>

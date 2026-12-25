@@ -5,6 +5,7 @@ from zoneinfo import ZoneInfo
 from agentkit import drafts
 from agentkit.identity import Caller
 from agentkit.storage import db
+from saathi.app import assets as lines
 from saathi.app.repairs import day, reach, remind
 from saathi.modules import assets, complaints, cover, people, vendors
 
@@ -51,7 +52,10 @@ async def home(c, me: Caller) -> dict:
     changed = [(x.closed_at, f"{names[x.asset]} was closed") for x in reports if is_today(x.closed_at)]
     changed += [(x.told_at, f"{firms[x.vendor].name} was told about {names[x.asset]}") for x in reports if x.vendor and is_today(x.told_at)]
     changed += [(x.created_at, f"{who.get(x.raised_by, 'Somebody')} reported {names[x.asset]}: {x.problem}") for x in reports if is_today(x.created_at)]
-    return out | {"needs": needs, "coming": [{"when": _when((d - today).days, d), "title": t, "text": s, "asset": a} for d, t, s, a in coming[:8]],
+    every = await lines.everything(c, me)
+    counts = {"assets": len(every), "open": sum(x.status not in ("closed", "cancelled") for x in reports),
+              "ending": sum(a["ending"] for a in every), "uncovered": sum(not a["cover"] for a in every)}
+    return out | {"counts": counts, "needs": needs, "coming": [{"when": _when((d - today).days, d), "title": t, "text": s, "asset": a} for d, t, s, a in coming[:8]],
                   "changed": [{"at": f"{at.astimezone(zone):%H:%M}", "text": t} for at, t in sorted(changed, reverse=True)[:12]]}
 
 

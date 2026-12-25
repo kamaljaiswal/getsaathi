@@ -166,3 +166,21 @@ def test_who_may_change_whom():
     assert not rules.may_change_number(admin, owner) and not rules.may_change_number(owner, owner) and rules.may_change_number(owner, second)
     assert rules.may_change_rank(owner, staff, "admin") and not rules.may_change_rank(admin, staff, "admin")
     assert rules.may_ask_to_own(owner, admin, 1) and not rules.may_ask_to_own(owner, admin, 2) and not rules.may_ask_to_own(admin, admin, 1)
+
+
+def test_the_people_page_is_for_admins_and_shows_no_whole_number(site, run):
+    async def work():
+        async with browser() as b:
+            t = await begin(b)
+            got = (await b.get("/api/team")).json()
+            assert {"name": "Suresh", "rank": "owner", "reached": "Practice chat"}.items() <= got["people"][0].items()
+            assert got["vendors"] and (await b.get("/api/home")).json()["counts"]["assets"] > 0
+            await make(t, "update person set address = 'whatsapp:9100000001' where name = 'Ravi'")     # a number nobody can own
+            ravi = next(p for p in (await b.get("/api/team")).json()["people"] if p["name"] == "Ravi")
+            assert ravi["reached"] == "WhatsApp, ending 0001" and "9100000001" not in (await b.get("/api/team")).text
+            async with db.tx(t) as c:
+                staff = next(p for p in await people.everyone(c) if p.name == "Ravi")
+            await make(t, "update person set address = 'web:made-up:ravi' where name = 'Ravi'")
+            b.cookies.set("saathi", await kit.open_session(t, staff.id))
+            assert (await b.get("/api/team")).status_code == 403
+    run(work())

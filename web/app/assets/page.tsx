@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Nothing, PageHead, Tone } from "@/components/page";
 import { Shell } from "@/components/Shell";
 import { Button } from "@/components/ui/button";
@@ -19,6 +19,10 @@ export default function AssetsPage() {
   const on = usePage(api.assets);
   const [pick, setPick] = useState(0);
   const [words, setWords] = useState("");
+  useEffect(() => {                                         // Home's figures open the list already filtered
+    const show = Number(new URLSearchParams(location.search).get("show"));
+    if (FILTERS[show]) setPick(show);
+  }, []);
   return (
     <Shell on={on} title="Assets">{() => {
       const all = on.page!.assets, money = on.me!.rank !== "staff";
@@ -34,8 +38,8 @@ export default function AssetsPage() {
           </ToggleGroup>
         </div>
         <Card className="gap-0 py-0 shadow-xs">
-          <Table className="text-[15px]">
-            <TableHeader><TableRow>
+          <Table>
+            <TableHeader className="bg-muted/60"><TableRow className="text-xs uppercase tracking-wide [&_th]:text-muted-foreground">
               <TableHead className="px-4">Asset</TableHead><TableHead>State</TableHead><TableHead className="hidden lg:table-cell">Call first</TableHead>
               <TableHead className="hidden sm:table-cell">Cover</TableHead>{money && <TableHead className="hidden pr-4 text-right md:table-cell">Total cost</TableHead>}
             </TableRow></TableHeader>
@@ -44,12 +48,12 @@ export default function AssetsPage() {
                 <TableCell className="px-4 py-3 whitespace-normal">
                   <div className="flex items-center gap-3">
                     {a.photo && <img className="h-12 w-16 shrink-0 rounded-md object-cover" src={`/api/pictures/${a.photo}`} alt="" loading="lazy" />}
-                    <div><Link href={`/asset?id=${a.id}`} className="font-semibold text-primary after:absolute after:inset-0 hover:underline">{a.name}</Link>
+                    <div><Link href={`/asset?id=${a.id}`} className="font-semibold after:absolute after:inset-0 hover:text-primary hover:underline">{a.name}</Link>
                       <div className="text-sm text-muted-foreground">{a.tag}{a.place && `, ${a.place}`}</div>
                       <div className="mt-1 flex flex-wrap items-center gap-2 text-sm sm:hidden">{a.cover ?? <span className="text-muted-foreground">{a.ended ?? "No cover"}</span>}{a.ending && <Tone tone="warn">Ends soon</Tone>}</div></div>
                   </div>
                 </TableCell>
-                <TableCell><Tone tone={a.tone}>{a.state}</Tone></TableCell>
+                <TableCell><Tone tone={a.state === "Working" ? "good" : a.tone}>{a.state}</Tone></TableCell>
                 <TableCell className="hidden lg:table-cell">{a.call ?? <span className="text-muted-foreground">Nobody on record</span>}</TableCell>
                 <TableCell className="hidden whitespace-normal sm:table-cell">{a.cover ?? <span className="text-muted-foreground">{a.ended ?? "None"}</span>}{a.ending && <> <Tone tone="warn">Ends soon</Tone></>}</TableCell>
                 {money && <TableCell className="hidden pr-4 text-right tabular-nums md:table-cell">{rupees(a.total ?? 0)}</TableCell>}

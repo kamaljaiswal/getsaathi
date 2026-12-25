@@ -30,7 +30,15 @@ def admin(signed=Depends(here)) -> Caller:
 async def everything(signed=Depends(here)) -> dict:
     async with db.tx(signed[0].tenant) as c:
         return {"answers": [vars(a) for a in await guidance.answers(c)], "question": await question(c, signed[0]),
-                "documents": [{"id": d["id"], "title": d["title"], "parts": d["passages"]} for d in await guidance.documents(c)]}
+                "documents": [{"id": d["id"], "title": d["title"], "parts": d["passages"], "added": f"{d['created_at']:%d %b %Y}"}
+                              for d in await guidance.documents(c)]}
+
+
+@router.get("/try")
+async def try_a_question(q: str = Query(min_length=2, max_length=200), who: Caller = Depends(admin)) -> dict:
+    """What a question would find, so an admin can check what they have written. No model is asked."""
+    async with db.tx(who.tenant) as c:
+        return {"answers": [vars(a) for a in await guidance.like(c, q)], "passages": await guidance.search(c, q)}
 
 
 @router.post("/answers", dependencies=[Depends(ours)])

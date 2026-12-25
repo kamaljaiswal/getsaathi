@@ -23,6 +23,12 @@ export default function HomePage() {
       const count = needs.length + (home.question ? 1 : 0);
       return <>
         <PageHead title={`${greeting(home.hour)}, ${on.me!.name}`} sub={`${home.day}. ${count === 0 ? "You are up to date." : count === 1 ? "One thing needs you." : `${count} things need you.`}`} />
+        {home.counts && <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <Figure href="/assets" label="Assets" n={home.counts.assets} />
+          <Figure href="/repairs" label="Open repairs" n={home.counts.open} />
+          <Figure href="/assets?show=2" label="Cover ends in 30 days" n={home.counts.ending} />
+          <Figure href="/assets?show=3" label="Without cover" n={home.counts.uncovered} />
+        </div>}
         {home.sent ? <SentList sent={home.sent} /> : (
           <div className="grid items-start gap-6 lg:grid-cols-[2fr_1fr]">
             <div className="flex min-w-0 flex-col gap-6">
@@ -47,6 +53,15 @@ export default function HomePage() {
         )}
       </>;
     }}</Shell>
+  );
+}
+
+function Figure({ href, label, n }: { href: string; label: string; n: number }) {
+  return (
+    <Link href={href} className="rounded-xl bg-card px-4 py-3 shadow-xs ring-1 ring-foreground/10 transition-colors hover:bg-muted/50">
+      <span className="block text-xs font-medium text-muted-foreground">{label}</span>
+      <span className="block text-2xl font-semibold tabular-nums">{n}</span>
+    </Link>
   );
 }
 

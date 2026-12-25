@@ -7,6 +7,7 @@ export type Coming = { when: string; title: string; text: string; asset: number 
 export type Sent = { id: number; title: string; status: string; text: string };
 export type Home = {
   day: string; hour: number; question: Question | null;
+  counts?: { assets: number; open: number; ending: number; uncovered: number };   // managers
   needs?: Need[]; coming?: Coming[]; changed?: { at: string; text: string }[];   // managers
   sent?: Sent[];                                                                 // staff
 };
@@ -28,7 +29,12 @@ export type Asset = State & {
   id: number; tag: string; name: string; place: string; photo: string | null; call: string | null; why: string; papers: Paper[]; open: Repair[]; closed: Repair[]; spent?: number; money?: Money;
 };
 export type Repairs = { open: Repair[]; closed: Repair[] };
-export type Guidance = { answers: { id: number; question: string; answer: string }[]; documents: { id: number; title: string; parts: number }[] };
+export type Guidance = { answers: { id: number; question: string; answer: string }[]; documents: { id: number; title: string; parts: number; added: string }[] };
+export type Found = { answers: Guidance["answers"]; passages: { title: string; body: string }[] };
+export type Team = {
+  people: { id: number; name: string; rank: Me["rank"]; reached: string; language: string }[];
+  vendors: { id: number; name: string; reached: string; messages: boolean; calls: boolean; language: string }[];
+};
 export type Told = { question: Question | null; told: string[] };
 
 export class Problem extends Error {
@@ -57,6 +63,8 @@ export const api = {
   asset: (id: string) => call<Asset & { question: Question | null }>(`/api/assets/${encodeURIComponent(id)}`),
   repairs: () => call<Repairs & { question: Question | null }>("/api/repairs"),
   guidance: () => call<Guidance & { question: Question | null }>("/api/guidance"),
+  tryGuidance: (q: string) => call<Found>(`/api/guidance/try?q=${encodeURIComponent(q)}`),
+  team: () => call<Team & { question: Question | null }>("/api/team"),
   addAnswer: (question: string, answer: string) => call<Told>("/api/guidance/answers", { question, answer }),
   addDocument: (file: File) => call<Told>(`/api/guidance/documents?name=${encodeURIComponent(file.name)}`, file),
   removeGuidance: (what: "answers" | "documents", id: number) => call<Told>(`/api/guidance/${what}/${id}/remove`, {}),

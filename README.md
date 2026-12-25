@@ -153,13 +153,13 @@ On a thing's page, a manager can add its bill as a PDF or a photo. With `SARVAM_
 - **Guidance:** written answers and documents (PDF, text or Markdown) added on the panel's Guidance page.
 - **Voice:** reporting a fault and naming a visit day by talking.
 - **WhatsApp:** text works with a real number.
-- **Admin panel:** sign-in, with Home, Assets, Repairs and Guidance pages.
+- **Admin panel:** sign-in, with Home, Assets, Repairs, People and Guidance pages. On Guidance an admin can drop in a document and try a question to see what would be found.
 
 ## What does not work yet
 
 - WhatsApp voice notes are built but not yet tried on WhatsApp.
 - There is no telephone number for calls in or out.
-- The panel has no pages for people, vendors or reports.
+- People and vendors can be seen in the panel, not added or changed there. There are no report pages.
 - Documents are found by keyword, not by meaning.
 
 ## Progress

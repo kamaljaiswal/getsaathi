@@ -1,5 +1,5 @@
 "use client";
-import { BookOpen, Box, House, type LucideIcon, Wrench } from "lucide-react";
+import { BookOpen, Box, House, type LucideIcon, Users, Wrench } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { type ReactNode, useEffect } from "react";
@@ -13,11 +13,12 @@ import { api } from "@/lib/api";
 import type { Page } from "@/lib/usePage";
 import { cn } from "@/lib/utils";
 
-const PAGES: { href: string; also?: string; label: string; icon: LucideIcon }[] = [      // each new page adds its line. `also`: pages below it
+const PAGES: { href: string; also?: string; label: string; icon: LucideIcon; admin?: boolean }[] = [      // each new page adds its line. `also`: pages below it
   { href: "/", label: "Home", icon: House },
   { href: "/assets", also: "/asset", label: "Assets", icon: Box },
-  { href: "/guidance", label: "Guidance", icon: BookOpen },
   { href: "/repairs", label: "Repairs", icon: Wrench },
+  { href: "/people", label: "People", icon: Users, admin: true },
+  { href: "/guidance", label: "Guidance", icon: BookOpen },
 ];
 
 /** The menu, the open question and any news, around a page. Until the page is here: one moment. */
@@ -52,7 +53,7 @@ export function Shell({ on, title, children }: { on: Page; title: string; childr
           <div className="min-w-0"><div className="truncate font-heading text-lg leading-tight font-bold text-white">{me.place}</div><div className="flex items-center gap-1.5">with Saathi</div></div>
         </div>
         <div className="fixed inset-x-0 bottom-0 z-20 flex bg-sidebar p-1.5 md:static md:flex-col md:gap-1 md:p-0">
-          {PAGES.map((p) => {
+          {PAGES.filter((p) => !p.admin || me.rank !== "staff").map((p) => {
             const here = path === p.href || path === p.also;
             return (
               <Link key={p.href} href={p.href} aria-current={here ? "page" : undefined}
@@ -65,7 +66,7 @@ export function Shell({ on, title, children }: { on: Page; title: string; childr
         <div className="md:mt-auto"><Profile me={me} onLeave={leave} /></div>
       </nav>
       <main className="mx-auto flex w-full max-w-6xl min-w-0 flex-1 flex-col gap-6 px-4 pt-4 pb-24 md:px-8 md:py-8">
-        {me.simulation && <p className="text-xs text-muted-foreground">Simulation: everything here is made up. Nothing reaches a real phone. <a href="/admin/signin/" className="underline">Sign in to your real place</a></p>}
+        {me.simulation && <p className="rounded-lg border bg-card px-3 py-2 text-xs text-muted-foreground">Simulation: everything here is made up. Nothing reaches a real phone. <a href="/admin/signin/" className="underline">Sign in to your real place</a></p>}
         <div aria-live="polite" className="flex flex-col gap-2 empty:-mt-6">
           {told.map((line, i) => <Alert key={i} variant="success">{line}</Alert>)}
           {error && <Alert variant="danger">{error}</Alert>}

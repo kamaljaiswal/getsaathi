@@ -23,7 +23,7 @@ function One() {
     <Shell on={on} title={on.page?.name ?? "Asset"}>{() => {
       const a = on.page!;
       return <>
-        <PageHead title={<span className="flex flex-wrap items-center gap-3">{a.name}<Tone tone={a.tone}>{a.state}</Tone></span>} sub={`${a.tag}${a.place && `, ${a.place}`}`}>
+        <PageHead title={<span className="flex flex-wrap items-center gap-3">{a.name}<Tone tone={a.state === "Working" ? "good" : a.tone}>{a.state}</Tone></span>} sub={`${a.tag}${a.place && `, ${a.place}`}`}>
           <Link href="/assets" className="inline-flex min-h-11 items-center gap-2 font-semibold text-primary md:min-h-8"><ArrowLeft className="size-4" aria-hidden />Back to Assets</Link>
         </PageHead>
         <div className="flex flex-col gap-4 sm:flex-row sm:items-stretch">

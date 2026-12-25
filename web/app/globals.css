@@ -5,7 +5,7 @@
 /* The theme. Components use these names only; the colours are chosen here. */
 @theme inline {
   --font-sans: Inter, system-ui, sans-serif;
-  --font-heading: "Space Grotesk", system-ui, sans-serif;
+  --font-heading: Inter, system-ui, sans-serif;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -26,34 +26,35 @@
   --color-ring: var(--primary);
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: #c5d8d3;
-  --color-success: #dcebe7;
-  --color-success-foreground: #0b4f47;
+  --color-success: #dcf1e3;
+  --color-success-foreground: #14532d;
   --color-warning: #fdf0cf;
   --color-warning-foreground: #664600;
   --color-danger: #fbe3dc;
   --color-danger-foreground: #85260f;
-  --radius-sm: 6px;
-  --radius-md: 8px;
-  --radius-lg: 10px;
-  --radius-xl: 14px;
-  --radius-2xl: 18px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 10px;
+  --radius-2xl: 12px;
   --radius-4xl: 999px;
 }
 
 :root {
-  --background: #f7f7f4;
+  --background: #f6f7f8;
   --foreground: #16181d;
   --card: #fff;
   --primary: #0f6e63;
   --sidebar: #0b2b28;
-  --muted: #efefea;
+  --muted: #eef0f2;
   --muted-foreground: #4b5160;
-  --border: #e2e2dc;
+  --border: #e3e5e8;
   --input: #c4c8c6;
 }
 
 @layer base {
   * { @apply border-border outline-ring/60; }
   body { @apply bg-background font-sans text-[15px] leading-normal text-foreground; }
+  body { font-feature-settings: "cv11", "ss01"; -webkit-font-smoothing: antialiased; }
   h1, h2 { @apply font-heading tracking-tight; }
 }

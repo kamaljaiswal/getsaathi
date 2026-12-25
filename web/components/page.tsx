@@ -8,15 +8,15 @@ import { cn } from "@/lib/utils";
 const TONES = { good: "success", warn: "warning", bad: "danger", grey: "secondary" } as const;
 
 export function Tone({ tone, children }: { tone: string; children: ReactNode }) {
-  return <Badge variant={TONES[tone as keyof typeof TONES] ?? "secondary"}>{children}</Badge>;
+  return <Badge variant={TONES[tone as keyof typeof TONES] ?? "secondary"} className="rounded-md"><span aria-hidden className="size-1.5 rounded-full bg-current opacity-70" />{children}</Badge>;
 }
 
 export function PageHead({ title, sub, children, action }: { title: ReactNode; sub?: ReactNode; children?: ReactNode; action?: ReactNode }) {
   return (
-    <header className="flex flex-col gap-1">
+    <header className="flex flex-col gap-1 border-b pb-4">
       {children}
-      <div className="flex flex-wrap items-center justify-between gap-3"><h1 className="text-3xl font-bold">{title}</h1>{action}</div>
-      {sub && <p className="text-muted-foreground">{sub}</p>}
+      <div className="flex flex-wrap items-center justify-between gap-3"><h1 className="text-2xl font-semibold">{title}</h1>{action}</div>
+      {sub && <p className="text-sm text-muted-foreground">{sub}</p>}
     </header>
   );
 }
@@ -24,8 +24,8 @@ export function PageHead({ title, sub, children, action }: { title: ReactNode; s
 export function Section({ title, sub, action, className, children }: { title: ReactNode; sub?: ReactNode; action?: ReactNode; className?: string; children: ReactNode }) {
   return (
     <section className={cn("flex min-w-0 flex-col gap-3", className)}>
-      <div className="flex min-h-10 flex-wrap items-center justify-between gap-3"><h2 className="text-lg font-semibold">{title}</h2>{action}</div>
-      {sub && <p className="text-muted-foreground">{sub}</p>}
+      <div className="flex min-h-8 flex-wrap items-center justify-between gap-3"><h2 className="text-base font-semibold">{title}</h2>{action}</div>
+      {sub && <p className="-mt-2 text-sm text-muted-foreground">{sub}</p>}
       {children}
     </section>
   );

@@ -2,10 +2,11 @@
 import pytest
 from test_steps import CHAT, ROUTES, Talk
 
+from agentkit import signin as kit
 from agentkit.sarvam.scripted import ScriptedChat, ScriptedRouter
 from agentkit.storage import db
 from saathi.app import wiring
-from saathi.modules import guidance
+from saathi.modules import guidance, people
 
 from tests_panel import begin, browser, site  # noqa: F401
 
@@ -124,3 +125,18 @@ def test_long_text_is_cut_and_nothing_is_lost():
 def test_a_file_that_cannot_be_read_is_refused(name, raw):
     with pytest.raises(guidance.Unreadable):
         guidance.read(name, raw)
+
+
+def test_an_admin_can_try_a_question_and_staff_cannot(site, run):
+    async def work():
+        async with browser() as b:
+            t = await begin(b)
+            async with db.tx(t) as c:
+                await guidance.add_document(c, t, "House notes.md", guidance.passages(guidance.read("notes.md", NOTES)))
+                ravi = next(p for p in await people.everyone(c) if p.name == "Ravi")
+            got = (await b.get("/api/guidance/try", params={"q": "water tank"})).json()
+            assert got["passages"][0]["title"] == "House notes.md" and "first Sunday" in got["passages"][0]["body"]
+            assert (await b.get("/api/guidance/try", params={"q": "parking"})).json() == {"answers": [], "passages": []}
+            b.cookies.set("saathi", await kit.open_session(t, ravi.id))
+            assert (await b.get("/api/guidance/try", params={"q": "water tank"})).status_code == 403
+    run(work())
