@@ -2,7 +2,7 @@
 
 **Every day someone says "I'll call them tomorrow". Send one message, and the repair gets done.**
 
-Saathi is an agent for anyone who looks after a place full of things that break. You say what is wrong, in your own language. It finds the right machine, checks whether a warranty or AMC (a yearly service contract) covers it, and tells the right vendor once you say yes.
+Saathi is an agent for anyone who looks after a place full of things that break. You say what is wrong, in your own language. It finds the right machine, checks whether a warranty or AMC (a yearly service contract) covers it, and tells the right vendor once you say yes. You can write, send a photo of a paper, or talk.
 
 Built for the Sarvam Year-End Hackathon 2026, track **Stop Procrastinating**.
 
@@ -24,13 +24,35 @@ You need Docker and a [Sarvam API key](https://dashboard.sarvam.ai).
 2. `cp .env.example .env`, then put your key in `.env`
 3. `docker compose up --build`, then open http://localhost:8000/simulation
 4. Pick a place. You play everybody in it: the staff, the manager and the vendor.
-5. Press **Open the admin panel** to see the same repairs as their manager does.
+5. Press **Admin panel** to see the same repairs as their manager does. **Reset** starts the place again.
 
 Prefer a terminal? `docker compose run --rm --build app python -m saathi.app.chat`, then `ravi> treadmill is not starting`.
 
 The places, their people and their vendors are made up. Nothing can reach a real phone.
 
 **Another kind of place** is one more file in `sample/`, and no code. Compare `sample/gym.yaml` with `sample/office.yaml`, then run the chat with `office` at the end.
+
+## A story to try
+
+The strip above the chats shows each repair from **Reported** to **Closed**, and whose turn is next.
+
+| Who | Writes | What happens |
+|---|---|---|
+| Ravi (staff) | `treadmill 3 is not starting`, then `yes` | cover is checked and FitWorld is told |
+| FitWorld (vendor) | `kal 11 baje aa jaunga`, then `yes` | the day is read back, and everyone hears it |
+| Ravi | `burning smell from treadmill 2` | a warning comes first, and the manager hears at once |
+| Ravi, then Suresh (manager) | `treadmill 1 is making a loud noise`, `yes`, then `ping FitWorld` | the warranty has ended: the manager reads the whole message, is told it may be charged, and agrees before it goes |
+| FitWorld | `kaam ho gaya` | the people of the place are asked if it works, then it is closed with what it cost |
+
+## Voice
+
+Staff and managers can ask what is on record and report a fault by talking. A vendor can name a day, say they cannot come, or say the number is wrong. It runs on a Sarvam voice agent, set up as in [voice/AGENT.md](voice/AGENT.md).
+
+- **Who is calling comes from our records,** from the phone number or the chat the call button was pressed in, never from what is said.
+- **The agent has a few narrow tools,** each needing our key. After the first, each also needs a short-lived signed pass for that one caller.
+- **A new fault takes two steps.** The server first returns the question to ask and saves nothing. It saves only on a second call that carries that question's signed slip and a yes.
+
+The **Call** button in the simulation appears once the voice lines in `.env` are filled. The agent reaches its tools over the internet, so they need a public `https` address. A real phone line is not connected.
 
 ## How it works
 
@@ -58,6 +80,8 @@ flowchart LR
 | Sarvam 105B | understands the message and picks the tool |
 | Mayura | says our answers in Hindi or Kannada, in the letters the person writes in |
 | Clef | chooses which agent should answer, sees when you are correcting it, and watches for danger |
+| Document AI | reads a bill, when a workflow is named in `.env` |
+| Voice agents | talk with staff, managers and vendors |
 
 The code is in modules, one folder for each subject: `people`, `vendors`, `assets`, `cover`, `complaints`. The reusable part is `src/agentkit`. See [docs/CONTRACT.md](docs/CONTRACT.md).
 
@@ -95,7 +119,7 @@ On a thing's page, a manager can add its bill as a PDF or a photo. With `SARVAM_
 
 ## What does not work yet
 
-Built so far: answers in English, Hindi or Kannada; adding a thing, its warranty or its AMC by telling it in a chat or in the panel, or by sending a photo of the warranty card or AMC paper, with a manager's yes; the whole repair, from the report to the vendor's day, "is it working now?" and closing it with what it cost, on a web page and in the terminal; signing in to the panel, with its Home, Assets and Repairs pages. The WhatsApp channel is written and tested against made-up messages, not yet with a real number. Before a warranty or an AMC ends, a manager is asked 30, 7 and 1 days ahead whether to ask the vendor for a renewal. An admin can write answers to common questions and add documents (PDF, text or Markdown) on the panel's Guidance page: a matching question gets the written answer as it is, and agents look the rest up by keyword. Next: the panel's other pages (people, vendors, reports) and voice notes.
+Built so far: answers in English, Hindi or Kannada; adding a thing, its warranty or its AMC by telling it in a chat or in the panel, or by sending a photo of the warranty card or AMC paper, with a manager's yes; reporting a fault and naming a visit day by voice; a manager asking a vendor to repair something with no warranty or AMC in force; the whole repair, from the report to the vendor's day, "is it working now?" and closing it with what it cost, on a web page and in the terminal; signing in to the panel, with its Home, Assets and Repairs pages. The WhatsApp channel is written and tested against made-up messages, not yet with a real number. Before a warranty or an AMC ends, a manager is asked 30, 7 and 1 days ahead whether to ask the vendor for a renewal. An admin can write answers to common questions and add documents (PDF, text or Markdown) on the panel's Guidance page: a matching question gets the written answer as it is, and agents look the rest up by keyword. Next: a phone line for calls in and out, the panel's other pages (people, vendors, reports) and voice notes.
 
 ## How it was made
 
