@@ -66,6 +66,7 @@ export const api = {
   tryGuidance: (q: string) => call<Found>(`/api/guidance/try?q=${encodeURIComponent(q)}`),
   team: () => call<Team & { question: Question | null }>("/api/team"),
   addAnswer: (question: string, answer: string) => call<Told>("/api/guidance/answers", { question, answer }),
+  addAnswers: (file: File) => call<Told>(`/api/guidance/answers/csv?name=${encodeURIComponent(file.name)}`, file),
   addDocument: (file: File) => call<Told>(`/api/guidance/documents?name=${encodeURIComponent(file.name)}`, file),
   removeGuidance: (what: "answers" | "documents", id: number) => call<Told>(`/api/guidance/${what}/${id}/remove`, {}),
   purchase: (id: number, given: { bought: string | null; price: string | null; seller: string; invoice: string; model: string; serial: string }) => call<Told>(`/api/assets/${id}/purchase`, given),

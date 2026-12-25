@@ -1,5 +1,6 @@
 """The admin's answers and documents: who may change them, what is sent as written, and what an agent can look up."""
 import json
+from pathlib import Path
 
 import httpx
 import pytest
@@ -206,3 +207,38 @@ def test_the_embedding_model_is_asked_and_its_numbers_made_length_one(run, monke
         assert len(await model.passages("Rules", ["a"] * 40)) == 40 and [len(a["input"]) for a in asked] == [1, 32, 8]
         assert asked[1]["model"] == "embeddinggemma-2" and asked[1]["input"][0] == "title: Rules | text: a"
     run(work())
+
+
+def test_a_csv_adds_many_answers_at_once(site, run):
+    async def work():
+      async with browser() as admin:
+        tenant = await begin(admin)
+
+        def send(body, name="answers.csv"):
+            return admin.post(f"/api/guidance/answers/csv?name={name}", content=body)
+
+        async def asked():
+            return [a["question"] for a in (await admin.get("/api/guidance")).json()["answers"]]
+
+        before = await asked()
+        table = "Question,Answer\nWhere is the ladder?,In the store room.\n\"Who waters the plants?\",\"Ravi, on Monday.\"\nWhere is the ladder?,Again.\n".encode("utf-8-sig")
+        assert (await send(table)).json()["told"] == ["Added 2 answers."]
+        assert (await send(table)).json()["told"] == ["Added 0 answers. 2 already here."]
+        assert await asked() == before + ["Where is the ladder?", "Who waters the plants?"]
+
+        for body, name, code in [(b"question,answer\nA fine question?,Fine.\nNo,x\n", "a.csv", 422), (b"q,a\nx,y\n", "a.csv", 422),
+                                 (b"question,answer\n", "a.csv", 422), (b"question,answer\n\xff\xfe,no\n", "a.csv", 422),
+                                 (b'question,answer\n"never closed,no\n', "a.csv", 422), (table, "a.txt", 422), (b"x" * 200_001, "a.csv", 413)]:
+            assert (await send(body, name)).status_code == code, body[:40]
+        too_many = "question,answer\n" + "".join(f"Question number {i}?,An answer.\n" for i in range(60))
+        assert (await send(too_many.encode())).status_code == 409
+        assert await asked() == before + ["Where is the ladder?", "Who waters the plants?"]      # nothing half added
+        async with db.tx(tenant) as c:
+            await c.execute("update person set role = 'staff', owner = false where name = 'Suresh'")
+        assert (await send(table)).status_code == 403
+    run(work())
+
+
+def test_the_example_file_can_be_uploaded(gym, run):
+    example = Path(__file__).parents[2] / "web" / "public" / "guidance-example.csv"
+    assert len(guidance.pairs(example.name, example.read_bytes())) == 5

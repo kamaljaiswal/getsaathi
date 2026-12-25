@@ -22,6 +22,8 @@ export default function GuidancePage() {
   const [answer, setAnswer] = useState("");
   const [adding, setAdding] = useState(false);
   const [sending, setSending] = useState("");
+  const [many, setMany] = useState(false);
+  const [table, setTable] = useState("");
   return (
     <Shell on={on} title="Guidance">{() => {
       const { answers, documents } = on.page!, admin = on.me!.rank !== "staff";
@@ -34,7 +36,16 @@ export default function GuidancePage() {
         {admin && <Try />}
         <div className="grid items-start gap-6 xl:grid-cols-2">
           <Section title={`Common questions (${answers.length})`} sub="A question that matches gets your answer in your words."
-            action={admin && <Button variant={adding ? "outline" : "default"} onClick={() => setAdding(!adding)}>{adding ? "Cancel" : "Add an answer"}</Button>}>
+            action={admin && <div className="flex flex-wrap gap-2">
+              <Button variant="outline" onClick={() => { setMany(!many); setAdding(false); }}>{many ? "Close" : "Upload CSV"}</Button>
+              <Button variant={adding ? "outline" : "default"} onClick={() => { setAdding(!adding); setMany(false); }}>{adding ? "Cancel" : "Add an answer"}</Button>
+            </div>}>
+            {many && <div className="flex flex-col gap-2">
+              <Upload label="Drop a CSV of answers here" hint="Two columns, question and answer. Questions already here are skipped." accept=".csv"
+                busy={on.busy && !!table} working={`Reading ${table}…`}
+                onFile={(file) => { setTable(file.name); on.act(async () => { try { const got = await api.addAnswers(file); setMany(false); return got; } finally { setTable(""); } }); }} />
+              <a className="self-start text-sm font-medium text-primary underline underline-offset-4" href="/admin/guidance-example.csv" download>Download an example file</a>
+            </div>}
             {adding && <Card className="px-5 shadow-xs"><form onSubmit={save}>
               <FieldGroup>
                 <Field><FieldLabel htmlFor="q">Question</FieldLabel><Input id="q" required minLength={3} maxLength={200} value={question} onChange={(e) => setQuestion(e.target.value)} /></Field>

@@ -1,4 +1,6 @@
-"""The words of a file that an admin adds, cut into passages."""
+"""The words of a file that an admin adds: a document cut into passages, or a table of answers."""
+import csv
+import io
 import re
 import subprocess
 import sys
@@ -9,6 +11,7 @@ LONGEST = 200_000                # characters
 PAGES = 100
 PASSAGE = 900                    # characters, about
 SECONDS = 10                     # to get the words out of a PDF
+QUESTION, ANSWER = (3, 200), (2, 600)     # shortest and longest of each
 MEMORY = 512 * 1024 * 1024
 
 # A small PDF can be made to take for ever, so it is read by a program of its own that we can stop.
@@ -43,6 +46,33 @@ def _pdf(raw: bytes) -> str:
 
 class Unreadable(Exception):
     """Said to the admin as it is."""
+
+
+def pairs(name: str, raw: bytes) -> list[tuple[str, str]]:
+    """Questions and answers from a CSV file with those two columns. One wrong row refuses the file, so none is half added."""
+    if not name.lower().endswith(".csv"):
+        raise Unreadable("Please add a CSV file.")
+    try:
+        table = csv.DictReader(io.StringIO(raw.decode("utf-8-sig").replace("\x00", ""), newline=""), strict=True)
+        names = {(n or "").strip().lower(): n for n in table.fieldnames or []}
+        if "question" not in names or "answer" not in names:
+            raise Unreadable('The first row must name two columns: "question" and "answer".')
+        found = {}
+        for row in table:
+            question, answer = (" ".join((row[names[k]] or "").split()) for k in ("question", "answer"))
+            if not question and not answer:
+                continue
+            for what, value, (least, most) in (("question", question, QUESTION), ("answer", answer, ANSWER)):
+                if not least <= len(value) <= most:
+                    raise Unreadable(f"Line {table.line_num}: the {what} must be {least} to {most} characters. Nothing was added.")
+            found.setdefault(question.lower(), (question, answer))
+    except UnicodeDecodeError:
+        raise Unreadable('This file is not plain text. Please save it as "CSV UTF-8".') from None
+    except csv.Error:
+        raise Unreadable("I could not read this CSV file. Please check its quotes.") from None
+    if not found:
+        raise Unreadable("I found no questions in this file.")
+    return list(found.values())
 
 
 def read(name: str, raw: bytes) -> str:

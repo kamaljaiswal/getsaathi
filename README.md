@@ -106,7 +106,7 @@ flowchart LR
 
 **Warranties and AMCs are not searched.** Each is a record of a machine, a vendor, dates and parts. Code reads the records of the machine you mean and decides who pays.
 
-**Guidance** is what an admin writes on the panel: answers to common questions, and documents (PDF, text or Markdown).
+**Guidance** is what an admin writes on the panel: answers to common questions, and documents (PDF, text or Markdown). Many answers can be added at once from a CSV file with `question` and `answer` columns; [`sample/gym-answers.csv`](sample/gym-answers.csv) is a made-up one.
 
 - A question that matches a written answer gets that answer as it is, with no model writing it.
 - Otherwise an agent asks for the three best passages of the documents, and answers from them.
@@ -155,7 +155,7 @@ On a thing's page, a manager can add its bill as a PDF or a photo. With `SARVAM_
 - **Cover:** warranty, then AMC. A manager can also ask a vendor about something with neither, and is told it may be charged.
 - **Renewals:** 30, 7 and 1 days before a warranty or AMC ends, a manager is asked whether to ask the vendor.
 - **Adding things:** by telling it in a chat or the panel, or by a photo of the warranty card or AMC paper, with a manager's yes.
-- **Guidance:** written answers and documents (PDF, text or Markdown) added on the panel's Guidance page.
+- **Guidance:** written answers (one at a time or from a CSV file) and documents (PDF, text or Markdown) added on the panel's Guidance page.
 - **Voice:** reporting a fault and naming a visit day by talking.
 - **WhatsApp:** text works with a real number.
 - **Admin panel:** sign-in, with Home, Assets, Repairs, People and Guidance pages. On Guidance an admin can drop in a document and try a question to see what would be found.

@@ -16,6 +16,4 @@ vendors:
   - {key: coolcare, name: CoolCare, language: en, messages_ok: true}
 assets: gym-assets.csv           # the things and their warranty or AMC; photos/CREDITS.md says whose the photos are
 
-answers:
-  - {question: "What should I do if a machine gives a spark or a burning smell?", answer: "Stop using it, do not touch it, keep people away and tell Suresh at once."}
-  - {question: "Where is the main power switch?", answer: "The main switch is behind the reception desk."}
+answers: gym-answers.csv         # also a file an admin can upload on the Guidance page

@@ -7,10 +7,14 @@ from pathlib import Path
 import psycopg
 import yaml
 
+from saathi.modules.guidance import pairs
+
 
 def read(path: Path) -> dict:
-    """The place as written. Its things may be in a CSV beside it: one row each, with its warranty or AMC if it has one."""
+    """The place as written. Its things and its answers may each be in a CSV beside it, one row each."""
     place = yaml.safe_load(path.read_text())
+    if isinstance(place.get("answers"), str):
+        place["answers"] = [{"question": q, "answer": a} for q, a in pairs(place["answers"], (path.parent / place["answers"]).read_bytes())]
     if isinstance(place.get("assets"), str):
         with open(path.parent / place["assets"], newline="", encoding="utf-8") as f:
             rows = [{k: v.strip() for k, v in r.items() if v and v.strip()} for r in csv.DictReader(f)]
