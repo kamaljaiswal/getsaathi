@@ -14,6 +14,7 @@ from saathi.modules.assets.rules import Asset
 NO_NAME = set("a an the new one ones machine machines asset assets thing things item items it this that something equipment naya nayi hosa".split())
 NUMBERED = re.compile(r"^(.*?)\s*(\d+)$")
 UNKNOWN = re.compile(r"\b(do\s?n.?t|do not|not) (know|sure)\b|\bno idea\b|\b(pata|maloom) nahi|\bgott?h?illa\b|पता नहीं|ಗೊತ್ತಿಲ್ಲ", re.IGNORECASE)
+NOT_A_PLACE = re.compile(r"\b(request\w*|need\w*|want\w*|buy\w*|bought|order\w*|purchas\w*|budget|chahiye|kharid\w*|beku)\b", re.IGNORECASE)
 LONG = 60                        # letters
 
 
@@ -45,7 +46,7 @@ class Register:
     async def read(self, c, me: Caller, data: dict, field: str, text: str) -> dict | None:
         """Only a short, plain answer in English. Anything else goes to the agent, which puts it into English: records are kept in one language."""
         words = split(text)
-        if me.language != "en" or asking(text) or UNKNOWN.search(text) or set(words) <= {"yes", "no"} or len(words) > (4 if field == "name" else 5):
+        if me.language != "en" or asking(text) or UNKNOWN.search(text) or field == "place" and NOT_A_PLACE.search(text) or set(words) <= {"yes", "no"} or len(words) > (4 if field == "name" else 5):
             return None
         there = await queries.everything(c)
         if field == "place" and any(rules.names_another(text, Asset(0, "", "", ""), [a]) for a in there):

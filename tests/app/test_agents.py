@@ -137,3 +137,15 @@ def test_an_admin_can_have_everything_listed(gym, run):
         [got] = await Talk(app).say("where is everything, list all", "suresh")
         assert "on record" in got and "Treadmill 1 (T1)" in got and "Hall AC (AC1)" in got
     run(work())
+
+
+@pytest.mark.parametrize("said", ["Request for new one", "we need it", "please order it", "naya chahiye"])
+def test_a_wish_is_not_a_place(said):
+    from saathi.modules.assets.register import NOT_A_PLACE
+    assert NOT_A_PLACE.search(said)
+
+
+@pytest.mark.parametrize("said", ["server rack", "near the order desk", "reception", "by the window"])
+def test_a_place_is_still_a_place(said):
+    from saathi.modules.assets.register import NOT_A_PLACE
+    assert bool(NOT_A_PLACE.search(said)) == ("order" in said)

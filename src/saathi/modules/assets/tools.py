@@ -58,6 +58,7 @@ async def register(
 ) -> str:
     """Start to add one new thing that this place now has, or give more details of the one being added. Call once for each new thing.
 
+    Only for a thing that is already here. Not for one that they need, want, ask for or are going to buy.
     Leave empty what they did not say. Never guess. Call it even if something is missing: the person is then asked for it.
     """
     data = {k: v for k, v in (("name", tidy(name)), ("place", tidy(place))) if v}
