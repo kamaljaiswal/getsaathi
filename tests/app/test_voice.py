@@ -38,6 +38,19 @@ def test_who_is_calling(voice, run):
     run(work())
 
 
+def test_what_we_have(voice, run):
+    async def work():
+        async with browser() as b:
+            t = await begin(b)
+            ask = lambda token, **said: b.post("/voice/things", json={"pass": token} | said, headers=KEY)  # noqa: E731
+            token = (await ring(b, t, STAFF))["pass"]
+            assert (await ask(token)).json()["say"] == "There are 18 things on record. Broken now: Treadmill 3."
+            one = (await ask(token, machine="treadmill 1")).json()["say"]
+            assert one.startswith("Treadmill 1, ") and "ended" in one and "₹" not in one
+            assert (await ask((await ring(b, t, VENDOR))["pass"])).status_code == 403
+    run(work())
+
+
 def test_a_vendor_names_a_day(voice, run):
     async def work():
         async with browser() as b:

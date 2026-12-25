@@ -44,7 +44,8 @@ If role is vendor
 Never say something is done unless the tool returned done true.
 
 If role is staff or manager
-Tell them what is open for them. You cannot record anything for them on a call yet:
+Tell them what is open for them. For how many things there are, or how one stands, use things.
+You cannot record anything for them on a call yet:
 ask them to send it on WhatsApp.
 ```
 
@@ -59,11 +60,12 @@ holding the value of `VOICE_TOOL_KEY`. Turn off "send to the model" for `pass` i
 
 | Tool | When | Path | Body |
 |---|---|---|---|
-| `caller` | on start | `/voice/caller` | `number`: the caller's number (User Identifier) |
+| `caller` | on start | `/voice/caller` | `number`: User Identifier (a phone number, or the call button's pass) |
 | `visit_day` | during | `/voice/visit_day` | `pass`; `day` (their own words); `at` (optional hour); `machine` (only if asked which one) |
 | `visit_refused` | during | `/voice/visit_refused` | `pass`; `words`; `machine` (optional) |
 | `visit_unsure` | during | `/voice/visit_unsure` | `pass`; `words` |
 | `wrong_number` | during | `/voice/wrong_number` | `pass` |
+| `things` | during | `/voice/things` | `pass`; `machine` (optional) |
 
 `caller` fills `role`, `name`, `language`, `open` and `pass` from the reply. For an unknown number the
 reply has `role` and `say` only. The other tools reply with `done` and `say`.

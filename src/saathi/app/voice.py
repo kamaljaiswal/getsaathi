@@ -15,7 +15,7 @@ from agentkit.identity import Caller
 from agentkit.module import Ask, Gone
 from agentkit.storage import db, outbox
 from saathi.app.settings import settings
-from saathi.modules import assets, complaints, people, vendors
+from saathi.modules import assets, complaints, cover, people, vendors
 
 LIVES = 30 * 60                  # one call, with room to spare
 NOBODY = {"role": "unknown", "say": "I do not know this number. Please ask your manager to add you."}
@@ -139,6 +139,26 @@ async def _answer(said: Said, action: str, data: dict) -> dict:
 async def _send(c, me: Caller, out: list) -> None:
     """To the others only: the one on the line has just heard it."""
     await outbox.put(c, me.tenant, f"voice:{uuid.uuid4().hex}", [o for o in out if o.to != me.address])
+
+
+@router.post("/things")
+async def things(said: Said) -> dict:
+    """For staff and managers: how many things there are, or how one of them stands. Never a price."""
+    who = passes.read(pass_key(), said.token)
+    if not who or who["r"] == "vendor":
+        raise HTTPException(403, NOT_NOW)
+    async with db.tx(who["t"]) as c:
+        everything, broken = await assets.everything(c), await complaints.broken(c)
+        down = {i for i, status in broken.items() if status != "fixed"}
+        if not said.machine:
+            names = ", ".join(a.name for a in everything if a.id in down)
+            return {"say": f"There are {len(everything)} things on record. " + (f"Broken now: {names}." if names else "Nothing is broken now.")}
+        found = assets.find(said.machine, everything)
+        if len(found) != 1:
+            return {"say": f"Which one: {' or '.join(a.name for a in found[:3])}?" if found else "I do not find that one in the records."}
+        a = found[0]
+        stands = cover.phrase(await cover.decide(c, a.id, None), None)
+    return {"say": f"{a.name}, {a.place or 'place not noted'}. {'It is reported broken. ' if a.id in down else ''}{stands}"}
 
 
 @router.post("/visit_day")

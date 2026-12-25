@@ -6,7 +6,6 @@ it in, and give the agent a signed pass instead. Each started minute costs money
 import asyncio
 import base64
 import logging
-import uuid
 from contextlib import suppress
 from urllib.parse import urlparse
 
@@ -35,7 +34,7 @@ async def on() -> dict:
     return {"on": settings().web_calls}
 
 
-async def connect(variables: dict, heard, said, ended):
+async def connect(who: str, heard, said, ended):
     """The only place that knows Sarvam's SDK. heard(sound, rate), said(role, words), ended() are ours."""
     from sarvam_conv_ai_sdk import AsyncSamvaadAgent
     from sarvam_conv_ai_sdk.messages import InteractionConfig, ServerMsgType
@@ -56,8 +55,10 @@ async def connect(variables: dict, heard, said, ended):
     cfg = settings()
     config = InteractionConfig(
         org_id=cfg.samvaad_org, workspace_id=cfg.samvaad_workspace, app_id=cfg.samvaad_app, version=cfg.samvaad_version,
-        user_identifier=f"web-{uuid.uuid4().hex}", user_identifier_type=UserIdentifierType.CUSTOM,     # new each time: no memory between calls
-        interaction_type=InteractionType.CALL, sample_rate=RATE, agent_variables=variables)
+        # the pass is sent as the identifier and as a variable, so either way of setting up the agent's lookup works.
+        # It is new each time, so no call remembers another
+        user_identifier=who, user_identifier_type=UserIdentifierType.CUSTOM,
+        interaction_type=InteractionType.CALL, sample_rate=RATE, agent_variables={"user_number": who})
     agent = AsyncSamvaadAgent(api_key=SecretStr(cfg.samvaad_key), config=config,
                               audio_callback=audio, transcript_callback=words, event_callback=event)
     await agent.start()
@@ -118,7 +119,7 @@ async def _talk(ws: WebSocket, me: dict) -> None:
     out: asyncio.Queue = asyncio.Queue()       # to the browser: sound as bytes, the rest as small messages
     token = passes.make(voice.pass_key(), voice.LIVES, **me)
     try:
-        agent = await connect({"user_number": f"web:{token}"},
+        agent = await connect(f"web:{token}",
                               heard=lambda sound, rate: out.put_nowait((rate, sound)),
                               said=lambda role, words: out.put_nowait({"role": role, "text": words}),
                               ended=lambda: out.put_nowait(None))
