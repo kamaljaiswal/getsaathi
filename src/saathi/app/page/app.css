@@ -91,3 +91,8 @@ td small { display: block; color: var(--soft); font-size: 14px; }
 @media (prefers-reduced-motion: no-preference) { .typing { animation: breathe 1.4s ease-in-out infinite; } }
 @keyframes breathe { 50% { opacity: .45; } }
 .brand em { font-style: normal; font-size: .8rem; border: 1px solid var(--line); border-radius: 6px; padding: 2px 8px; }
+.call { background: none; border: 1px solid var(--brand); color: var(--brand); border-radius: 8px; padding: 5px 14px; font-weight: 600; white-space: nowrap; }
+.call.live { background: var(--warn); border-color: var(--warn); color: #fff; }
+.oncall { border-bottom: 1px solid var(--line); background: var(--chat); padding: 8px 14px; font-size: 14px; max-height: 96px; overflow-y: auto; }
+.oncall p { margin: 2px 0; }
+.oncall .state { color: var(--soft); }

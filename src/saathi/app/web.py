@@ -89,7 +89,7 @@ async def page() -> FileResponse:
 
 @router.get("/page/{name}")
 async def part(name: str) -> FileResponse:
-    if name not in ("app.js", "app.css", "mark.svg"):
+    if name not in ("app.js", "app.css", "mark.svg", "call.js", "mic.js"):
         raise HTTPException(404)
     return FileResponse(PAGE / name, headers=SAFE)
 

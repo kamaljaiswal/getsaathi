@@ -35,7 +35,7 @@ router = APIRouter(prefix="/voice", dependencies=[Depends(ours)])
 
 
 class Ringing(BaseModel):
-    number: str = Field(max_length=30)           # with the country code
+    number: str = Field(max_length=600)          # with the country code; or "web:" and our own pass, for the call button
 
 
 class Said(BaseModel):
@@ -55,6 +55,8 @@ class Words(Said):
 @router.post("/caller")
 async def caller(who: Ringing) -> dict:
     """Asked before the agent speaks: who is this, and what is open for them?"""
+    if who.number.startswith("web:"):
+        return await _on_the_web(who.number[4:])
     number = "".join(ch for ch in who.number if ch.isascii() and ch.isdigit())
     if number not in settings().whatsapp_allowed:            # the same approved numbers as for chat
         return NOBODY
@@ -63,9 +65,32 @@ async def caller(who: Ringing) -> dict:
     busy = [(me, jobs) for me, jobs in mine if jobs]
     if not found or len(busy) > 1:                           # two places wait for them: a person must sort it out
         return NOBODY if not found else {"role": "unclear", "say": "Please answer on WhatsApp, where I can show you which place it is."}
-    me, jobs = busy[0] if busy else mine[0]
-    token = passes.make(settings().voice_tool_key, LIVES, t=me.tenant, i=me.id, r=me.role)
+    return _known(*(busy[0] if busy else mine[0]))
+
+
+def pass_key() -> str:
+    """Ours and this server's own, so a pass made on one server means nothing on another."""
+    return f"{settings().voice_tool_key}:{settings().signin_key}"
+
+
+def _known(me: Caller, jobs: list[str]) -> dict:
+    token = passes.make(pass_key(), LIVES, t=me.tenant, i=me.id, r=me.role)
     return {"role": me.role, "name": me.name, "language": me.language, "open": "; ".join(jobs), "pass": token}
+
+
+async def _on_the_web(token: str) -> dict:
+    """From the call button: the pass was made by us, from the visitor's own copy."""
+    who = passes.read(pass_key(), token)
+    if not who:
+        return NOBODY
+    async with db.tx(who["t"]) as c:
+        me = await _the_vendor(c, who) if who["r"] == "vendor" else await people.get(c, who["i"])
+    return _known(me, await _open(me))
+
+
+async def _the_vendor(c, who: dict) -> Caller:
+    firm = await vendors.get(c, who["i"])
+    return Caller(who["t"], firm.id, firm.name, "vendor", firm.address or "", firm.language)
 
 
 async def _open(me: Caller) -> list[str]:
@@ -78,8 +103,7 @@ async def _open(me: Caller) -> list[str]:
 
 async def _vendor(c, said: Said, who: dict) -> tuple[Caller, dict | str]:
     """The vendor on the line, and which repair they mean; or what to ask them."""
-    firm = await vendors.get(c, who["i"])
-    me = Caller(who["t"], firm.id, firm.name, "vendor", firm.address or "", firm.language)
+    me = await _the_vendor(c, who)
     waiting = await complaints.waiting(c, me.id)
     everything = await assets.everything(c)
     if said.machine:
@@ -92,7 +116,7 @@ async def _vendor(c, said: Said, who: dict) -> tuple[Caller, dict | str]:
 
 
 def _who(said: Said) -> dict:
-    who = passes.read(settings().voice_tool_key, said.token)
+    who = passes.read(pass_key(), said.token)
     if not who or who["r"] != "vendor":
         raise HTTPException(403, NOT_NOW)
     return who

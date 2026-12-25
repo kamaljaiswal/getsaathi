@@ -25,6 +25,16 @@ class Settings:
     code_language: str = "en"
     voice_tool_key: str = ""     # what a voice agent shows to use our tools; empty: voice is off
 
+    samvaad_key: str = ""        # for calls from the page: all five of these and the tool key, or no call button
+    samvaad_org: str = ""
+    samvaad_workspace: str = ""
+    samvaad_app: str = ""
+    samvaad_version: int | None = None
+
+    @property
+    def web_calls(self) -> bool:
+        return all((self.voice_tool_key, self.samvaad_key, self.samvaad_org, self.samvaad_workspace, self.samvaad_app))
+
     @property
     def signin_key(self) -> str:
         """For the hashes of sign-in codes. Made from a secret we have, so there is no further one to keep."""
@@ -56,5 +66,8 @@ def settings() -> Settings:
         whatsapp_secret=env("META_APP_SECRET", ""), whatsapp_verify=env("WHATSAPP_VERIFY_TOKEN", ""),
         code_template=env("WHATSAPP_OTP_TEMPLATE", ""), code_language=env("WHATSAPP_OTP_LANGUAGE", "") or "en",
         voice_tool_key=env("VOICE_TOOL_KEY", ""),
+        samvaad_key=env("SAMVAAD_API_KEY", ""), samvaad_org=env("SAMVAAD_ORG_ID", ""),
+        samvaad_workspace=env("SAMVAAD_WORKSPACE_ID", ""), samvaad_app=env("SAMVAAD_APP_ID", ""),
+        samvaad_version=int(env("SAMVAAD_APP_VERSION")) if (env("SAMVAAD_APP_VERSION") or "").isdigit() else None,
         whatsapp_allowed=_numbers(env("WHATSAPP_ALLOWED", "")),
     )

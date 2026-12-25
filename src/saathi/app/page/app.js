@@ -70,7 +70,8 @@ function build() {
       pick: el("select", { hidden: true, onchange: () => { part.key = part.pick.value; part.input.value = ""; draw(); } }) };
     part.pick.setAttribute("aria-label", `Which ${title.toLowerCase()}`);
     const form = el("form", { onsubmit: (e) => { e.preventDefault(); send(role, input.value); } }, attach(role), input, el("button", { textContent: "Send" }));
-    return part.box = el("section", { className: "chat" }, el("header", {}, part.title, part.pick), log, part.tries, form);
+    const phone = callButton(() => part.key, title);
+    return part.box = el("section", { className: "chat" }, el("header", {}, part.title, part.pick, phone.button), phone.panel, log, part.tries, form);
   }));
   document.querySelector(".tabs").replaceChildren(...[...Object.entries(ROLES).map(([k, v]) => [k, v[0]]), ["board", "Board"]].map(([k, name]) => {
     const b = el("button", { type: "button", textContent: name, onclick: () => { tab = k; draw(); } });
@@ -224,6 +225,6 @@ function drawBoard() {
 
 $("morning").onclick = () => call("/demo/morning", {}).then(() => { tab = "manager"; return look(); }).then(draw).catch((e) => note(e.message));
 $("panel").onclick = () => call("/demo/panel", {}).then(() => { location.href = "/admin/"; }).catch((e) => note(e.message));
-$("again").onclick = () => { clearTimeout(timer); asked++; welcome().catch((e) => note(e.message)); };
+$("again").onclick = () => { hangUp(); clearTimeout(timer); asked++; welcome().catch((e) => note(e.message)); };
 document.addEventListener("visibilitychange", () => { if (!document.hidden && state) look(); });
 look();

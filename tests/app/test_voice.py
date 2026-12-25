@@ -3,6 +3,7 @@ import pytest
 
 from agentkit import passes
 from agentkit.storage import db
+from saathi.app import voice as voice_side
 
 from tests_panel import begin, browser, last_to, make, site, work_off  # noqa: F401
 
@@ -60,8 +61,8 @@ def test_not_ours(voice, run):
         async with browser() as b:
             t = await begin(b)
             assert (await b.post("/voice/caller", json={"number": VENDOR})).status_code == 401
-            old = passes.make("a stand-in key", -1, t=t, i=1, r="vendor")
-            forged = passes.make("another key", 60, t=t, i=1, r="vendor")
+            old = passes.make(voice_side.pass_key(), -1, t=t, i=1, r="vendor")
+            forged = passes.make("a stand-in key", 60, t=t, i=1, r="vendor")             # without this server's part
             for token in (old, forged, "nonsense", "ಅ.b"):
                 assert (await b.post("/voice/visit_refused", json={"pass": token}, headers=KEY)).status_code == 403
     run(work())
