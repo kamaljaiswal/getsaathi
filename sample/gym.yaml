@@ -4,8 +4,8 @@ main: true
 brand: {logo: pragati-logo.svg, colour: "#c2410c", dark: "#1c1917"}
 about: A small gym
 try:                             # what a visitor to the web page may say as each of them
-  ravi: ["Treadmill start aagtilla, bagilu hattira iro du", "treadmill 1 is making a loud noise", "burning smell from treadmill 2"]
-  suresh: [{photo: warranty-card.png, name: Send a warranty card}, "we bought a new exercise cycle, please add it", "what is ending this month?", "hall AC thanda nahi kar raha", "how many complaints are open?"]
+  ravi: ["Treadmill start aagtilla, bagilu hattira iro du", "burning smell from treadmill 2", "treadmill 1 is making a loud noise"]
+  suresh: ["ping FitWorld about treadmill 1, if they fix it we would renew the AMC", {photo: warranty-card.png, name: Send a warranty card}, "it is a new one", "near the stairs", "we bought a new exercise cycle, please add it", "what is ending this month?", "hall AC thanda nahi kar raha", "how many complaints are open?"]
   fitworld: ["kal 11 baje aa jaunga", "kaam ho gaya"]
   coolcare: ["Wednesday", "visit charge will be 300"]
 people:
