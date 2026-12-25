@@ -16,6 +16,10 @@ ravi>     haudu
 Saathi:   Done. I have told FitWorld.
 ```
 
+## Why this problem
+
+Market research done with Sarvam CoWork: [read the article](https://lnkd.in/p/gDeyzf2B).
+
 ## Try it
 
 You need Docker and a [Sarvam API key](https://dashboard.sarvam.ai).
