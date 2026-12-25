@@ -15,6 +15,7 @@ from saathi.modules import assets, complaints, people, vendors
 
 SURE = 0.7                       # to answer without an agent
 LIKELY = 0.55                    # to choose an agent: it can still pass it on
+CLEARLY = 0.3                   # by this much a correction must lead over "one more", for the open report is then dropped
 MAYBE_DANGER = 0.3              # a warning too many is better than one too few
 WARNING = "Please stop using it, switch it off if that is safe, and keep people away."
 NOT_SAFE = "I cannot say that it is safe. Please stop using it and ask a technician to look at it."
@@ -91,22 +92,27 @@ class Conversation:
         async with db.tx(me.tenant) as c:
             await c.execute("select pg_advisory_xact_lock(hashtext(%s))", (source,))
             if not await db.one(c, "select 1 as sent from outbound where source = %s limit 1", source):
+                await self._heard(c, me, m.text)
                 alarm = f"{me.name} wrote about a possible danger: \"{m.text[:300]}\". I asked them to stop using it and keep people away. Please check now."
                 others = [x for x in await people.managers(c) if x.id != me.id]
                 await outbox.put(c, me.tenant, source, [Outbound(me.address, WARNING), *(Outbound(x.address, alarm) for x in others)], urgent=True)
 
     async def load(self, turn: Turn) -> None:
-        me = turn.me
-        spoken = words.language(me.said)
-        async with db.tx(me.tenant) as c:
-            if spoken and spoken != me.language:
-                await people.remember_language(c, me.id, spoken)
-                turn.me = me = replace(me, language=spoken)
+        async with db.tx(turn.me.tenant) as c:
+            turn.me = me = await self._heard(c, turn.me, turn.me.said)
             await drafts.expire(c, me)
             turn.draft = await drafts.current(c, me)
             names = {a.id: a.name for a in await assets.everything(c)}
             turn.facts = [f"{names.get(x.asset, 'a machine')}: {x.problem} ({x.status})" for x in await complaints.recent(c, me, 5)
                           if x.status != "closed"]
+
+    async def _heard(self, c, me: Caller, text: str) -> Caller:
+        """We answer in the language and the letters they last wrote in."""
+        spoken, letters = words.language(text), words.in_own_letters(text)
+        if not spoken or (spoken, letters) == (me.language, me.own_letters):
+            return me
+        await people.remember_language(c, me.id, spoken, letters)
+        return replace(me, language=spoken, own_letters=letters)
 
     async def settle(self, turn: Turn) -> bool:
         me, m, draft = turn.me, turn.message, turn.draft
@@ -150,7 +156,7 @@ class Conversation:
             return None
         await self._look(turn)
         turn.label, turn.score = best(turn.likely["wants"])
-        about = best(turn.likely["answers"])[0] if turn.draft else ""
+        about = about_draft(turn.likely["answers"]) if turn.draft else ""
         if about in ("correction", "details"):
             turn.corrects = about == "correction"
             return self._owner(turn.draft)
@@ -184,7 +190,7 @@ class Conversation:
 
     def header(self, turn: Turn, focus: str) -> str:
         me = turn.me
-        how = "" if me.language == "en" or words.in_own_letters(me.said) else ", written in English letters"
+        how = "" if me.language == "en" or me.own_letters else ", written in English letters"
         parts = [f"Reply in {LANGUAGES.get(me.language, me.language)}{how}.", f"You are talking with {me.name} ({me.role})."]
         if focus:
             parts.append(f"The talk was last about: {focus}.")
@@ -223,6 +229,12 @@ class Conversation:
             turn.out.append(drafts.show(draft, me.address))
         if not turn.out and not turn.told:
             say(turn, UNCLEAR)
+
+
+def about_draft(likely: dict[str, float]) -> str:
+    """What a message is about while a draft waits. In doubt it is one more: nothing that was told may be lost."""
+    label = best(likely)[0]
+    return "another" if label == "correction" and likely[label] - likely.get("another", 0) < CLEARLY else label
 
 
 def say(turn: Turn, text: str) -> None:

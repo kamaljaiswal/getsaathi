@@ -10,8 +10,10 @@ from agentkit import drafts, memory as kept
 from agentkit.agent import Agent, Manifest
 from agentkit.mcp import server
 from agentkit.module import in_order
+from agentkit.sarvam.translate import Mayura
 from agentkit.storage import db, inbox, outbox, schema
 from saathi.app.settings import settings
+from saathi.app.speaking import Speaker
 from saathi.modules import assets, complaints, cover, people, vendors
 
 MODULES = (people.MODULE, vendors.MODULE, assets.MODULE, cover.MODULE, complaints.MODULE)
@@ -53,15 +55,16 @@ async def again(step, idle: float) -> None:
 
 
 @asynccontextmanager
-async def running(channels: dict, chat=None, router=None, workers: int = 4):
+async def running(channels: dict, chat=None, router=None, workers: int = 4, translate=None):
     """The whole app at work, until the block ends."""
     cfg = settings()
     await db.open_pool()
     try:
         async with kept.saver(cfg.app_url) as memory:
             app = await build(chat, router, memory)
+            say = Speaker(translate or Mayura())
             jobs = [asyncio.create_task(again(lambda: inbox.run_one(app.handle), 0.3)) for _ in range(workers)]
-            jobs += [asyncio.create_task(again(lambda: outbox.send_one(channels, complaints.not_told), 0.2)) for _ in range(2)]
+            jobs += [asyncio.create_task(again(lambda: outbox.send_one(channels, complaints.not_told, say), 0.2)) for _ in range(3)]
             try:
                 yield app
             finally:

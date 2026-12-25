@@ -1,0 +1,113 @@
+"""Everybody hears us in their own language and letters, and never a translation that lost something."""
+import asyncio
+
+import httpx
+import pytest
+
+from agentkit.messages import Button, Outbound
+from agentkit.sarvam import translate
+from agentkit.storage import db, inbox, outbox
+from saathi.app import speaking
+from saathi.app.speaking import Speaker, kept
+
+from test_steps import talk
+
+SAY = "Treadmill 3: noisy. It is under FitWorld's warranty until 27 June. Shall I tell FitWorld?"
+
+
+@pytest.mark.parametrize("text, said, ok", [
+    (SAY, "Treadmill 3: awaaz. Yeh 27 June tak FitWorld ki warranty mein hai. Kya main FitWorld ko bataun?", True),
+    (SAY, "Treadmill 3: awaaz. Yeh 24 June tak FitWorld ki warranty mein hai.", False), (SAY, "Treadmill 3: awaaz, 27 June tak warranty.", False),
+    ("Done. I have told Suresh.", "Done. Maine bata diya.", False), ("Which day can you come? Monday?", "Kab aayenge? Somvar?", True), ("Okay.", "", False)])
+def test_what_must_survive(text, said, ok):
+    assert kept(text, said) is ok
+
+
+def fake(log=None, fails=False, slow=0):
+    async def translate(text, language, own_letters):
+        if log is not None:
+            log.append((text, language, own_letters))
+        await asyncio.sleep(slow)
+        if fails:
+            raise RuntimeError
+        return f"<{language}{'' if own_letters else '-en'}> {text}"
+    return translate
+
+
+async def language(tenant, who, code, own=True, table="person"):
+    async with db.tx(tenant) as c:
+        await c.execute(f"update {table} set language = %s, own_letters = %s where name = %s", (code, own, who))
+
+
+def test_each_in_their_own(gym, run):
+    async def work():
+        log = []
+        speak, yes = Speaker(fake(log)), (Button("yes:1.1", "Yes"), Button("no:1.1", "No"))
+        await language(gym, "Ravi", "kn", False)
+        got = await speak(gym, Outbound("console:ravi", SAY, buttons=yes), False)
+        assert got.text == f"<kn-en> {SAY}" and [b.title for b in got.buttons] == ["Haudu", "Beda"] and got.buttons[0].id == "yes:1.1"
+        await language(gym, "FitWorld", "hi", True, "vendor")
+        assert (await speak(gym, Outbound("console:fitworld", "Which day can you come?"), False)).text.startswith("<hi> ")
+        await language(gym, "Ravi", "en")
+        for same in (Outbound("console:ravi", SAY), Outbound("console:nobody", SAY), Outbound("console:fitworld", "haan", english=False)):
+            assert await speak(gym, same, False) == same
+        assert len(log) == 2
+    run(work())
+
+
+def test_words_of_others_are_not_translated(gym, run):
+    async def work():
+        log = []
+        await language(gym, "Suresh", "hi")
+        text = 'Ravi wrote: "burning smell, 2 days". Please check.'
+        got = await Speaker(fake(log))(gym, Outbound("console:suresh", text), False)
+        assert log[0][0] == "Ravi wrote: [0]. Please check." and got.text == f"<hi> {text}"
+    run(work())
+
+
+def test_a_failure_sends_the_english_and_a_warning_has_both(gym, run, monkeypatch):
+    async def work():
+        await language(gym, "Ravi", "kn")
+        plain = Outbound("console:ravi", "Please stop using it.")
+        assert await Speaker(fake(fails=True))(gym, plain, False) == plain
+        assert (await Speaker(fake())(gym, plain, True)).text == "<kn> Please stop using it.\n\nPlease stop using it."
+        monkeypatch.setattr(speaking, "SOON", 0.05)
+        assert await Speaker(fake(slow=1))(gym, plain, True) == plain
+    run(work())
+
+
+def test_what_they_write_in_decides_and_the_row_keeps_both(gym, run):
+    async def work():
+        t = await talk()
+
+        async def last():
+            while await inbox.run_one(t.app.handle):
+                pass
+            while await outbox.send_one({"console": t}, None, Speaker(fake())):
+                pass
+            return next(m.text for m in reversed(t.sent) if m.to == "console:ravi")
+        from agentkit.messages import Inbound
+        for n, (words, start) in enumerate([("treadmill 3 kharab hai", "<hi-en>"), ("hello", "<hi-en>"), ("ಟ್ರೆಡ್‌ಮಿಲ್ kharab", "<kn>"), ("the treadmill is broken", "")]):
+            await t.app.receive(Inbound(f"s{n}", "console:ravi", "text", words))
+            said = await last()
+            assert said.startswith(start) and (start or "<" not in said), (words, said)
+        async with db.tx(gym) as c:
+            row = await db.one(c, "select body from outbound where body ? 'said' order by id limit 1")
+        assert "<" not in row["body"]["text"] and row["body"]["said"]["text"].startswith("<hi-en>")
+    run(work())
+
+
+def test_mayura_tries_again_when_busy_and_remembers(run, monkeypatch):
+    asked = []
+
+    def server(request):
+        asked.append(request)
+        return httpx.Response(429) if len(asked) == 1 else httpx.Response(200, json={"translated_text": "Theek hai."})
+    monkeypatch.setenv("SARVAM_API_KEY", "a stand-in")
+    monkeypatch.setattr(translate, "WAITS", (0, None))
+
+    async def work():
+        m = translate.Mayura(httpx.MockTransport(server))
+        assert [await m("Okay.", "hi", False) for _ in range(2)] == ["Theek hai."] * 2
+        assert len(asked) == 2 and b'"output_script":"roman"' in asked[1].content.replace(b'": "', b'":"')
+    run(work())

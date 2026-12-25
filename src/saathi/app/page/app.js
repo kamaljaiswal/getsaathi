@@ -132,6 +132,7 @@ function drawChat(role, part) {
   const rows = [];
   for (const m of talk) {
     rows.push(el("div", { className: m.mine ? "msg mine" : "msg", textContent: m.text }));
+    if (m.english && !m.text.endsWith(m.english)) rows.push(el("div", { className: "english", textContent: `In English: ${m.english}` }));
     if (m.did) rows.push(el("div", { className: "did", textContent: did(m.did) }));
   }
   const last = talk[talk.length - 1];

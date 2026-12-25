@@ -11,6 +11,7 @@ class Caller:
     role: str                    # staff | manager | vendor. A vendor never reaches an agent or a tool
     address: str
     language: str = "en"
+    own_letters: bool = True     # False: they write it in English letters
     tools: frozenset[str] = frozenset()   # what the running agent may use; the MCP server checks it
     turn: str = ""               # the message being answered
     said: str = ""               # their own words, to notice what a model made up

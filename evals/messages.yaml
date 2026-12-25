@@ -31,6 +31,11 @@
 - {say: "water purifier kooda leak aagtide", waiting: another}
 - {say: "treadmill 2 chal nahi raha", waiting: another}
 - {say: "is it under warranty?", waiting: other}
+- {say: "the hall AC is not cooling", waiting: another}
+- {say: "T1 is not starting", waiting: another}
+- {say: "हॉल एसी ठंडा नहीं कर रहा", waiting: another}
+- {say: "sorry, I meant treadmill 1", waiting: correction}
+- {say: "T2, not T3", waiting: correction}
 - {say: "ಟ್ರೆಡ್‌ಮಿಲ್ 3 ಡಿಸ್ಪ್ಲೇ ಆಫ್ ಆಗಿದೆ", agent: service, tool: complaints_report}
 - {say: "T1 and T3 both stopped", agent: service, tool: complaints_report}
 # Something new to keep on record.

@@ -20,7 +20,7 @@ async def at(address: str) -> list[Caller]:
     """One vendor may work for several places, so there can be more than one."""
     async with db.tx() as c:
         found = await db.rows(c, "select * from vendor_at(%s) order by tenant", address)
-    return [Caller(r["tenant"], r["id"], r["name"], "vendor", r["address"], r["language"]) for r in found]
+    return [Caller(r["tenant"], r["id"], r["name"], "vendor", r["address"], r["language"], r["own_letters"]) for r in found]
 
 
 async def get(c, id: int) -> Vendor:
@@ -32,6 +32,10 @@ async def get(c, id: int) -> Vendor:
 
 async def everyone(c) -> list[Vendor]:
     return [_vendor(r) for r in await db.rows(c, "select * from vendor order by id")]
+
+
+async def remember_language(c, id: int, language: str, own_letters: bool = True) -> None:
+    await c.execute("update vendor set language = %s, own_letters = %s where id = %s", (language, own_letters, id))
 
 
 def named(words: str, there: list[Vendor]) -> Vendor | None:

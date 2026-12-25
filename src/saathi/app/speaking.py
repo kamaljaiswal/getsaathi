@@ -1,0 +1,63 @@
+"""Each person hears us in the language and the letters they last wrote in. Records stay in English.
+
+A translation is only sent if every number and every name in it survived. If not, or if the translator fails, the English goes out."""
+import asyncio
+import logging
+import re
+from collections import Counter
+from dataclasses import replace
+
+from agentkit.identity import Caller
+from agentkit.messages import Outbound
+from saathi.modules import people, vendors
+
+SPOKEN = ("hi", "kn")
+YES_NO = {("hi", True): ("हाँ", "नहीं"), ("hi", False): ("Haan", "Nahi"), ("kn", True): ("ಹೌದು", "ಬೇಡ"), ("kn", False): ("Haudu", "Beda")}
+QUOTE = re.compile(r'"[^"]*"')     # what somebody wrote stays as they wrote it
+HOLD = "[{}]"
+SOON, PATIENT = 3, 9            # seconds. A warning does not wait long for its translation
+NUMBER = re.compile(r"\d+")
+NAME = re.compile(r"(?<![.!?:\n])(?<!^) ([A-Z][A-Za-z]+)")          # a capital inside a sentence
+NO_NAMES = set("""I Shall Which It A Is Monday Tuesday Wednesday Thursday Friday Saturday Sunday January February March April May June July
+August September October November December Rs""".split())
+log = logging.getLogger("saathi")
+
+
+class Speaker:
+    def __init__(self, translate):
+        self.translate = translate
+
+    async def __call__(self, tenant: int | None, message: Outbound, urgent: bool) -> Outbound:
+        """The same message as this person should read it."""
+        who = await _who(tenant, message.to)
+        if not message.english or not who or who.language not in SPOKEN:
+            return message
+        quotes = QUOTE.findall(message.text)
+        held = iter(range(len(quotes)))
+        text = QUOTE.sub(lambda m: HOLD.format(next(held)), message.text)
+        try:
+            async with asyncio.timeout(SOON if urgent else PATIENT):
+                said = await self.translate(text, who.language, who.own_letters)
+        except Exception as e:                           # its words may hold the message: only the kind is logged
+            log.warning("not translated: %s", type(e).__name__)
+            return message
+        if not kept(text, said):
+            log.warning("a translation lost a number or a name")
+            return message
+        for i, q in enumerate(quotes):
+            said = said.replace(HOLD.format(i), q)
+        if urgent:                                       # a danger: nobody should depend on a translation alone
+            said = f"{said}\n\n{message.text}"
+        titles = dict(zip(("yes", "no"), YES_NO[who.language, who.own_letters]))
+        return replace(message, text=said, buttons=tuple(replace(b, title=titles.get(b.id.split(":")[0], b.title)) for b in message.buttons))
+
+
+async def _who(tenant: int | None, address: str) -> Caller | None:
+    person = await people.at(address)
+    return person or next((v for v in await vendors.at(address) if tenant in (None, v.tenant)), None)
+
+
+def kept(text: str, said: str) -> bool:
+    """Did each number and each name come through?"""
+    names = {n for n in NAME.findall(text) if n not in NO_NAMES}
+    return bool(said) and Counter(NUMBER.findall(text)) == Counter(NUMBER.findall(said)) and all(n.lower() in said.lower() for n in names)

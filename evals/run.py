@@ -51,7 +51,8 @@ async def main() -> int:
                 says, score = best((await app.router.decide(case["say"], {"says": vendor.SAYS}))["says"])
                 return says == case["vendor"], f"{'ok  ' if says == case['vendor'] else 'MISS'} {time.time() - start:4.1f}s  {says:9} {score:<18.2f} {case['say']}"
             if "waiting" in case:                        # a report waits for a yes: is it wrong, or is this one more?
-                about, score = best((await app.router.decide(case["say"], {"answers": steps.ANSWERS}))["answers"])
+                got = (await app.router.decide(case["say"], {"wants": app.labels, "danger": steps.DANGER, "answers": steps.ANSWERS}))["answers"]
+                about, score = steps.about_draft(got), max(got.values())
                 return about == case["waiting"], f"{'ok  ' if about == case['waiting'] else 'MISS'} {time.time() - start:4.1f}s  {about:9} {score:<18.2f} {case['say']}"
             got = await app.router.decide(case["say"], {"wants": app.labels, "danger": steps.DANGER})
             danger = words.danger(case["say"]) or got["danger"].get("danger", 0) >= steps.MAYBE_DANGER

@@ -2,7 +2,7 @@
 
 **Every day someone says "I'll call them tomorrow". Send one message, and the repair gets done.**
 
-Saathi is a helper for anyone who looks after a place full of things that break. You say what is wrong, in your own language. It finds the right machine, checks whether a warranty or AMC (a yearly service contract) covers it, and tells the right vendor once you say yes.
+Saathi is an agent for anyone who looks after a place full of things that break. You say what is wrong, in your own language. It finds the right machine, checks whether a warranty or AMC (a yearly service contract) covers it, and tells the right vendor once you say yes.
 
 Built for the Sarvam Year-End Hackathon 2026, track **Stop Procrastinating**.
 
@@ -56,6 +56,7 @@ flowchart LR
 | Sarvam product | Does |
 |---|---|
 | Sarvam 105B | understands the message and picks the tool |
+| Mayura | says our answers in Hindi or Kannada, in the letters the person writes in |
 | Clef | chooses which agent should answer, sees when you are correcting it, and watches for danger |
 
 The code is in modules, one folder for each subject: `people`, `vendors`, `assets`, `cover`, `complaints`. The reusable part is `src/agentkit`. See [docs/CONTRACT.md](docs/CONTRACT.md).
@@ -82,7 +83,7 @@ It is written in Next.js in `web/`, and served as plain files by the Python app.
 
 ## What does not work yet
 
-Built so far: adding a thing, its warranty or its AMC by telling it in a chat or in the panel, with a manager's yes; the whole repair, from the report to the vendor's day, "is it working now?" and closing it with what it cost, on a web page and in the terminal; signing in to the panel, with its Home, Assets and Repairs pages. The WhatsApp channel is written and tested against made-up messages, not yet with a real number. Next: the panel's other pages (people, vendors, reports), the morning message, voice notes, and replies in Hindi and Kannada.
+Built so far: answers in English, Hindi or Kannada; adding a thing, its warranty or its AMC by telling it in a chat or in the panel, with a manager's yes; the whole repair, from the report to the vendor's day, "is it working now?" and closing it with what it cost, on a web page and in the terminal; signing in to the panel, with its Home, Assets and Repairs pages. The WhatsApp channel is written and tested against made-up messages, not yet with a real number. Next: the panel's other pages (people, vendors, reports), the morning message and voice notes.
 
 ## How it was made
 

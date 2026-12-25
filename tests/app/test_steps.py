@@ -192,7 +192,7 @@ def test_the_language_is_kept(gym, run):
             await t.say(text)
             assert (await people.at("console:ravi")).language == code
         me = await people.at("console:suresh")
-        turn = steps.Turn(steps.replace(me, said="T3 kharab hai"), None, facts=["T3: a\nb"])
+        turn = steps.Turn(steps.replace(me, said="T3 kharab hai", own_letters=False), None, facts=["T3: a\nb"])
         header = t.app.header(turn, "T3")
         assert "Hindi, written in English letters" in header and "\n" not in header
     run(work())
@@ -408,4 +408,20 @@ def test_two_machines_in_one_message_are_two_reports(gym, run):
         t = await talk(chat=[(r"both", ("complaints_report", {"machine": "T3", "problem": "stopped"}))])
         t.app.router.rules = [("both", "service")]
         assert (await t.say("T1 and T3 both stopped"))[-1].startswith("Treadmill 3: stopped.")
+    run(work())
+
+
+def test_in_doubt_an_open_report_is_kept():
+    assert steps.about_draft({"correction": 0.45, "another": 0.43, "other": 0.12}) == "another"
+    assert steps.about_draft({"correction": 0.47, "another": 0.12, "other": 0.41}) == "correction"
+    assert steps.about_draft({"correction": 0.1, "another": 0.1, "other": 0.8}) == "other"
+
+
+def test_a_warning_is_in_the_letters_they_write_in(gym, run):
+    async def work():
+        from saathi.modules import people
+        t = await talk()
+        await t.app.receive(Inbound("d1", "console:ravi", "text", "treadmill 2 se smoke aa raha hai"))
+        me = await people.at("console:ravi")
+        assert (me.language, me.own_letters) == ("hi", False)
     run(work())

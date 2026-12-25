@@ -7,7 +7,7 @@ from agentkit.messages import Inbound, Outbound
 from agentkit.sarvam.router import best
 from agentkit.storage import db, outbox
 from saathi.app import answers, words
-from saathi.modules import assets, complaints
+from saathi.modules import assets, complaints, vendors
 
 THANKS = "Thank you."
 SAYS = {
@@ -26,7 +26,10 @@ LATER = set("tell inform confirm update know bataunga bataenge batata bolunga he
 
 async def answer(router, m: Inbound, known: list[Caller]) -> list[Outbound]:
     me = replace(await _place(m, known), turn=m.id, said="" if m.kind == "tap" else m.text)
+    spoken, letters = words.language(me.said), words.in_own_letters(me.said)
     async with db.tx(me.tenant) as c:
+        if spoken and (spoken, letters) != (me.language, me.own_letters):
+            await vendors.remember_language(c, me.id, spoken, letters)
         await drafts.expire(c, me)
         draft = await drafts.current(c, me)
         out = [drafts.show(draft, me.address)] if draft and draft.turn == m.id else await answers.settle(c, me, m, draft)

@@ -1,6 +1,6 @@
 """Who repairs things, and whether they agreed to hear from us."""
 from agentkit.module import Module
-from saathi.modules.vendors.queries import Vendor, add, at, everyone, get, named
+from saathi.modules.vendors.queries import Vendor, add, at, everyone, get, named, remember_language
 
-__all__ = ["MODULE", "Vendor", "add", "at", "everyone", "get", "named"]
+__all__ = ["MODULE", "Vendor", "add", "at", "everyone", "get", "named", "remember_language"]
 MODULE = Module("vendors", __path__[0], needs=())

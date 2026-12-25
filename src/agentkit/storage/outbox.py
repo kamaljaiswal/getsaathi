@@ -11,6 +11,7 @@ from agentkit.storage import db
 
 TRIES = 5
 STUCK = timedelta(minutes=5)     # "sending" for longer than this: we stopped in the middle
+Say = Callable[..., Awaitable[Outbound]]              # (tenant, message, urgent): in their language
 Lost = Callable[..., Awaitable[list[Outbound]]]      # (c, message, certain)
 log = logging.getLogger(__name__)
 
@@ -22,7 +23,7 @@ where id = (select id from outbound o where state = 'queued' and next_try_at <= 
               and (urgent or not exists (select 1 from outbound older where older.recipient = o.recipient and older.id < o.id
                               and older.state in ('queued', 'sending')))
             order by urgent desc, id limit 1 for update skip locked)
-returning id, tenant, recipient, body, about, attempts"""
+returning id, tenant, recipient, body, about, attempts, urgent"""
 
 
 async def put(c, tenant: int | None, source: str, messages: list[Outbound], urgent: bool = False) -> None:
@@ -79,9 +80,9 @@ async def became(got: Receipt, lost: Lost | None = None) -> None:
             await put(c, row["tenant"], f"{row['id']}:lost", await lost(c, message, True))
 
 
-async def send_one(channels: dict[str, Channel], lost: Lost | None = None) -> bool:
+async def send_one(channels: dict[str, Channel], lost: Lost | None = None, say: Say | None = None) -> bool:
     """Send one message. What may have gone is never sent again. False if there is nothing to do.
-    `lost` hears of each that failed, or may have, and says whom to tell."""
+    `say` puts it into their words; the English stays beside them in the row. `lost` hears of each that failed, or may have, and says whom to tell."""
     async with db.tx() as c:
         stuck = await db.one(c, "select id, tenant, recipient, body, about, attempts from outbound where state = 'sending'"
                                 " and changed_at < now() - %s order by id limit 1 for update skip locked", STUCK)
@@ -92,11 +93,15 @@ async def send_one(channels: dict[str, Channel], lost: Lost | None = None) -> bo
         return False
     body = row["body"]
     message = Outbound(row["recipient"], body["text"], body["english"], tuple(Button(**b) for b in body["buttons"]), row["about"])
+    said = {}
     if stuck:
         got = Receipt("unknown", error="stopped while sending")
     else:
         try:
-            got = await channels[message.to.split(":", 1)[0]].send(message, str(row["id"]))
+            spoken = await say(row["tenant"], message, row["urgent"]) if say else message
+            if spoken != message:
+                said = {"said": {"text": spoken.text, "buttons": [{"id": b.id, "title": b.title} for b in spoken.buttons]}}
+            got = await channels[message.to.split(":", 1)[0]].send(spoken, str(row["id"]))
         except Exception as e:
             log.exception("sending %s failed", row["id"])
             got = Receipt("unknown", error=type(e).__name__)
@@ -106,8 +111,8 @@ async def send_one(channels: dict[str, Channel], lost: Lost | None = None) -> bo
     wait = timedelta(seconds=5 * 4 ** (row["attempts"] - 1))
     async with db.tx(row["tenant"]) as c:
         await c.execute("update outbound set state = %s, external_id = %s, error = %s, changed_at = now(), next_try_at = now() + %s,"
-                        " sent_at = case when %s then now() end where id = %s",
-                        (state, got.id, got.error, wait, state == "accepted", row["id"]))
+                        " sent_at = case when %s then now() end, body = body || %s where id = %s",
+                        (state, got.id, got.error, wait, state == "accepted", Jsonb(said), row["id"]))
         if lost and row["tenant"] and state in ("failed", "unknown"):
             await put(c, row["tenant"], f"{row['id']}:lost", await lost(c, message, state == "failed"))
     return True

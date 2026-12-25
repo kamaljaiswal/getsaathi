@@ -34,9 +34,9 @@ async def managers(c) -> list[Caller]:
         c, "select * from person where role = 'manager' and active and address is not null order by id")]
 
 
-async def remember_language(c, id: int, language: str) -> None:
-    await c.execute("update person set language = %s where id = %s", (language, id))
+async def remember_language(c, id: int, language: str, own_letters: bool = True) -> None:
+    await c.execute("update person set language = %s, own_letters = %s where id = %s", (language, own_letters, id))
 
 
 def _caller(row: dict) -> Caller:
-    return Caller(row["tenant"], row["id"], row["name"], row["role"], row["address"] or "", row["language"])
+    return Caller(row["tenant"], row["id"], row["name"], row["role"], row["address"] or "", row["language"], row["own_letters"])
