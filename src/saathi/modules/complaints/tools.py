@@ -63,6 +63,24 @@ async def fix(
     return DONE
 
 
+@router.tool(meta={"roles": ["manager"], "kind": "draft"})
+async def ask(
+    machine: Annotated[str, Field(description="The person's own words for the machine, in English letters. Empty if they named none.")] = "",
+    vendor: Annotated[str, Field(description="The vendor's name, only if they named one.")] = "",
+    note: Annotated[str, Field(description="What else they want the vendor to hear, in short simple English, as they said it. Otherwise empty.")] = "",
+    me: Caller = Depends(caller),
+) -> str:
+    """Start to ask a vendor to repair a fault that is already reported: "tell them", "ping them", "ask them to fix it".
+
+    Also when there is no warranty or AMC. They see the whole message and agree before anything is sent.
+    Not for a new fault, and not for asking the price of a renewal alone.
+    """
+    data = {"words": machine.strip(), "vendor": vendor.strip(), "note": note.strip()[:200]}
+    async with tx(me.tenant) as c:
+        await drafts.start(c, me, "complaints.ask", {k: v for k, v in data.items() if v}, policy.nth.get())
+    return DONE
+
+
 def progress(x: queries.Complaint, vendor: str | None) -> str:
     """Where the repair stands."""
     who = vendor or "the vendor"

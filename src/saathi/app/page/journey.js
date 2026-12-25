@@ -5,7 +5,7 @@ const DONE = { open: 0, told: 1, refused: 1, visit: 2, fixed: 3, closed: 4 };   
 
 function nextMove(r) {
   const vendor = r.vendor || "the vendor";
-  return { open: "Next: the manager finds somebody to repair it", told: `Next: ${vendor} names a day`, refused: `${vendor} cannot do it. Next: the manager picks another`,
+  return { open: "Next: the manager asks a vendor to repair it", told: `Next: ${vendor} names a day`, refused: `${vendor} cannot do it. Next: the manager picks another`,
     visit: `Next: ${vendor} repairs it and says it is done`, fixed: "Next: the manager confirms and closes it", closed: "Done" }[r.status] || "";
 }
 

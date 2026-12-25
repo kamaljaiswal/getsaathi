@@ -1,0 +1,69 @@
+"""Asking a vendor to repair what is already reported, covered or not. The manager reads the whole message first."""
+from agentkit.identity import Caller
+from agentkit.messages import Outbound
+from agentkit.module import Ask, Gone, Ready
+from saathi.modules import assets, cover, vendors
+from saathi.modules.complaints import queries, rules
+
+
+class AskVendor:
+    """Data: words, vendor (a name), note. Added on the way: asset, firm (their choices), complaint, text."""
+    name, roles = "complaints.ask", ("manager",)
+
+    async def prepare(self, c, me: Caller, data: dict) -> Ask | Ready | Gone:
+        everything = await assets.everything(c)
+        waiting = {x.asset: x for x in reversed(await queries.unfinished(c, me)) if rules.may_move(x.status, "told")}
+        found = [a for a in everything if a.id == data.get("asset")] or assets.find(data.get("words", ""), everything)
+        if len(found) != 1:
+            offered = found or [a for a in everything if a.id in waiting]
+            if not offered:
+                return Gone("Nothing is reported that waits for a vendor. Tell me what is wrong first.")
+            if len(offered) > 1 or found:
+                return Ask("asset", assets.which(offered))
+            found = offered
+        asset = found[0]
+        x = waiting.get(asset.id)
+        if not x:
+            return Gone(f"Nothing about {asset.name} waits for a vendor. If it is broken, tell me what is wrong first.")
+        firm = await _firm(c, data, x, asset.id)
+        if not firm:
+            return Ask("firm", f"Which vendor shall I ask to repair {asset.name}?")
+        if not firm.messages_ok or not firm.address:
+            return Gone(f"{firm.name} has not agreed to get messages from me, so please call them.")
+        d = await cover.decide(c, asset.id, x.part)
+        covered = d.answer == "covered" and d.vendor and d.vendor.id == firm.id
+        machine = f"{asset.name}, {asset.place}," if asset.place else asset.name
+        text = rules.to_vendor(firm.name, await queries.place(c), machine, x.problem, again=x.told_at is not None)
+        if data.get("note"):
+            text += f" {me.name} adds: \"{rules.tidy(data['note'])}\"."
+        cost = "" if covered else f" {firm.name}'s cover does not apply here, so they may charge."
+        return Ready(f"{asset.name}: {x.problem}.{cost} {firm.name} will get this message: \"{text}\" Shall I send it?",
+                     data | {"asset": asset.id, "complaint": x.id, "firm": firm.id, "text": text})
+
+    async def read(self, c, me: Caller, data: dict, field: str, text: str) -> dict | None:
+        if field == "asset":
+            one = assets.pick(text, await assets.everything(c))
+            return {**data, "asset": one.id} if one else None
+        named = [v for v in await vendors.everyone(c) if v.name.lower() in text.lower()]
+        return {**data, "firm": named[0].id} if len(named) == 1 else None
+
+    async def apply(self, c, me: Caller, data: dict) -> list[Outbound]:
+        about = {"complaint": data["complaint"]}
+        await queries.move(c, await queries.get(c, data["complaint"]), "told")
+        await queries.give_to(c, data["complaint"], data["firm"])
+        firm = await vendors.get(c, data["firm"])
+        return [Outbound(firm.address, data["text"], about={**about, "request": True}),
+                Outbound(me.address, f"Done. I have written to {firm.name}.", about=about)]
+
+
+async def _firm(c, data: dict, x: queries.Complaint, asset: int):
+    """The one they chose or named; else whoever has it; else who last gave this thing a warranty or an AMC."""
+    firms = await vendors.everyone(c)
+    if data.get("firm"):
+        return next((v for v in firms if v.id == data["firm"]), None)
+    said = data.get("vendor", "").strip().lower()
+    if said:
+        named = [v for v in firms if said in v.name.lower() or v.name.lower() in said]
+        return named[0] if len(named) == 1 else None
+    last = x.vendor or next((k.vendor for k in await cover.papers(c, asset)), None)
+    return next((v for v in firms if v.id == last), None)

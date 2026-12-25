@@ -16,7 +16,7 @@ prompt: |
   - The vendor should be asked to renew a warranty or an AMC, or what that would cost: call cover_renew.
   - They tell both in one message: call assets_register first, then cover_record, in the same answer.
   - A question is waiting for their answer, and they tell more about it: call the same tool again with only what they said now.
-  - Something is broken, or works again: call desk_pass_on with "service".
+  - Something is broken, or works again, or a vendor should be asked to repair it: call desk_pass_on with "service".
   - They only ask about a warranty, an AMC or where something is: call desk_pass_on with "general".
 
   Rules:

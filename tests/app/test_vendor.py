@@ -163,3 +163,21 @@ def test_broken_again_after_the_repair_is_a_new_report(gym, run):
         t = await told(gym, "it is working now", "yes")
         assert (await t.say("T3 is broken again not starting"))[-1].endswith("Shall I tell FitWorld?")
     run(work())
+
+
+def test_a_manager_asks_a_vendor_without_cover(gym, run):
+    asks = [(r"ping the fitworld", ("complaints_ask", {"machine": "T1", "vendor": "FitWorld", "note": "we would renew the AMC"})),
+            (r"T1 is noisy", ("complaints_report", {"machine": "T1", "problem": "loud noise"})), *CHAT]
+
+    async def work():
+        t = Talk(await wiring.build(lambda: ScriptedChat(rules=asks), ScriptedRouter([(r"noisy|ping", "service"), *ROUTES])))
+        for text in ("T1 is noisy", "yes"):
+            await t.say(text)
+        assert (await saved(gym))[0]["status"] == "open"
+        [question] = await t.say("ping the fitworld", who="suresh")
+        assert "they may charge" in question and "we would renew the AMC" in question and question.endswith("Shall I send it?")
+        assert (await saved(gym))[0]["status"] == "open"                    # nothing before the yes
+        got = await everyone(t, "yes", "suresh")
+        assert "Treadmill 1" in got["fitworld"][0] and got["suresh"] == ["Done. I have written to FitWorld."]
+        assert (await saved(gym))[0]["status"] == "told"
+    run(work())
