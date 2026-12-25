@@ -1,6 +1,7 @@
 """The admin records what a thing cost and what its papers cost, and adds the photo of the bill."""
 import asyncio
 import logging
+import time
 import uuid
 from datetime import date
 from decimal import Decimal
@@ -22,6 +23,16 @@ router = APIRouter(prefix="/api")
 MOST = Decimal(10) ** 9
 A_DAY, MADE_UP_A_DAY = 30, 3      # files for each place; reading costs money, and anybody can make a made-up place
 log = logging.getLogger("saathi")
+MADE_UP_READS = 40               # bills read in a day for all made-up places together: anybody can start another one
+_read: list[float] = []          # when; one process serves the app
+
+
+def _room_for_a_visitor() -> bool:
+    _read[:] = [t for t in _read if time.monotonic() - t < 86400]
+    if len(_read) >= MADE_UP_READS:
+        return False
+    _read.append(time.monotonic())
+    return True
 
 
 class Purchase(BaseModel):
@@ -93,7 +104,7 @@ async def bill(id: int, request: Request, who: Caller = Depends(admin)) -> dict:
         await assets.bill(c, id, await files.keep(c, who.tenant, f"bill-{uuid.uuid4().hex}", raw))
         await db.log(c, who, "money", saved="bill")
     cfg = settings()
-    if not cfg.bill_flow or not cfg.has_sarvam_key:
+    if not cfg.bill_flow or not cfg.has_sarvam_key or (made_up and not _room_for_a_visitor()):
         return {"told": ["Kept. Please enter the details below."], "read": {}}
     try:
         data = await flow.read(cfg.bill_flow, cfg.bill_flow_environment, name, raw, kind)

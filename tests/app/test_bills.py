@@ -6,7 +6,7 @@ import pytest
 
 from agentkit.sarvam import flow
 from agentkit.sarvam.documents import Unreadable
-from saathi.app import bills
+from saathi.app import bills, costs
 
 from tests_panel import begin, browser, site  # noqa: F401
 
@@ -73,4 +73,10 @@ def test_reading_fills_nothing_in_until_saved(site, run, monkeypatch):
                 await b.post(f"/api/assets/{a['id']}/invoice", content=b"%PDF-1.4")
             assert (await b.post(f"/api/assets/{a['id']}/invoice", content=b"%PDF-1.4")).status_code == 429     # a made-up place: three a day
             assert (await b.post(f"/api/assets/{a['id']}/invoice", content=b"not a file")).status_code == 422
+        monkeypatch.setattr(costs, "MADE_UP_READS", 0)                 # visitors have had the day's reading
+        async with browser() as other:
+            await begin(other)
+            a = (await other.get("/api/assets")).json()["assets"][0]
+            r = (await other.post(f"/api/assets/{a['id']}/invoice", content=b"%PDF-1.4")).json()
+            assert r["read"] == {} and "Kept" in r["told"][0]
     run(work())
