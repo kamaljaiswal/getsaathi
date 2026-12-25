@@ -133,7 +133,7 @@ def _expire(tenant):
 def test_the_page_is_locked_down(site, run):
     async def work():
         async with visitor() as v:
-            page = await v.get("/")
+            page = await v.get("/simulation")
             assert page.status_code == 200 and "script-src 'self'" in page.headers["content-security-policy"]
             assert (await v.get("/page/app.js")).status_code == (await v.get("/page/app.css")).status_code == 200
             assert (await v.get("/page/index.html")).status_code == (await v.get("/page/..%2fmain.py")).status_code == 404
@@ -142,4 +142,14 @@ def test_the_page_is_locked_down(site, run):
             assert "httponly" in cookie and "samesite=strict" in cookie and "secure" not in cookie
         async with httpx.AsyncClient(transport=httpx.ASGITransport(app), base_url="http://example.org") as v:
             assert "secure" in (await v.post("/demo/start", json={"place": "gym"})).headers["set-cookie"].lower()
+    run(work())
+
+
+def test_the_simulation_has_its_own_address(site, run):
+    async def work():
+        async with visitor() as v:
+            front = await v.get("/")
+            assert front.status_code == 307 and front.headers["location"] == "/simulation"
+            page = await v.get("/simulation")
+            assert page.status_code == 200 and "Simulation" in page.text and "default-src 'none'" in page.headers["content-security-policy"]
     run(work())

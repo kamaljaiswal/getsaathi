@@ -8,7 +8,7 @@ const PAGES = [{ href: "/admin/", label: "Home", icon: "M4 11l8-7 8 7v9h-5v-6H9v
 export function Shell({ me, children }: { me: Me; children: ReactNode }) {
   const leave = async () => {
     await api.signOut().catch(() => undefined);
-    location.replace(me.simulation ? "/" : "/admin/signin/");
+    location.replace(me.simulation ? "/simulation" : "/admin/signin/");
   };
   return (
     <div className="shell">

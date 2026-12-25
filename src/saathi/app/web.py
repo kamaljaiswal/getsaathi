@@ -1,4 +1,4 @@
-"""The web page: a visitor gets their own copy of a made-up place and plays everybody in it.
+"""The simulation, at /simulation: a visitor gets their own copy of a made-up place and plays everybody in it.
 
 Their people have addresses like "web:<visitor>:<key>", so nothing written here can reach a real phone.
 """
@@ -12,7 +12,7 @@ from pathlib import Path
 
 import yaml
 from fastapi import APIRouter, HTTPException, Request, Response
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, RedirectResponse
 from pydantic import BaseModel, Field
 
 from agentkit import memory as kept, signin
@@ -75,6 +75,11 @@ async def _cast(c) -> list[dict]:
 
 
 @router.get("/")
+async def front_door() -> RedirectResponse:
+    return RedirectResponse("/simulation")
+
+
+@router.get("/simulation")
 async def page() -> FileResponse:
     return FileResponse(PAGE / "index.html", headers=SAFE)
 
