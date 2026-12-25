@@ -425,3 +425,25 @@ def test_a_warning_is_in_the_letters_they_write_in(gym, run):
         me = await people.at("console:ravi")
         assert (me.language, me.own_letters) == ("hi", False)
     run(work())
+
+
+@pytest.mark.parametrize("words", ["T2, not T3", "T3 nahi, T2", "yes but the treadmill in the middle"])
+def test_a_short_correction_that_the_router_misses(gym, run, words):
+    async def work():
+        chat = [(r"middle", ("complaints_report", {"machine": "treadmill in the middle", "problem": ""})),
+                (r"T2", ("complaints_report", {"machine": "T2", "problem": ""})), *CHAT]
+        t = Talk(await wiring.build(lambda: ScriptedChat(rules=chat), ScriptedRouter(ROUTES[1:])))    # no "correction"
+        await t.say("T3 is not starting")
+        got = await t.say(words)
+        assert steps.CHANGED in got and "Treadmill 2" in got[-1] and "Treadmill 3" not in " ".join(got)
+    run(work())
+
+
+@pytest.mark.parametrize("words", ["T2 is not starting", "where is T2, not T3?", "T2 also, not only T3 sparks",
+                                   "yes but one more is broken", "yes but tell them it is urgent"])
+def test_what_is_not_a_correction_by_code(gym, run, words):
+    async def work():
+        t = await talk()
+        await t.say("T3 is not starting")
+        assert steps.CHANGED not in await t.say(words)
+    run(work())

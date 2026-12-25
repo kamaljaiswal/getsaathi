@@ -184,3 +184,19 @@ def test_the_router_asks_once_and_never_breaks(monkeypatch):
     assert clef(httpx.Response(500)) == clef(httpx.Response(200, json={"answers": {}})) == {"wants": {}, "danger": {}}
     monkeypatch.delenv("SARVAM_API_KEY")
     assert clef(httpx.Response(200, json=good)) == {"wants": {}, "danger": {}}
+
+
+def test_handing_over_again_and_again_is_stopped():
+    look = {"name": "toy_look", "args": {"words": "T2"}, "id": "a"}
+    over = {"name": "desk_pass_on", "args": {"to": "general"}, "id": "b"}
+    again = AIMessage("", tool_calls=[look, over])
+    model = says(again, again, "T2 is by the door.")
+    calls.set(seen := [])
+    got = ask(model)
+    assert got.text == "T2 is by the door." and len(model.asked) == 3
+    assert [c["tool"] for c in seen].count("toy_look") == 1 and [c["tool"] for c in seen].count("desk_pass_on") == 1
+
+
+def test_a_sentence_that_names_a_tool_is_not_sent():
+    got = ask(says('(I used the tool "desk_pass_on" with input: "general") T3 is by the door.'))
+    assert got.text == "T3 is by the door."

@@ -11,7 +11,7 @@ from agentkit.messages import Inbound, Outbound
 from agentkit.sarvam.documents import Reader
 from agentkit.sarvam.router import best
 from agentkit.storage import db, inbox, outbox
-from saathi.app import answers, morning, papers, replies, vendor, words
+from saathi.app import answers, correcting, morning, papers, replies, vendor, words
 from saathi.app.phrases import (CHANGED, FAILED, LANGUAGES, NEXT, NOT_DONE, NOT_SAFE, NOTHING, OFF_TOPIC, PARTLY, RESEND, STRANGER,  # noqa: F401
                                 UNCLEAR, WARNING)
 from saathi.app.questions import ANSWERS, DANGER, DETAILS
@@ -149,6 +149,7 @@ class Conversation:
         await self._look(turn)
         turn.label, turn.score = best(turn.likely["wants"])
         about = about_draft(turn.likely["answers"]) if turn.draft else ""
+        about = "correction" if turn.draft and await correcting.read_by_code(turn) else about
         if about in ("correction", "details"):
             turn.corrects = about == "correction"
             return self._owner(turn.draft)

@@ -98,6 +98,7 @@ class _Run(AgentMiddleware):
         self.manifest, self.taken = manifest, taken          # taken: desks that are not to be asked (again)
         self.calls, self.wrote_plain = 0, False
         self.ended, self.looked, self.pass_to, self.focus = False, False, None, ""
+        self.passed, self.again, self.seen = False, False, set()   # handed over; asked the same twice; look-ups made
 
     @property
     def over(self) -> bool:
@@ -109,6 +110,10 @@ class _Run(AgentMiddleware):
 
     def _tool(self, client: Client, tool) -> StructuredTool:
         async def call(**inputs) -> str:
+            asked = json.dumps([tool.name, inputs], sort_keys=True, default=str)
+            if asked in self.seen or (tool.name == "desk_pass_on" and self.passed):
+                self.again = True                             # no more tools after this: it is going in circles
+                return "You have done that already. Answer now."
             got = await client.call_tool(tool.name, inputs, raise_on_error=False)
             text = "\n".join(c.text for c in got.content if getattr(c, "text", None))
             if got.is_error:
@@ -116,7 +121,7 @@ class _Run(AgentMiddleware):
                     raise AgentFailed(f"{tool.name} broke")      # ours to mend: the model must not talk around it
                 return f"That did not work: {text}"
             self.focus = next((str(inputs[f]) for f in self.manifest.focus if inputs.get(f)), self.focus)
-            return self._note(tool.name, text)
+            return self._note(tool.name, text, asked)
         return StructuredTool.from_function(coroutine=call, name=tool.name, description=tool.description or tool.name,
                                             args_schema=self._schema(tool))
 
@@ -127,7 +132,7 @@ class _Run(AgentMiddleware):
             to["enum"] = [name for name in to["enum"] if name not in self.taken]
         return schema
 
-    def _note(self, tool: str, text: str) -> str:
+    def _note(self, tool: str, text: str, asked: str) -> str:
         """A tool may end the run, and may name the agent that should go on. Gives what the model is to read."""
         try:
             said = json.loads(text)
@@ -135,9 +140,11 @@ class _Run(AgentMiddleware):
             said = None
         if not (isinstance(said, dict) and said.get("ended") is True):
             self.looked = True
+            self.seen.add(asked)                             # a draft may rightly be started twice; a look-up not
             return text
         self.ended = True
         if tool == "desk_pass_on":
+            self.passed = True
             self.pass_to = said.get("pass_to") if said.get("pass_to") not in self.taken else None
             return "Handed over. Say nothing about that part. Answer only what you looked up yourself."
         return "They are now being asked to agree. Add no question. Answer only what else they asked."
@@ -148,6 +155,8 @@ class _Run(AgentMiddleware):
 
     async def awrap_model_call(self, request, handler):
         waited = False
+        if self.again:
+            request = request.override(tools=[])
         while True:
             self.calls += 1
             if self.calls > MODEL_CALLS:
@@ -170,8 +179,16 @@ class _Run(AgentMiddleware):
                     request = request.override(system_message=SystemMessage(f"{request.system_message.text}\n\n{USE_TOOLS}"))
                     continue
                 text = ""
-            response.result[-1] = said.model_copy(update={"content": text})
+            response.result[-1] = said.model_copy(update={"content": self._without_tool_talk(text)})
             return response
+
+
+    def _without_tool_talk(self, text: str) -> str:
+        """A sentence that names a tool is the model talking about its work: no person is to read it."""
+        if not any(name in text for name in self.manifest.tools):
+            return text
+        parts = re.split(r"(?<=[.!?।)])\s+", text)
+        return " ".join(p for p in parts if not any(name in p for name in self.manifest.tools))
 
 
 def _status(e: BaseException | None) -> int | None:
