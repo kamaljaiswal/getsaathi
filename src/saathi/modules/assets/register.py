@@ -12,6 +12,7 @@ from saathi.modules.assets import queries, rules
 from saathi.modules.assets.rules import Asset
 
 NO_NAME = set("a an the new one ones machine machines asset assets thing things item items it this that something equipment naya nayi hosa".split())
+PAPER = set("warranty warrenty waranty guarantee amc card invoice bill receipt paper photo picture copy of is".split())     # what they send, not what it is for
 NUMBERED = re.compile(r"^(.*?)\s*(\d+)$")
 UNKNOWN = re.compile(r"\b(do\s?n.?t|do not|not) (know|sure)\b|\bno idea\b|\b(pata|maloom) nahi|\bgott?h?illa\b|पता नहीं|ಗೊತ್ತಿಲ್ಲ", re.IGNORECASE)
 NOT_A_PLACE = re.compile(r"\b(request\w*|need\w*|want\w*|buy\w*|bought|order\w*|purchas\w*|budget|chahiye|kharid\w*|beku)\b", re.IGNORECASE)
@@ -92,7 +93,7 @@ def tidy(text: str) -> str:
 
 def named(name: str) -> bool:
     """Is it a name, and not only "a new machine"?"""
-    return bool(set(split(name)) - NO_NAME) and not tidy(name).isdigit()
+    return bool(set(split(name)) - NO_NAME - PAPER) and not tidy(name).isdigit()
 
 
 def new_name(name: str, there: list[Asset]) -> str:

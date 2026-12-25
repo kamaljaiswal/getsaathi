@@ -1,13 +1,15 @@
 """A photo of a warranty card or an AMC: read by a stand-in, with the real drafts and tables."""
 import io
+from dataclasses import replace
 
 import pytest
 from PIL import Image, ImageDraw, ImageFilter
 
+from agentkit import drafts
 from agentkit.sarvam.documents import Unreadable
 from agentkit.storage import db, files
 from saathi.app import papers
-from saathi.modules import cover
+from saathi.modules import assets, cover, people
 
 from test_steps import talk
 
@@ -95,6 +97,27 @@ def test_a_card_of_something_new_adds_it_too(gym, run):
         [a] = await rows(gym, "select a.name, a.place, k.file from asset a join contract k on k.asset = a.id where a.tag = 'G1'")
         assert a["name"] == "Generator" and a["place"] == "behind the desk" and a["file"]
     run(work())
+
+
+def test_a_card_takes_the_place_of_a_question_for_the_name(gym, run):
+    async def work():
+        t, _ = await begin(CARD | {"thing": "generator", "parts": []})
+        async with db.tx(gym) as c:
+            me = await people.at("console:suresh")
+            await drafts.start(c, replace(me, turn="before"), "assets.register", {})
+        assert "I have none of that name" in (await t.say("", "suresh", "photo"))[-1]
+        again = await t.say("this warranty card", "suresh")
+        assert not any("kept?" in x and "warranty card" in x.lower() for x in again)
+        [shown] = await t.say("behind the desk", "suresh")
+        assert "Generator is new here" in shown
+        await t.say("yes", "suresh")
+        assert [r["name"] for r in await rows(gym, "select name from asset where tag = 'G1'")] == ["Generator"]
+    run(work())
+
+
+def test_a_paper_is_no_name():
+    assert not assets.named("this warrenty card") and not assets.named("This is invoice")
+    assert assets.named("card reader") and assets.named("paper shredder")
 
 
 def test_one_more_of_a_kind_we_have(gym, run):

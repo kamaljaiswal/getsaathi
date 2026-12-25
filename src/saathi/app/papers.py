@@ -18,7 +18,8 @@ NO_PDF = "I can read photos, but not files yet. Please send a photo of the page.
 NO_PHOTO = "I could not open this photo. Please send it again, as a normal photo."
 BLURRED = "This photo is not sharp enough to read. Please hold the phone still, with good light, and send it again."
 NOT_READ = "I could not read this one. Please send a clearer photo of the whole page, or tell me what it says."
-NO_PAPER = "I see no warranty card or AMC paper in this photo. If something needs repair, please tell me in words what is wrong."
+NO_PAPER = ("I see no warranty card or AMC paper in this photo. I cannot read a bill here: for something new, send its warranty card. "
+            "If something needs repair, please tell me in words what is wrong.")
 ENOUGH = "These are enough photos for today. Please tell me in words what the paper says."
 log = logging.getLogger("saathi")
 
@@ -94,6 +95,9 @@ async def _open(c, me: Caller, m: Inbound, data: dict) -> str | None:
         known = {"thing", "asset"} if (now.data.get("thing") or now.data.get("asset")) and not named else set()
         await drafts.fill(c, me, now.action, {k: v for k, v in data.items() if k not in known}, lambda was: not was.get("file"))
         return None
+    if now and now.action == "assets.register" and not now.data.get("name"):      # asked what it is called: the paper says
+        data = {**data, **{k: now.data[k] for k in ("place",) if now.data.get(k)}}
+        await drafts.set_aside(c, me, now)
     gone = await drafts.start(c, me, "cover.record", data)
     await cover.is_renewed(c, me)
     return gone

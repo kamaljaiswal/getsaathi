@@ -40,7 +40,7 @@ class Record:
             name, tag = assets.planned(data["thing"], everything)
             if not data.get("place"):
                 return Ask("place", f"Where is {name} kept?" if data.get("new") else
-                           f"The paper is for a {data['thing']}, and I have none of that name. If it is new, where is it kept? If not, which one is it?")
+                           f"The paper is for {data['thing']}, and I have none of that name. If it is new, where is it kept? If not, which one is it?")
         elif len(found) != 1:
             if photo and found:
                 return Ask("asset", f"{assets.which(found)} Or is it a new one?")
@@ -113,7 +113,7 @@ class Record:
                 return {**data, "asset": one.id}
             if paper.is_new(text) and len(split(text)) <= 3:
                 return {**data, "new": True}
-            fits = me.language == "en" and not asking(text) and not assets.UNKNOWN.search(text) and text not in ("yes", "no") and len(split(text)) <= 5
+            fits = me.language == "en" and assets.named(text) and not asking(text) and not assets.UNKNOWN.search(text) and text not in ("yes", "no") and len(split(text)) <= 5
             return {**data, "place": assets.tidy(text)} if fits else None
         if field == "left_out":
             out = "?" if assets.UNKNOWN.search(text) else text if text == "yes" else leaves_out(text)

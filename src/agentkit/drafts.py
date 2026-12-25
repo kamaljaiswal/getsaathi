@@ -82,6 +82,13 @@ async def owns(c, me: Caller, id: str) -> bool:
     return id.isdecimal() and await db.one(c, "select 1 as yes from draft where id = %s and who = %s", int(id), me.who) is not None
 
 
+async def set_aside(c, me: Caller, empty: Draft) -> None:
+    """Something that says more has come. Drop the open one without a word, so the next can take its place."""
+    await _lock(c, me)
+    if await _still_open(c, me, empty):
+        await _close(c, empty, "dropped")
+
+
 async def replace_with_new(c, me: Caller, wrong: Draft) -> bool:
     """They corrected the open one: drop it, and open the one this same message began. False: it began none."""
     await _lock(c, me)
