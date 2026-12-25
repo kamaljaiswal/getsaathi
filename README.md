@@ -40,7 +40,8 @@ flowchart LR
   G -- no --> R{Clef: which agent?}
   R --> S[Service agent]
   R --> N[General agent]
-  S & N --> M[MCP server<br>checks the role]
+  R --> K[Records agent]
+  S & N & K --> M[MCP server<br>checks the role]
   M --> D[Draft]
   G -- yes --> D
   D -- "person says yes" --> C[Code checks again<br>and saves] --> O[(Messages out)]
@@ -81,7 +82,7 @@ It is written in Next.js in `web/`, and served as plain files by the Python app.
 
 ## What does not work yet
 
-Built so far: the whole repair, from the report to the vendor's day, "is it working now?" and closing it with what it cost, on a web page and in the terminal; signing in to the panel, with its Home, Assets and Repairs pages. The WhatsApp channel is written and tested against made-up messages, not yet with a real number. Next: the panel's other pages (people, vendors, reports), the morning message, voice notes, and replies in Hindi and Kannada.
+Built so far: adding a thing, its warranty or its AMC by telling it in a chat or in the panel, with a manager's yes; the whole repair, from the report to the vendor's day, "is it working now?" and closing it with what it cost, on a web page and in the terminal; signing in to the panel, with its Home, Assets and Repairs pages. The WhatsApp channel is written and tested against made-up messages, not yet with a real number. Next: the panel's other pages (people, vendors, reports), the morning message, voice notes, and replies in Hindi and Kannada.
 
 ## How it was made
 

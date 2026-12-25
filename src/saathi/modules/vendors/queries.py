@@ -1,5 +1,6 @@
 """The companies that repair things."""
 from dataclasses import dataclass
+from difflib import SequenceMatcher
 
 from agentkit.identity import Caller
 from agentkit.storage import db
@@ -31,6 +32,19 @@ async def get(c, id: int) -> Vendor:
 
 async def everyone(c) -> list[Vendor]:
     return [_vendor(r) for r in await db.rows(c, "select * from vendor order by id")]
+
+
+def named(words: str, there: list[Vendor]) -> Vendor | None:
+    """The one they mean, also with a small slip. None: nobody we know, or two of them."""
+    said = "".join(words.lower().split())
+    fit = [v for v in there if (name := "".join(v.name.lower().split())) == said or min(len(said), len(name)) >= 4 and (
+        name in said or said in name or SequenceMatcher(None, said, name).ratio() >= 0.85)]
+    return fit[0] if len(fit) == 1 else next((v for v in fit if v.name.lower() == words.lower()), None)
+
+
+async def add(c, me: Caller, name: str) -> Vendor:
+    """Only the name. They get no message before somebody gives their number and they agree."""
+    return _vendor(await db.one(c, "insert into vendor (tenant, name) values (%s, %s) returning *", me.tenant, name))
 
 
 def _vendor(r: dict) -> Vendor:

@@ -69,9 +69,9 @@ async def _tenant(request: Request) -> tuple[str, int | None]:
 
 
 async def _cast(c) -> list[dict]:
-    """Everybody in the copy, by role."""
+    """Everybody in the copy who can write, by role. A vendor added in a chat has only a name."""
     return [{"address": p.address, "name": p.name, "role": p.role} for p in await people.everyone(c)] + [
-        {"address": v.address, "name": v.name, "role": "vendor"} for v in await vendors.everyone(c)]
+        {"address": v.address, "name": v.name, "role": "vendor"} for v in await vendors.everyone(c) if v.address]
 
 
 @router.get("/")

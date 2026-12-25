@@ -19,7 +19,7 @@ export default function AssetsPage() {
       const typed = words.toLowerCase().split(/\s+/).filter(Boolean);
       const rows = all.filter(FILTERS[pick][1]).filter((a) => typed.every((w) => `${a.tag} ${a.name} ${a.place} ${a.call ?? ""}`.toLowerCase().includes(w)));
       return <>
-        <header><h1>Assets</h1><p className="soft">{all.length} things to look after, and who to call first for each.</p></header>
+        <header><div className="row between"><h1>Assets</h1><button className="main" disabled={on.waiting} onClick={() => on.act(api.add)}>Add an asset</button></div><p className="soft">{all.length} things to look after, and who to call first for each.</p></header>
         <div className="row filters">
           <label htmlFor="find" className="hidden">Find by name, place or vendor</label>
           <input id="find" type="search" value={words} placeholder="Find by name, place or vendor" onChange={(e) => setWords(e.target.value)} />

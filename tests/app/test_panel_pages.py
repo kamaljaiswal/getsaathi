@@ -110,3 +110,39 @@ def test_not_another_place_and_not_without_signing_in(site, run):  # noqa: F811
             for path in ("/api/assets", f"/api/assets/{theirs}", "/api/repairs"):
                 assert (await nobody.get(path)).status_code == 401
     run(work())
+
+
+def test_a_thing_and_its_paper_are_added_from_the_panel(site, run):  # noqa: F811
+    async def work():
+        async with browser() as b:
+            await begin(b)
+
+            async def say(q, words):
+                return (await b.post(f"/api/questions/{q['id']}", json={"version": q["version"], "say": "words", "text": words})).json()
+            q = (await b.post("/api/questions", json={"do": "add"})).json()["question"]
+            for words in ("generator", "behind the desk"):
+                q = (await say(q, words))["question"]
+            assert "Generator behind the desk" in q["text"]
+            done = (await b.post(f"/api/questions/{q['id']}", json={"version": q["version"], "say": "yes"})).json()
+            assert "Added: Generator" in done["told"][0]
+            new = by((await b.get("/api/assets")).json()["assets"], "Generator")
+            q = (await b.post("/api/questions", json={"do": "cover", "asset": new["id"]})).json()["question"]
+            assert q["text"] == "Is it a warranty or an AMC, for Generator?"
+            for words in ("warranty", "PowerCo", "31 March 2030", "belt"):
+                q = (await say(q, words))["question"]
+            assert "until 31 March 2030. It covers everything except belt" in q["text"]
+            await b.post(f"/api/questions/{q['id']}", json={"version": q["version"], "say": "yes"})
+            [paper] = (await b.get(f"/api/assets/{new['id']}")).json()["papers"]
+            assert paper["title"] == "PowerCo, warranty" and paper["to"] == "31 Mar 2030"
+            assert "PowerCo" not in str((await b.get("/demo/state")).json()["people"])        # a new vendor has no chat
+            assert (await b.post("/api/questions", json={"do": "cover", "asset": 999999})).status_code == 404
+    run(work())
+
+
+def test_staff_may_ask_for_a_new_thing(site, run):  # noqa: F811
+    async def work():
+        async with browser() as b:
+            t = await begin(b)
+            await as_staff(b, t)
+            assert (await b.post("/api/questions", json={"do": "add"})).status_code == 200
+    run(work())

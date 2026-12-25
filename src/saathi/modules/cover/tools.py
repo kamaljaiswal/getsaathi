@@ -5,10 +5,14 @@ from fastmcp import FastMCP
 from fastmcp.dependencies import Depends
 from pydantic import Field
 
+from agentkit import drafts
 from agentkit.identity import Caller, caller
+from agentkit.mcp import policy
+from agentkit.mcp.server import DONE
 from agentkit.storage.db import tx
 from saathi.modules import assets, vendors
 from saathi.modules.cover import queries, rules
+from saathi.modules.cover.record import leaves_out
 
 router = FastMCP("cover", mask_error_details=True)
 
@@ -49,3 +53,37 @@ async def due(
             asset, vendor = await assets.get(c, contract.asset), await vendors.get(c, contract.vendor)
             lines.append(f"{asset.name}: {vendor.name}'s {rules.KINDS[contract.kind]} ends on {rules.day(contract.ends, None)}.")
     return "\n".join(lines) or f"No warranty or AMC ends in the next {days} days."
+
+
+@router.tool(meta={"roles": ["staff", "manager"], "kind": "draft"})
+async def record(
+    thing: Annotated[str, Field(description="What it is for, in the person's own words, such as 'T3' or 'the generator'. Empty if they did not say.")] = "",
+    kind: Annotated[str, Field(description="'warranty' or 'amc'. Empty if they did not say which.")] = "",
+    vendor: Annotated[str, Field(description="The company that gives it, by name only. Empty if they named none.")] = "",
+    until: Annotated[str, Field(description="Until when, or for how long, in English as they said it: '31 March 2027' or '1 year'. Never work out a date yourself. Empty if not said.")] = "",
+    since: Annotated[str, Field(description="From when, only if they said so. Otherwise empty.")] = "",
+    left_out: Annotated[str, Field(description="Parts that it does not cover, such as 'belt'. 'nothing' only if they said that everything is covered. Otherwise empty.")] = "",
+    me: Caller = Depends(caller),
+) -> str:
+    """Start to save a warranty or an AMC that somebody has for a thing, or a renewed one, or give more details of the one being saved.
+
+    Not for a question about a warranty. Leave empty what they did not say. Never guess. The person is asked for what is missing.
+    """
+    given = {"thing": thing, "kind": kind, "vendor": vendor, "until": until, "since": since, "left_out": left_out}
+    given["left_out"] = leaves_out(left_out) or ""        # unclear words are asked about, not saved
+    data = {k: " ".join(v.split())[:80] for k, v in given.items() if v.strip()}
+    async with tx(me.tenant) as c:
+        everything = await assets.everything(c)
+        meant = {a.id for a in assets.find(thing, everything)}
+
+        def same(was: dict) -> bool:
+            before = {was["asset"]} if was.get("asset") else {a.id for a in assets.find(was.get("thing", ""), everything)}
+            alike = thing.lower() == was.get("thing", "").lower() if thing and not meant else not meant or not before or bool(meant & before)
+            return was["turn"] != me.turn and alike
+        if thing and not meant and me.role in ("staff", "manager"):
+            named = set(thing.lower().split())           # new to us: add it first. The agent may have begun that already
+            if not await drafts.fill(c, me, "assets.register", {}, lambda was: bool(named & set(was.get("name", "").lower().split()))):
+                await drafts.start(c, me, "assets.register", {"name": thing, "unlisted": True}, policy.nth.get())
+        if not await drafts.fill(c, me, "cover.record", data, same):
+            await drafts.start(c, me, "cover.record", data, policy.nth.get())
+    return DONE

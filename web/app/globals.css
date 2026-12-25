@@ -20,6 +20,7 @@ input[aria-invalid="true"] { border-color: #a5371c; }
 label { font-weight: 600; }
 .soft { color: var(--soft); font-size: 14px; }
 .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.between { justify-content: space-between; }
 .hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .box { border-radius: 10px; padding: 12px 14px; }
 .shell main > div:empty { margin-top: -20px; }

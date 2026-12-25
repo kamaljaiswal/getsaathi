@@ -20,8 +20,8 @@ WARNING = "Please stop using it, switch it off if that is safe, and keep people 
 NOT_SAFE = "I cannot say that it is safe. Please stop using it and ask a technician to look at it."
 FAILED = "I could not do this now, please try again."
 UNCLEAR = "I did not understand. Please say it another way."
-OFF_TOPIC = "I can only help with things that need repair, and their warranty or AMC."
-NOT_DONE = "I have not saved or sent anything yet. Please tell me again what is wrong, and with which machine."
+OFF_TOPIC = "I can only help with the things you look after: their repairs, and their warranty or AMC."
+NOT_DONE = "I have not saved or sent anything yet. Please tell me again what you need."
 NOTHING = "Okay. I am not waiting for an answer from you. Tell me if something needs repair."
 CHANGED = "Okay, I have changed it."
 NEXT = "I will ask you about that one next. First:"
@@ -32,6 +32,7 @@ ANSWERS = {                      # a draft is waiting: what is this message abou
     "another": "The report above is right, and one more machine has a problem too: also, too, bhi, kooda. "
                "Or a new problem is told without saying that the report is wrong.",
     "other": "A question, a yes, thanks, or anything else."}
+DETAILS = {"details": "Tells more about the same thing, or answers the question above: its name, its place, a company, a date, how long, a part."}
 DANGER = {
     "danger": "Fire, smoke, burning smell, sparks, electric shock or current in the body of a machine, gas leak, explosion, "
               "somebody hurt, fallen or stuck in a machine.",
@@ -137,7 +138,7 @@ class Conversation:
         """One call to the router for all we want to know. It also sees dangers that the word list does not know."""
         if turn.likely or not turn.message.text.strip():
             return
-        questions = {"wants": self.labels, "danger": DANGER} | ({"answers": ANSWERS} if turn.draft else {})
+        questions = {"wants": self.labels, "danger": DANGER} | ({"answers": ANSWERS | (DETAILS if self._grows(turn) else {})} if turn.draft else {})
         turn.likely = await self.router.decide(turn.message.text, questions)
         if turn.likely["danger"].get("danger", 0) >= MAYBE_DANGER and not turn.told:
             await self.warn(turn.me, turn.message)
@@ -149,9 +150,10 @@ class Conversation:
             return None
         await self._look(turn)
         turn.label, turn.score = best(turn.likely["wants"])
-        if turn.draft and best(turn.likely["answers"])[0] == "correction":
-            turn.corrects = True
-            return "service"
+        about = best(turn.likely["answers"])[0] if turn.draft else ""
+        if about in ("correction", "details"):
+            turn.corrects = about == "correction"
+            return self._owner(turn.draft)
         if turn.score < (LIKELY if turn.label in self.agents else SURE) or turn.label not in self.labels:
             return "general"
         if turn.label in self.agents:
@@ -160,6 +162,17 @@ class Conversation:
             return "service"                             # a danger is never small talk
         say(turn, self._greeting(turn) if turn.label == "greeting" else OFF_TOPIC)
         return None
+
+    @staticmethod
+    def _grows(turn: Turn) -> bool:
+        """May details of the open draft come in any order, through its agent?"""
+        return getattr(drafts.ACTIONS.get(turn.draft.action), "grows", False)
+
+    def _owner(self, draft: drafts.Draft) -> str:
+        """The agent whose tools start drafts of this kind, from its file."""
+        module, tool = draft.action.split(".")[0], draft.action.replace(".", "_")
+        return next((n for n, a in self.agents.items() if tool in a.manifest.tools), None) or next(
+            (n for n, a in self.agents.items() if any(t.startswith(f"{module}_") for t in a.manifest.tools)), "service")
 
     def _greeting(self, turn: Turn) -> str:
         hello = f"Hello {turn.me.name}."
@@ -176,9 +189,9 @@ class Conversation:
         if focus:
             parts.append(f"The talk was last about: {focus}.")
         if turn.draft:
-            parts.append(f"A report is waiting for their answer: \"{turn.draft.asks.question if turn.draft.asks else turn.draft.summary}\"")
+            parts.append(f"This is waiting for their answer: \"{turn.draft.asks.question if turn.draft.asks else turn.draft.summary}\"")
             if turn.corrects:
-                parts.append("Now they say that it is wrong. Start the report again as it should be.")
+                parts.append("Now they say that it is wrong. Start it again as it should be.")
         if turn.facts:
             parts.append(f"Open complaints, as information only: {'; '.join(turn.facts)}.")
         return " ".join(" ".join(parts).split())

@@ -5,9 +5,13 @@ from fastmcp import FastMCP
 from fastmcp.dependencies import Depends
 from pydantic import Field
 
+from agentkit import drafts
 from agentkit.identity import Caller, caller
+from agentkit.mcp import policy
+from agentkit.mcp.server import DONE
 from agentkit.storage.db import tx
 from saathi.modules.assets import queries, rules
+from saathi.modules.assets.register import tidy
 
 router = FastMCP("assets", mask_error_details=True)
 
@@ -33,3 +37,24 @@ async def card(
     place = f" Place: {a.place}." if a.place else ""
     names = f" Also called: {', '.join(a.also_called)}." if a.also_called else ""
     return f"{a.name}, tag {a.tag}.{place}{names}"
+
+
+@router.tool(meta={"roles": ["staff", "manager"], "kind": "draft"})
+async def register(
+    name: Annotated[str, Field(description="What it is, in short simple English, such as 'exercise cycle' or 'generator'. Empty if they did not say.")] = "",
+    place: Annotated[str, Field(description="Where it is kept, in short simple English, such as 'near the window'. Empty if they did not say.")] = "",
+    me: Caller = Depends(caller),
+) -> str:
+    """Start to add one new thing that this place now has, or give more details of the one being added. Call once for each new thing.
+
+    Leave empty what they did not say. Never guess. Call it even if something is missing: the person is then asked for it.
+    """
+    data = {k: v for k, v in (("name", tidy(name)), ("place", tidy(place))) if v}
+    async with tx(me.tenant) as c:
+        def same(was: dict) -> bool:
+            """More about the one being added. Two alike in one message are two, unless a paper named it first."""
+            one, other = set(data.get("name", "").lower().split()), set(was.get("name", "").lower().split())
+            return (was["turn"] != me.turn or bool(was.get("unlisted"))) and (one <= other or other <= one)
+        if not await drafts.fill(c, me, "assets.register", data, same):
+            await drafts.start(c, me, "assets.register", data, policy.nth.get())
+    return DONE

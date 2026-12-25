@@ -19,11 +19,11 @@ beda bedi illa bidi
 STOP = set("cancel stop dont never forget leave mat chhodo chodo rehne मत रद्द bidi".split())
 # "Do it" and "tell them" agree when said alone, and only add weight next to a yes or a no.
 DO = set("""
-do go ahead send tell save proceed
+do go ahead send tell save proceed add approve
 karo kardo kar karna bhejo bhej bata batao bolo bol
-maadi madi maadu madu kalisi heli helu
+maadi madi maadu madu kalisi heli helu jodo jod serisi
 करो कर कीजिए करना भेजो भेज बता बताओ
-ಮಾಡಿ ಮಾಡು ಕಳಿಸಿ ಕಳುಹಿಸಿ ಹೇಳಿ""".split())
+जोड़ो जोड़ ಮಾಡಿ ಮಾಡು ಕಳಿಸಿ ಕಳುಹಿಸಿ ಹೇಳಿ ಸೇರಿಸಿ""".split())
 FILLER = set("""
 please thanks thank you sir madam bro it that them this now na mind about
 hai do dijiye do dena bhai bhaiya abhi hain

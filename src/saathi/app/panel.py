@@ -14,17 +14,20 @@ from saathi.app import answers, web, words
 from saathi.app import assets, repairs
 from saathi.app.home import home, question
 from saathi.app.signin import here, open_for, ours
+from saathi.modules import assets as things
 from saathi.modules import complaints, people
 
 router = APIRouter()
 FIRST = "Please answer the question that is open first."
 NOT_READ = "I could not read that as an answer. Please try other words."
-ACTIONS = {"close": "complaints.close", "remind": "complaints.nudge"}
+ACTIONS = {"close": "complaints.close", "remind": "complaints.nudge", "add": "assets.register", "cover": "cover.record"}
+FOR_ALL = ("add", "cover")          # staff may ask for these: a manager then approves
 
 
 class Begin(BaseModel):
-    do: Literal["close", "remind"]
-    complaint: int
+    do: Literal["close", "remind", "add", "cover"]
+    complaint: int | None = None
+    asset: int | None = None     # with "cover". "add" needs neither
 
 
 class Answer(BaseModel):
@@ -74,18 +77,15 @@ async def all_repairs(signed=Depends(here)) -> dict:
 
 @router.post("/api/questions", dependencies=[Depends(ours)])
 async def begin(wanted: Begin, signed=Depends(here)) -> dict:
-    """A button on a repair. It only opens the question: nothing is saved or sent before the yes."""
+    """A button of the panel. It only opens the question: nothing is saved or sent before the yes."""
     who = replace(signed[0], turn=f"panel-{uuid.uuid4().hex}")
-    if who.role != "manager":
+    if who.role != "manager" and wanted.do not in FOR_ALL:
         raise HTTPException(403, "Only a manager can do this.")
     async with db.tx(who.tenant) as c:
-        found = next((x for x in await complaints.recent(c, who, 1000) if x.id == wanted.complaint), None)
-        if not found:
-            raise HTTPException(404, "That repair is not here.")
+        data = await _about(c, who, wanted)
         await outbox.put(c, who.tenant, f"{who.turn}:old", [o for o in await drafts.expire(c, who) if o.to != who.address])
         if await drafts.current(c, who):
             raise HTTPException(409, FIRST)
-        data = {"complaint": found.id, "as": complaints.stamp(found), "said": ""}
         await drafts.start(c, who, ACTIONS[wanted.do], data)
         now = await question(c, who)
         if not now:                                      # it was closed at once: nothing is left to do
@@ -93,9 +93,23 @@ async def begin(wanted: Begin, signed=Depends(here)) -> dict:
         return {"question": now, "told": []}
 
 
+async def _about(c, who: Caller, wanted: Begin) -> dict:
+    """What the new question is about, from this place only."""
+    if wanted.do == "add":
+        return {}
+    if wanted.do == "cover":
+        if not any(a.id == wanted.asset for a in await things.everything(c)):
+            raise HTTPException(404, "This one is not here.")
+        return {"asset": wanted.asset}
+    found = next((x for x in await complaints.recent(c, who, 1000) if x.id == wanted.complaint), None)
+    if not found:
+        raise HTTPException(404, "That repair is not here.")
+    return {"complaint": found.id, "as": complaints.stamp(found), "said": ""}
+
+
 @router.post("/api/questions/{id}", dependencies=[Depends(ours)])
 async def reply(id: int, given: Answer, request: Request, signed=Depends(here)) -> dict:
-    who = replace(signed[0], turn=f"panel-{uuid.uuid4().hex}", said=given.text)
+    who = replace(signed[0], turn=f"panel-{uuid.uuid4().hex}", said=given.text, language="en")     # the panel is in English
     text = given.text.strip()
     if given.say == "words" and not text:
         raise HTTPException(422, "Please write something.")

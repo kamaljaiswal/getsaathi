@@ -1,8 +1,9 @@
 """What we look after, and which one a person means."""
 from agentkit.module import Module
 from saathi.modules.assets.queries import Asset, everything, get
+from saathi.modules.assets.register import UNKNOWN, Register
 from saathi.modules.assets.rules import find, names_another, pick, which
 from saathi.modules.assets.tools import router
 
-__all__ = ["MODULE", "Asset", "everything", "get", "find", "names_another", "pick", "which"]
-MODULE = Module("assets", __path__[0], needs=("people",), tools=router)
+__all__ = ["UNKNOWN", "MODULE", "Asset", "everything", "get", "find", "names_another", "pick", "which"]
+MODULE = Module("assets", __path__[0], needs=("people",), tools=router, actions=(Register(),))

@@ -52,6 +52,8 @@ export const api = {
   signIn: (number: string, code: string) => call("/api/signin", { number, code }),
   signOut: () => call("/api/signout", {}),
   begin: (what: "close" | "remind", complaint: number) => call<Told>("/api/questions", { do: what, complaint }),
+  add: () => call<Told>("/api/questions", { do: "add" }),
+  cover: (asset: number) => call<Told>("/api/questions", { do: "cover", asset }),
   answer: (q: Question, say: "yes" | "no" | "words", text = "") =>
     call<Told>(`/api/questions/${q.id}`, { version: q.version, say, text }),
 };

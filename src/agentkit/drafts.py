@@ -2,6 +2,7 @@
 import json
 import re
 from dataclasses import asdict, dataclass, replace
+from typing import Callable
 
 from psycopg.types.json import Jsonb
 
@@ -57,6 +58,22 @@ async def ask(c, me: Caller, whom: Caller, action: str, data: dict) -> list[Outb
     await start(c, whom, action, data)
     now = await current(c, whom)
     return shown or ([show(now, whom.address)] if now and not before else [])
+
+
+async def fill(c, me: Caller, action: str, data: dict, same: Callable[[dict], bool]) -> bool:
+    """They told more about one that is open or waits: put it into that one. False: `same`, given its data, fits none."""
+    await _lock(c, me)
+    rows = await db.rows(c, "select * from draft where who = %s and action = %s and state in ('open', 'queued') order by state, id", me.who, action)
+    row = next((r for r in rows if same(r["data"])), None)
+    if row:
+        d = _draft({**row, "data": {**row["data"], **{k: v for k, v in data.items() if v not in ("", None)}, "turn": me.turn}})
+        await (_prepare(c, me, d) if row["state"] == "open" else c.execute("update draft set data = %s where id = %s", (Jsonb(d.data), d.id)))
+    return bool(row)
+
+
+async def more(c, me: Caller) -> bool:
+    """Is another of theirs waiting behind the one that is open?"""
+    return bool(await db.one(c, "select 1 as yes from draft where who = %s and state = 'queued' limit 1", me.who))
 
 
 async def owns(c, me: Caller, id: str) -> bool:
@@ -142,7 +159,9 @@ async def drop(c, me: Caller, draft: Draft) -> list[Outbound]:
     if not now:
         return await _already(c, me, draft)
     await _close(c, now, "dropped")
-    return [Outbound(me.address, "Okay, I have not done anything."), *await _next(c, me)]
+    refused = getattr(ACTIONS[now.action], "refused", None)             # it may tell whoever asked for it
+    told = await refused(c, me, now.data) if refused else []
+    return [Outbound(me.address, "Okay, I have not done anything."), *told, *await _next(c, me)]
 
 
 async def expire(c, me: Caller) -> list[Outbound]:
@@ -171,12 +190,14 @@ async def _already(c, me: Caller, draft: Draft) -> list[Outbound]:
 
 
 async def _next(c, me: Caller) -> list[Outbound]:
-    """Open the one that has waited longest, if any, and show it."""
+    """Open the one that has waited longest, if any, and show it. One that is needed no more says so."""
+    gone = []
     while row := await db.one(c, "select * from draft where who = %s and state = 'queued' order by id limit 1", me.who):
         draft = await _prepare(c, me, _draft(row))
         if not draft.gone:
-            return [show(draft, me.address)]
-    return []
+            return [*gone, show(draft, me.address)]
+        gone.append(show(draft, me.address))
+    return gone
 
 
 async def _prepare(c, whom: Caller, draft: Draft) -> Draft:

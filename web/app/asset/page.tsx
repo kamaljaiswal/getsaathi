@@ -33,7 +33,7 @@ function One() {
         </section>
         <div className="columns">
           <section className="half">
-            <h2>What is covered</h2>
+            <div className="row between"><h2>What is covered</h2><button disabled={on.waiting} onClick={() => on.act(() => api.cover(a.id))}>Add warranty or AMC</button></div>
             {a.papers.map((p, i) => <PaperCard key={i} p={p} />)}
             {!a.papers.length && <div className="card empty"><p className="soft">No warranty or AMC is on record.</p></div>}
           </section>
