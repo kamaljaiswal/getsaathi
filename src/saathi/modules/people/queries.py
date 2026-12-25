@@ -1,6 +1,7 @@
 """The people of a place."""
 from agentkit.identity import Caller
 from agentkit.storage import db
+from saathi.modules.people.rules import Member
 
 
 async def at(address: str) -> Caller | None:
@@ -15,6 +16,12 @@ async def get(c, id: int) -> Caller:
     if not row:
         raise LookupError(f"no person {id}")
     return _caller(row)
+
+
+async def member(c, id: int) -> Member | None:
+    """Their place in the team, also if they have left."""
+    row = await db.one(c, "select id, name, role, owner, active, address, number_changed_at from person where id = %s", id)
+    return Member(**row) if row else None
 
 
 async def everyone(c) -> list[Caller]:

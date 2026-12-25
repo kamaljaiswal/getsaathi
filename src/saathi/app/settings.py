@@ -1,4 +1,5 @@
 """Every setting is read here and nowhere else, except the Sarvam key, which the Sarvam files read themselves."""
+import hashlib
 import os
 from dataclasses import dataclass
 from datetime import date
@@ -17,6 +18,14 @@ class Settings:
     whatsapp_secret: str = ""
     whatsapp_verify: str = ""
     whatsapp_allowed: frozenset[str] = frozenset()   # only these may write or be written to; empty is nobody
+
+    code_template: str = ""      # Meta's authentication template; without it a code goes as plain text
+    code_language: str = "en"
+
+    @property
+    def signin_key(self) -> str:
+        """For the hashes of sign-in codes. Made from a secret we have, so there is no further one to keep."""
+        return hashlib.sha256(f"signin:{self.app_password}".encode()).hexdigest()
 
     @property
     def whatsapp(self) -> bool:
@@ -41,5 +50,6 @@ def settings() -> Settings:
         has_sarvam_key=bool(env("SARVAM_API_KEY")),
         whatsapp_token=env("WHATSAPP_TOKEN", ""), whatsapp_number=env("WHATSAPP_PHONE_NUMBER_ID", ""),
         whatsapp_secret=env("META_APP_SECRET", ""), whatsapp_verify=env("WHATSAPP_VERIFY_TOKEN", ""),
+        code_template=env("WHATSAPP_OTP_TEMPLATE", ""), code_language=env("WHATSAPP_OTP_LANGUAGE", "") or "en",
         whatsapp_allowed=_numbers(env("WHATSAPP_ALLOWED", "")),
     )

@@ -83,3 +83,4 @@ td small { display: block; color: var(--soft); font-size: 14px; }
 }
 @media (prefers-reduced-motion: no-preference) { .typing { animation: breathe 1.4s ease-in-out infinite; } }
 @keyframes breathe { 50% { opacity: .45; } }
+.doors { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }

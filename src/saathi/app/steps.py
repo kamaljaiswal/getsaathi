@@ -53,7 +53,7 @@ class Conversation:
     async def receive(self, m: Inbound) -> None:
         """What a channel calls. A danger is warned of here, not when the message's turn comes."""
         if await inbox.add(m) and m.kind == "text" and words.danger(m.text) and (me := await people.at(m.sender)):
-            await self._warn(me, m)
+            await self.warn(me, m)
 
     async def handle(self, m: Inbound) -> list[Outbound]:
         me = await people.at(m.sender)
@@ -76,7 +76,7 @@ class Conversation:
     async def guard(self, turn: Turn) -> bool:
         me, text = turn.me, turn.me.said
         if words.danger(text):
-            await self._warn(me, turn.message)
+            await self.warn(me, turn.message)
             turn.told.append(WARNING)
             return False
         if words.asks_if_safe(text):
@@ -84,7 +84,7 @@ class Conversation:
             return len(words.split(text)) <= 8           # a longer message also says what is wrong
         return False
 
-    async def _warn(self, me: Caller, m: Inbound) -> None:
+    async def warn(self, me: Caller, m: Inbound) -> None:
         """Goes ahead of all other messages. Once only, however often this runs."""
         source = f"{m.id}:danger"
         async with db.tx(me.tenant) as c:
@@ -140,7 +140,7 @@ class Conversation:
         questions = {"wants": self.labels, "danger": DANGER} | ({"answers": ANSWERS} if turn.draft else {})
         turn.likely = await self.router.decide(turn.message.text, questions)
         if turn.likely["danger"].get("danger", 0) >= MAYBE_DANGER and not turn.told:
-            await self._warn(turn.me, turn.message)
+            await self.warn(turn.me, turn.message)
             turn.told.append(WARNING)
 
     async def route(self, turn: Turn) -> str | None:

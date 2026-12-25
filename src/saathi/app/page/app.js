@@ -21,7 +21,7 @@ function note(text) {
 }
 
 async function call(path, body) {
-  const options = body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {};
+  const options = body ? { method: "POST", headers: { "Content-Type": "application/json", "X-Saathi": "1" }, body: JSON.stringify(body) } : {};
   const r = await fetch(path, options);
   const got = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(typeof got.detail === "string" ? got.detail : "That did not work. Please try again.");
@@ -30,7 +30,7 @@ async function call(path, body) {
 
 async function welcome() {
   state = null;
-  $("demo").hidden = $("again").hidden = true;
+  $("demo").hidden = $("panel").hidden = $("again").hidden = true;
   $("welcome").hidden = false;
   $("place").textContent = "";
   $("places").replaceChildren(...(await call("/demo/places")).map((p) =>
@@ -99,7 +99,7 @@ function show(got) {
   const before = state;
   state = got;
   $("welcome").hidden = true;
-  $("demo").hidden = $("again").hidden = false;
+  $("demo").hidden = $("panel").hidden = $("again").hidden = false;
   $("place").textContent = got.place;
   for (const [role, part] of Object.entries(chats)) {
     const people = got.people.filter((p) => p.role === role);
@@ -176,6 +176,7 @@ function drawBoard() {
     ...(closed.length ? [el("h2", { textContent: "Closed" }), el("ul", {}, ...closed)] : []));
 }
 
+$("panel").onclick = () => call("/demo/panel", {}).then(() => { location.href = "/admin/"; }).catch((e) => note(e.message));
 $("again").onclick = () => { clearTimeout(timer); asked++; welcome().catch((e) => note(e.message)); };
 document.addEventListener("visibilitychange", () => { if (!document.hidden && state) look(); });
 look();

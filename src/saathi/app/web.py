@@ -15,7 +15,7 @@ from fastapi import APIRouter, HTTPException, Request, Response
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
-from agentkit import memory as kept
+from agentkit import memory as kept, signin
 from agentkit.channels import web
 from agentkit.messages import Inbound
 from agentkit.storage import db
@@ -162,6 +162,7 @@ async def state(request: Request, response: Response, seen: str = "") -> dict:
 
 async def clean(memory) -> None:
     """Delete the copies that are too old, with everything that was said in them."""
+    await signin.clean()
     async with db.tx() as c:
         old = [r["id"] for r in await db.rows(c, "select id from tenants() where visitor is not null and expired")]
     for tenant in old:

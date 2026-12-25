@@ -20,9 +20,10 @@ def load(owner_url: str, path: Path, prefix: str = "console", visitor: str | Non
         t = new("insert into tenant (name, visitor, expires_at) values (%s, %s, now() + make_interval(hours => %s))", place["place"], visitor, hours)
         day = today or c.execute("select (now() at time zone timezone)::date from tenant where id = %s", (t,)).fetchone()[0]
         after = lambda n: None if n is None else day + timedelta(days=n)  # noqa: E731
+        first = next((p["key"] for p in place["people"] if p["role"] == "manager"), None)
         for p in place["people"]:
-            new("insert into person (tenant, name, role, address, language) values (%s,%s,%s,%s,%s)",
-                t, p["name"], p["role"], address(p["key"]), p.get("language", "en"))
+            new("insert into person (tenant, name, role, owner, address, language) values (%s,%s,%s,%s,%s,%s)",
+                t, p["name"], p["role"], p["key"] == first, address(p["key"]), p.get("language", "en"))
         vendors = {v["key"]: new(
             "insert into vendor (tenant, name, address, language, messages_ok_at, calls_ok_at) values (%s,%s,%s,%s,"
             " case when %s then now() end, case when %s then now() end)", t, v["name"], address(v["key"]),

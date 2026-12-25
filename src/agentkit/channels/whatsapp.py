@@ -56,6 +56,16 @@ def body_for(message: Outbound) -> dict:
         {"type": "reply", "reply": {"id": b.id, "title": b.title[:20]}} for b in message.buttons[:3]]}}}
 
 
+def code_for(to: str, code: str, template: str, language: str) -> dict:
+    """Meta's authentication template: the code goes in its text and in its copy button. Without a template, plain text."""
+    body = {"messaging_product": "whatsapp", "to": to}
+    if not template:
+        return body | {"type": "text", "text": {"body": f"{code} is your sign-in code for Saathi. It works for 5 minutes. Do not share it."}}
+    word = [{"type": "text", "text": code}]
+    return body | {"type": "template", "template": {"name": template, "language": {"code": language}, "components": [
+        {"type": "body", "parameters": word}, {"type": "button", "sub_type": "url", "index": "0", "parameters": word}]}}
+
+
 class WhatsApp:
     def __init__(self, token: str, number: str, allowed: frozenset[str], transport: httpx.AsyncBaseTransport | None = None):
         self.allowed = allowed
@@ -65,8 +75,19 @@ class WhatsApp:
     async def send(self, message: Outbound, ref: str) -> Receipt:
         if message.to.split(":", 1)[1] not in self.allowed:
             return Receipt("failed", error="number not approved")
+        return await self._post(body_for(message))
+
+    async def send_code(self, address: str, code: str, template: str, language: str) -> Receipt:
+        """Never goes through the outbox, which would keep it. If Meta refuses the template, plain text may still arrive."""
+        to = address.split(":", 1)[1]
+        if to not in self.allowed:
+            return Receipt("failed", error="number not approved")
+        got = await self._post(code_for(to, code, template, language))
+        return await self._post(code_for(to, code, "", "")) if template and got.state == "failed" else got
+
+    async def _post(self, body: dict) -> Receipt:
         try:
-            r = await self.http.post(self.url, json=body_for(message))
+            r = await self.http.post(self.url, json=body)
         except (httpx.ConnectError, httpx.ConnectTimeout):       # it never left
             return Receipt("retry", error="unreachable")
         except httpx.HTTPError as e:                             # it may have gone

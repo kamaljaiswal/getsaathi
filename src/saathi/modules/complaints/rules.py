@@ -78,5 +78,6 @@ def names(people: list[str]) -> str:
     return people[0] if len(people) == 1 else f"{', '.join(people[:-1])} and {people[-1]}"
 
 
-def to_vendor(vendor: str, place: str, machine: str, problem: str) -> str:
-    return f"Hello {vendor}. This is from {place}. {machine} needs a repair: {problem}. Which day can you come?"
+def to_vendor(vendor: str, place: str, machine: str, problem: str, again: bool = False) -> str:
+    needs = "still needs a repair" if again else "needs a repair"
+    return f"Hello {vendor}. This is from {place}. {machine} {needs}: {problem}. Which day can you come?"

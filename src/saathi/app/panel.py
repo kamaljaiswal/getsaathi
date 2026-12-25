@@ -1,0 +1,115 @@
+"""The admin panel's addresses. Its questions are the same drafts as in the chat, with the same checks and the same yes."""
+import uuid
+from dataclasses import replace
+from typing import Literal
+
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from pydantic import BaseModel, Field
+
+from agentkit import drafts
+from agentkit.identity import Caller
+from agentkit.messages import Inbound, Outbound
+from agentkit.storage import db, outbox
+from saathi.app import answers, web, words
+from saathi.app.home import home, question
+from saathi.app.signin import here, open_for, ours
+from saathi.modules import complaints, people
+
+router = APIRouter()
+FIRST = "Please answer the question that is open first."
+NOT_READ = "I could not read that as an answer. Please try other words."
+ACTIONS = {"close": "complaints.close", "remind": "complaints.nudge"}
+
+
+class Begin(BaseModel):
+    do: Literal["close", "remind"]
+    complaint: int
+
+
+class Answer(BaseModel):
+    version: int
+    say: Literal["yes", "no", "words"]
+    text: str = Field("", max_length=500)
+
+
+def _fresh(response: Response) -> None:
+    response.headers["Cache-Control"] = "no-store"
+
+
+@router.get("/api/me", dependencies=[Depends(_fresh)])
+async def me(signed=Depends(here)) -> dict:
+    who, member = signed
+    async with db.tx(who.tenant) as c:
+        place = await db.one(c, "select name, visitor is not null as made_up from tenant where id = %s", who.tenant)
+    return {"name": who.name, "rank": member.rank, "place": place["name"], "simulation": place["made_up"]}
+
+
+@router.get("/api/home", dependencies=[Depends(_fresh)])
+async def first_page(signed=Depends(here)) -> dict:
+    async with db.tx(signed[0].tenant) as c:
+        return await home(c, signed[0])
+
+
+@router.post("/api/questions", dependencies=[Depends(ours)])
+async def begin(wanted: Begin, signed=Depends(here)) -> dict:
+    """A button on a repair. It only opens the question: nothing is saved or sent before the yes."""
+    who = replace(signed[0], turn=f"panel-{uuid.uuid4().hex}")
+    if who.role != "manager":
+        raise HTTPException(403, "Only a manager can do this.")
+    async with db.tx(who.tenant) as c:
+        found = next((x for x in await complaints.recent(c, who, 1000) if x.id == wanted.complaint), None)
+        if not found:
+            raise HTTPException(404, "That repair is not here.")
+        await outbox.put(c, who.tenant, f"{who.turn}:old", [o for o in await drafts.expire(c, who) if o.to != who.address])
+        if await drafts.current(c, who):
+            raise HTTPException(409, FIRST)
+        data = {"complaint": found.id, "as": complaints.stamp(found), "said": ""}
+        await drafts.start(c, who, ACTIONS[wanted.do], data)
+        now = await drafts.current(c, who)
+        if not now:                                      # it was closed at once: nothing is left to do
+            raise HTTPException(409, "That has changed meanwhile. Please look again.")
+        return {"question": question(now), "told": []}
+
+
+@router.post("/api/questions/{id}", dependencies=[Depends(ours)])
+async def reply(id: int, given: Answer, request: Request, signed=Depends(here)) -> dict:
+    who = replace(signed[0], turn=f"panel-{uuid.uuid4().hex}", said=given.text)
+    text = given.text.strip()
+    if given.say == "words" and not text:
+        raise HTTPException(422, "Please write something.")
+    if given.say == "words" and words.danger(text):
+        await request.app.state.talk.warn(who, Inbound(who.turn, who.address, "text", text))
+    async with db.tx(who.tenant) as c:
+        draft = await drafts.current(c, who)
+        out = await _settle(c, who, draft, id, given, text)
+        await outbox.put(c, who.tenant, who.turn, [o for o in out if o.to != who.address])
+        now = await drafts.current(c, who)
+    asked = question(now)
+    return {"question": asked, "told": [o.text for o in out if o.to == who.address and not (asked and o.text == asked["text"])]}
+
+
+async def _settle(c, who: Caller, draft: drafts.Draft | None, id: int, given: Answer, text: str) -> list[Outbound]:
+    """What this answer does. A button counts only for the question it stood under."""
+    if given.say == "words" and draft and (draft.id, draft.version) == (id, given.version):
+        if words.stops(text):
+            return await drafts.drop(c, who, draft)
+        if words.is_yes(text) or words.is_no(text):
+            given = given.model_copy(update={"say": "yes" if words.is_yes(text) else "no"})
+        else:
+            out = await drafts.answer(c, who, draft, text)
+            return [Outbound(who.address, NOT_READ)] if out is None else out
+    elif given.say == "words":
+        return [Outbound(who.address, answers.STALE)]
+    return await answers.settle(c, who, Inbound(who.turn, who.address, "tap", f"{given.say}:{id}.{given.version}"), draft) or []
+
+
+@router.post("/demo/panel", dependencies=[Depends(ours)])
+async def try_it(request: Request, response: Response) -> dict:
+    """A visitor of the simulation opens the panel as the manager of their own made-up copy."""
+    tenant = (await web._tenant(request))[1]
+    if not tenant:
+        raise HTTPException(401, "Please start a place first.")
+    async with db.tx(tenant) as c:
+        manager = (await people.managers(c))[0]
+    await open_for(manager, request, response)
+    return {"ok": True}

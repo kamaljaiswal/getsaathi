@@ -24,6 +24,7 @@ You need Docker and a [Sarvam API key](https://dashboard.sarvam.ai).
 2. `cp .env.example .env`, then put your key in `.env`
 3. `docker compose up --build`, then open http://localhost:8000
 4. Pick a place. You play everybody in it: the staff, the manager and the vendor.
+5. Press **Open the admin panel** to see the same repairs as their manager does.
 
 Prefer a terminal? `docker compose run --rm --build app python -m saathi.app.chat`, then `ravi> treadmill is not starting`.
 
@@ -72,9 +73,15 @@ It stays off until the four WhatsApp values in `.env.example` are set. Point the
 
 `python -m saathi.app.connect sample/gym.yaml suresh=<number> fitworld=<number>`
 
+## The admin panel
+
+At `/admin`. People sign in with their WhatsApp number and a 6-digit code: no passwords. Only numbers in `WHATSAPP_ALLOWED` that belong to somebody in the place get one, and the page never says which numbers it knows. Staff see their own reports; managers see what is stuck, read a reminder before it goes to the vendor, and close repairs. Its questions are the same drafts as in the chat, so a yes in one place settles it in both.
+
+It is written in Next.js in `web/`, and served as plain files by the Python app. For the code, name your approved Meta "authentication" template in `WHATSAPP_OTP_TEMPLATE`. Without one, a code only reaches people who wrote in the last 24 hours.
+
 ## What does not work yet
 
-Built so far: the whole repair, from the report to the vendor's day, "is it working now?" and closing it with what it cost, on a web page and in the terminal. The WhatsApp channel is written and tested against made-up messages, not yet with a real number. Next: the morning message, voice notes, and replies in Hindi and Kannada.
+Built so far: the whole repair, from the report to the vendor's day, "is it working now?" and closing it with what it cost, on a web page and in the terminal; signing in to the panel, and its first page. The WhatsApp channel is written and tested against made-up messages, not yet with a real number. Next: the panel's other pages (assets, repairs, people, vendors, reports), the morning message, voice notes, and replies in Hindi and Kannada.
 
 ## How it was made
 
