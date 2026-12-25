@@ -179,7 +179,7 @@ async def next_morning(request: Request) -> dict:
     if not tenant:
         raise HTTPException(401, ENDED)
     if not await morning.one_place(tenant):
-        raise HTTPException(409, "Nothing new to remind of now.")
+        raise HTTPException(409, "No new reminder now. If the manager has a question waiting, answer it in their chat.")
     return {"ok": True}
 
 
