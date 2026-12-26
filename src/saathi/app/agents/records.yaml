@@ -1,4 +1,6 @@
 name: records
+model: sarvam-105b                 # Indian languages, as people really write them
+backup: deepseekv4.1-flash-1214
 for: >-
   The person tells of something new to keep on record: a new thing was bought or arrived and should be added or registered,
   or a warranty or an AMC was given, signed, bought or renewed and should be saved, with whom and until when. They tell it, they do not ask about it.

@@ -21,6 +21,7 @@ SECONDS = 25
 BUSY = (429, 503)                # the only failures worth another try
 WAITS = (1, 3, 5)                # seconds before each: the key is shared by all who write at the same time
 PLAIN_CALL = re.compile(r"</?\s*(function|tool_call|tool_response|parameter)\b", re.IGNORECASE)
+SLOW = 8                         # seconds: nearly every answer is there by now. This one is stuck, so the same is asked again beside it
 THINKING = re.compile(r"<think>.*?(</think>|\Z)", re.DOTALL)
 SAY_IT = "Now answer the person in words, from what you have looked up."
 USE_TOOLS = "Call a tool only through the tool interface. Never write a tool call as words."
@@ -38,12 +39,15 @@ class Manifest:
     tools: tuple[str, ...]
     skills: tuple[str, ...] = ()
     focus: tuple[str, ...] = ()  # the tool inputs that name what the talk is about
+    model: str = ""              # which model thinks for this agent; empty: the usual one
+    backup: str = ""             # who answers when that one is busy or stuck; empty: the same is asked again
     takes: tuple[str, ...] = ()  # "unsure": what nobody else claims. "danger": what may hurt somebody
 
     @classmethod
     def load(cls, path: Path) -> "Manifest":
         d = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
-        return cls(d["name"], d["for"], d["prompt"].strip(), tuple(d["tools"]), tuple(d.get("skills", ())), tuple(d.get("focus", ())), tuple(d.get("takes", ())))
+        return cls(d["name"], d["for"], d["prompt"].strip(), tuple(d["tools"]), tuple(d.get("skills", ())), tuple(d.get("focus", ())),
+                   d.get("model", ""), d.get("backup", ""), tuple(d.get("takes", ())))
 
 
 @dataclass(frozen=True)
@@ -55,7 +59,7 @@ class Answer:
 
 
 class Agent:
-    def __init__(self, manifest: Manifest, registry: FastMCP, model: Callable[[], BaseChatModel]):
+    def __init__(self, manifest: Manifest, registry: FastMCP, model: Callable[[str], BaseChatModel]):
         self.manifest, self.registry, self.model = manifest, registry, model
         self._prompt: str | None = None
 
@@ -77,12 +81,12 @@ class Agent:
             await self.check()
         prompt = "\n\n".join([self._prompt, *(m.text for m in messages if isinstance(m, SystemMessage))])
         talk = [m for m in messages if not isinstance(m, SystemMessage)]
-        run = _Run(self.manifest, {self.manifest.name, *done})
+        run = _Run(self.manifest, {self.manifest.name, *done}, self.model(self.manifest.backup) if self.manifest.backup else None)
         # Set before the client connects: the server's task copies the context at that moment.
         token = current_caller.set(replace(me, tools=frozenset(self.manifest.tools)))
         try:
             async with asyncio.timeout(SECONDS), Client(self.registry) as client:
-                agent = create_agent(self.model(), await run.toolbox(client), system_prompt=prompt, middleware=[run])
+                agent = create_agent(self.model(self.manifest.model), await run.toolbox(client), system_prompt=prompt, middleware=[run])
                 done = await agent.ainvoke({"messages": talk})
         finally:
             current_caller.reset(token)
@@ -95,8 +99,9 @@ class Agent:
 class _Run(AgentMiddleware):
     """The limits and the result of one answer."""
 
-    def __init__(self, manifest: Manifest, taken: set[str]):
+    def __init__(self, manifest: Manifest, taken: set[str], backup: BaseChatModel | None = None):
         super().__init__()
+        self.backup = backup
         self.manifest, self.taken = manifest, taken          # taken: desks that are not to be asked (again)
         self.calls, self.wrote_plain, self.silent = 0, False, False
         self.ended, self.looked, self.pass_to, self.focus = False, False, None, ""
@@ -166,8 +171,12 @@ class _Run(AgentMiddleware):
             if self.calls > MODEL_CALLS:
                 raise AgentFailed("too many model calls")
             try:
-                response = await handler(request)
+                other = request.override(model=self.backup) if self.backup else request
+                response = await _soon(lambda: handler(request), lambda: handler(other))
             except Exception as e:
+                if self.backup and request.model is not self.backup:      # busy, down or gone: each model has its own limit
+                    request, self.calls = other, self.calls - 1
+                    continue
                 wait = next(waits, None) if status(e) in BUSY else None
                 if wait is None:
                     raise
@@ -199,6 +208,23 @@ class _Run(AgentMiddleware):
             return text
         parts = re.split(r"(?<=[.!?।)])\s+", text)
         return " ".join(p for p in parts if not any(name in p for name in self.manifest.tools))
+
+
+async def _soon(ask: Callable, again: Callable):
+    """The first good answer. `again` starts beside `ask` if that is stuck: a model only finds words, so two do no harm."""
+    going = {asyncio.ensure_future(ask())}
+    try:
+        done, going = await asyncio.wait(going, timeout=SLOW)
+        if not done:
+            going.add(asyncio.ensure_future(again()))
+        while True:
+            for one in done:
+                if not one.exception() or not going:
+                    return one.result()
+            done, going = await asyncio.wait(going, return_when=asyncio.FIRST_COMPLETED)
+    finally:
+        for one in going:
+            one.cancel()
 
 
 def status(e: BaseException | None) -> int | None:

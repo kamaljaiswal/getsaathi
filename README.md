@@ -127,7 +127,7 @@ The survey figures come from [SFG20](https://modbs.co.uk/news/fullstory.php/aid/
 ```mermaid
 flowchart LR
   P[Message] --> Q[(Queue)] --> G{Danger? An answer<br>to our question?}
-  G -- no --> R{Clef: which agent?}
+  G -- no --> R{Prism: which agent?}
   R --> S[Service agent]
   R --> N[General agent]
   R --> K[Records agent]
@@ -151,14 +151,14 @@ flowchart LR
 | [General](src/saathi/app/agents/general.yaml) | questions: where a thing is, what covers it, what it cost, statistics, and the place's guidance |
 | [Records](src/saathi/app/agents/records.yaml) | new things, warranties and AMCs, renewals, retiring a thing |
 
-One message can need two agents: each does its part and hands the rest over. Voice calls use a separate Sarvam voice agent.
+Each agent's file names its model and a backup, so another model of Token Factory can be tried by changing one line. One message can need two agents: each does its part and hands the rest over. Voice calls use a separate Sarvam voice agent.
 
 ### Sarvam products used
 
 | Sarvam product | Model or API the code calls | Does | Code |
 |---|---|---|---|
-| Sarvam 105B | `sarvam-105b` | understands the message and picks the tool | [chat.py](src/agentkit/sarvam/chat.py) |
-| [Token Factory](https://docs.sarvam.ai/api/token-factory) | `clef`, on the Decisions API (`/v2/systemone`) | chooses which agent should answer, sees when you are correcting it, and watches for danger | [router.py](src/agentkit/sarvam/router.py) |
+| [Token Factory](https://docs.sarvam.ai/api/token-factory) | `sarvam-105b` for the Service and Records agents, `deepseekv4.1-flash-1214` for the General agent, on `/v2/chat/completions` | understands the message and picks the tool. If one is busy or stuck, the other answers | [chat.py](src/agentkit/sarvam/chat.py) |
+| Token Factory | `sarvam-prism`, with `clef` behind it, on the Decisions API (`/v2/systemone`) | chooses which agent should answer, sees when you are correcting it, and watches for danger | [router.py](src/agentkit/sarvam/router.py) |
 | Token Factory | `embeddinggemma-2`, on `/v2/embeddings` | finds the passage of a document by what it means | [embed.py](src/agentkit/sarvam/embed.py) |
 | Mayura and Sarvam-Translate | `mayura:v1`, and `sarvam-translate:v1` for Urdu, Assamese and Nepali | says our answers in thirteen Indian languages, in the letters the person writes in | [translate.py](src/agentkit/sarvam/translate.py) |
 | Saaras | `saaras:v4` | turns a WhatsApp voice note of up to 30 seconds into words | [speech.py](src/agentkit/sarvam/speech.py) |

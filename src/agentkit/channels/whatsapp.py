@@ -45,9 +45,21 @@ def _one(m: dict) -> Inbound:
         return Inbound(m["id"], sender, "photo" if photo else "document", got.get("caption", "")[:1024], got.get("id"))
     if kind == "audio":
         return Inbound(m["id"], sender, "voice", media=m["audio"].get("id"))
+    if kind == "contacts" and (card := _card(m["contacts"])):
+        return Inbound(m["id"], sender, "text", card)
     if kind == "interactive" and "button_reply" in m["interactive"]:
         return Inbound(m["id"], sender, "tap", m["interactive"]["button_reply"]["id"])
     return Inbound(m["id"], sender, "other")
+
+
+def _card(contacts: list[dict]) -> str:
+    """A shared contact, as if they had typed it: "Name: phone number +..."."""
+    lines = []
+    for one in contacts:
+        phones = [p.get("wa_id") or p.get("phone", "") for p in one.get("phones", [])]
+        if phones and phones[0]:
+            lines.append(f"{one.get('name', {}).get('formatted_name', '')[:80]}: phone number +{phones[0].lstrip('+')}")
+    return "\n".join(lines)
 
 
 def receipts(payload: dict, number: str) -> list[Receipt]:

@@ -57,11 +57,18 @@
 - An AMC and a warranty are counted apart: "how many are not in AMC?" is not the same as "how many have no cover?".
 - "No, T2" always changes the report to the other machine, and what is wrong is not asked again.
 - A repair done by the people themselves, or after a vendor refused, is no longer counted as that vendor's charge.
+- A vendor's price is an amount: the vendor confirms it, an admin agrees or not, and it is offered again when the repair is closed. Staff do not see it.
+- An admin can send a vendor's number in the chat, or share the contact. Saathi asks whether the vendor agreed to get messages. Only approved numbers are taken, and no model reads the number.
+- An admin who says "it works" and then tells the cost closes the repair. That answer used to fail.
+- Each agent has its own model on Sarvam's Token Factory, and a backup that answers when the first is busy or stuck.
+- Messages from real phones go before those of simulation visitors, and one worker is kept for them.
 
 ### Checked
-- 1,001 automated tests passed. The real models chose rightly in 108 of 109 messages.
-- Eighteen gym talks were played on three roads: WhatsApp with vendors connected, WhatsApp with none, and the simulation. WhatsApp was played on our own machine. Where both had vendors, all 98 messages went to the same agent and tools.
+- 1,050 automated tests passed. The real models chose rightly in 108 of 109 messages.
+- Seven model settings of Token Factory were compared on the same questions before each agent got its model.
+- Twenty gym talks, 122 messages, were played on the WhatsApp road on our own machine: half were answered within 1.5 seconds, the slowest in 10.6.
+- Before that, eighteen gym talks were played on three roads: WhatsApp with vendors connected, WhatsApp with none, and the simulation. WhatsApp was played on our own machine. Where both had vendors, all 98 messages went to the same agent and tools.
 - Fifteen talks were played before that. [Every question and reply, and the gaps](SCENARIOS.md)
 
 ### Known
-- "Which vendor has the most open repairs?" is not always looked up: 16 of 24 tries.
+- A price for a renewal is still passed on in the vendor's own words, not as an amount.

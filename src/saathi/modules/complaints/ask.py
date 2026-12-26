@@ -33,7 +33,7 @@ class AskVendor:
         if not firm:
             return Ask("firm", f"Which vendor shall I ask to repair {asset.name}?")
         if not firm.messages_ok or not firm.address:
-            return Gone(f"{firm.name} has not agreed to get messages from me, so please call them.")
+            return Gone(f"{firm.name} has not agreed to get messages from me, so please call them. If they agree to it, send me their number here.")
         d = await cover.decide(c, asset.id, x.part)
         covered = d.answer == "covered" and d.vendor and d.vendor.id == firm.id
         machine = f"{asset.name}, {asset.place}," if asset.place else asset.name

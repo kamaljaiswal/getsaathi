@@ -151,7 +151,7 @@ def test_a_failure_says_so_and_keeps_the_draft(gym, run):
     async def work():
         t = await talk()
         await t.say("T3 is not starting")
-        t.app.agents["general"].model = lambda: 1 / 0
+        t.app.agents["general"].model = lambda name: 1 / 0
         got = await t.say("where is T2")
         assert got[0] == steps.RESEND and "Treadmill 3" in got[1]
         await t.say("yes")

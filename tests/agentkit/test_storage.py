@@ -235,3 +235,27 @@ def test_it_gives_up_after_some_tries(gym, run):
             await reset_due()
         assert len(channel.got) == outbox.TRIES
     run(work())
+
+
+def test_real_people_go_before_visitors(gym, run):
+    async def work():
+        for id, who in (("v1", "web:x:ravi"), ("v2", "web:y:ravi"), ("r1", "whatsapp:real")):
+            await inbox.add(text(id, who))
+        order = []
+
+        async def handle(m):
+            order.append(m.id)
+            return [Outbound(m.sender, m.id)]
+        assert await inbox.run_one(handle, real=True) and not await inbox.run_one(handle, real=True)      # this one never takes a visitor's
+        assert order == ["r1"]
+        await inbox.add(text("r2", "whatsapp:real"))
+        while await inbox.run_one(handle):
+            pass
+        assert order == ["r1", "r2", "v1", "v2"]
+        async with db.tx() as c:
+            await outbox.put(c, None, "later", [Outbound("web:z", "visitor"), Outbound("whatsapp:other", "real")])
+        channel = Channel()
+        while await outbox.send_one({"web": channel, "whatsapp": channel}):
+            pass
+        assert [m.to.split(":")[0] for m in channel.got] == ["whatsapp"] * 3 + ["web"] * 3
+    run(work())

@@ -86,7 +86,7 @@ def _language(code: str) -> str:
     return code
 
 
-async def _address(c, tenant: int, typed: str) -> str | None:
+async def approved(c, tenant: int, typed: str) -> str | None:
     if not typed.strip():
         return None
     if await _made_up(c, tenant):
@@ -118,7 +118,7 @@ async def change_person(id: int, given: Person, signed=Depends(manager)) -> dict
             if given.number is not None:
                 if not rules.may_change_number(me, other):
                     raise HTTPException(403, "You cannot change this number.")
-                address = await _address(c, who.tenant, given.number)
+                address = await approved(c, who.tenant, given.number)
                 if address and any(v.address == address for v in await vendors.everyone(c)):
                     raise HTTPException(409, "That number is already a vendor's.")
             await people.change(c, id, name, role, language, address)
@@ -143,7 +143,7 @@ async def change_vendor(id: int, given: Firm, signed=Depends(manager)) -> dict:
                 was = await vendors.get(c, id)
             except LookupError:
                 raise HTTPException(404, NOT_HERE) from None
-            address = was.address if given.number is None else await _address(c, who.tenant, given.number)
+            address = was.address if given.number is None else await approved(c, who.tenant, given.number)
             if address != was.address and address:
                 used = address
                 if any(v.address == address for v in await vendors.everyone(c)):

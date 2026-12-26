@@ -119,8 +119,8 @@ def test_a_day_that_is_not_clear_is_asked_for(gym, run):
 def test_anything_else_reaches_the_manager_in_the_vendors_words(gym, run):
     async def work():
         t = await told(gym)
-        got = await everyone(t, "visit will cost 500", "fitworld")
-        assert got["suresh"] == ['FitWorld wrote about Treadmill 3: "visit will cost 500"'] and "ravi" not in got
+        got = await everyone(t, "I will need an extra part for it", "fitworld")
+        assert got["suresh"] == ['FitWorld wrote about Treadmill 3: "I will need an extra part for it"'] and "ravi" not in got
         assert (await saved(gym))[0]["amount"] is None
         assert (await t.say("thanks", who="coolcare")) == [vendor.THANKS]
     run(work())

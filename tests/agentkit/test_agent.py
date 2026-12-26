@@ -66,7 +66,7 @@ class Says(ScriptedChat):
 
 
 def ask(model, text="where is T3", tools=ALL, before=()):
-    a = Agent(Manifest("toy", "toys", "Be brief.", tools, focus=("words",)), registry(), lambda: model)
+    a = Agent(Manifest("toy", "toys", "Be brief.", tools, focus=("words",)), registry(), lambda name: model)
     return asyncio.run(a.answer(ME, [*before, HumanMessage(text)]))
 
 
@@ -84,7 +84,7 @@ def test_a_tool_knows_who_asks_and_is_logged():
     async def work():
         seen = []
         calls.set(seen)
-        a = Agent(Manifest("toy", "toys", "Be brief.", ALL, focus=("words",)), registry(), lambda: ScriptedChat(rules=[("where", ("toy_look", {"words": "T3"}))]))
+        a = Agent(Manifest("toy", "toys", "Be brief.", ALL, focus=("words",)), registry(), lambda name: ScriptedChat(rules=[("where", ("toy_look", {"words": "T3"}))]))
         return await a.answer(ME, [HumanMessage("where is T3")]), seen
     got, seen = asyncio.run(work())
     assert got.text == "T3 is by the door, asked by Ravi" and got.focus == "T3" and not got.ended
@@ -187,24 +187,24 @@ def test_a_missing_tool_stops_the_start():
 def test_the_router_asks_once_and_never_breaks(monkeypatch):
     import httpx
 
-    from agentkit.sarvam.router import Clef, best
+    from agentkit.sarvam.router import Decisions, best
     asked, real = [], httpx.AsyncClient
 
-    def clef(reply):
+    def router(reply):
         def serve(request):
             asked.append(json.loads(request.content) | {"key": request.headers.get("api-subscription-key")})
             return reply
         monkeypatch.setattr(httpx, "AsyncClient", lambda **k: real(transport=httpx.MockTransport(serve), **k))
-        return asyncio.run(Clef().decide("T3 broke", {"wants": {"service": "broken things"}, "danger": {"danger": "fire", "none": "else"}}))
+        return asyncio.run(Decisions().decide("T3 broke", {"wants": {"service": "broken things"}, "danger": {"danger": "fire", "none": "else"}}))
     monkeypatch.setenv("SARVAM_API_KEY", "test-key")
     good = {"answers": {"wants": {"probabilities": {"service": 0.93, "made up": 1}}, "danger": {"probabilities": {"danger": 0.1, "none": 0.9}}}}
-    assert clef(httpx.Response(200, json=good)) == {"wants": {"service": 0.93}, "danger": {"danger": 0.1, "none": 0.9}}
+    assert router(httpx.Response(200, json=good)) == {"wants": {"service": 0.93}, "danger": {"danger": 0.1, "none": 0.9}}
     assert best({"a": 0.2, "b": 0.8}) == ("b", 0.8) and best({}) == ("unknown", 0.0)
-    assert asked[0]["key"] == "test-key" and asked[0]["model"] == "clef" and asked[0]["state"] == "T3 broke"
+    assert asked[0]["key"] == "test-key" and asked[0]["model"] == "sarvam-prism" and asked[0]["state"] == "T3 broke"
     assert asked[0]["questions"]["wants"]["criteria"] == {"service": "broken things"}
-    assert clef(httpx.Response(500)) == clef(httpx.Response(200, json={"answers": {}})) == {"wants": {}, "danger": {}}
+    assert router(httpx.Response(500)) == router(httpx.Response(200, json={"answers": {}})) == {"wants": {}, "danger": {}}
     monkeypatch.delenv("SARVAM_API_KEY")
-    assert clef(httpx.Response(200, json=good)) == {"wants": {}, "danger": {}}
+    assert router(httpx.Response(200, json=good)) == {"wants": {}, "danger": {}}
 
 
 def test_handing_over_again_and_again_is_stopped():
@@ -221,3 +221,56 @@ def test_handing_over_again_and_again_is_stopped():
 def test_a_sentence_that_names_a_tool_is_not_sent():
     got = ask(says('(I used the tool "desk_pass_on" with input: "general") T3 is by the door.'))
     assert got.text == "T3 is by the door."
+
+
+def test_a_stuck_call_is_asked_again(monkeypatch):
+    monkeypatch.setattr(kit, "SLOW", 0.05)
+
+    async def work(*waits):
+        asked, stopped = [], []
+
+        async def ask():
+            n = len(asked)
+            asked.append(n)
+            try:
+                await asyncio.sleep(abs(waits[n]))
+            except asyncio.CancelledError:
+                stopped.append(n)
+                raise
+            if waits[n] < 0:
+                raise ValueError(n)
+            return n
+        try:
+            return await kit._soon(ask, ask), asked, stopped
+        except ValueError as e:
+            await asyncio.sleep(0)
+            return e.args[0], asked, stopped
+        finally:
+            await asyncio.sleep(0.01)
+    assert asyncio.run(work(0)) == (0, [0], [])                      # quick: asked once
+    assert asyncio.run(work(5, 0.01)) == (1, [0, 1], [0])            # stuck: the second answers, the first is stopped
+    assert asyncio.run(work(0.1, 5)) == (0, [0, 1], [1])             # slow but first
+    assert asyncio.run(work(0.1, -0.01)) == (0, [0, 1], [])          # the second fails: the first still counts
+    assert asyncio.run(work(-0.01)) == (0, [0], [])                  # a plain failure is told at once
+    assert asyncio.run(work(-0.1, -0.1))[1] == [0, 1]                # both fail
+
+
+def test_a_backup_answers_when_the_first_is_busy_or_stuck(monkeypatch):
+    monkeypatch.setattr(kit, "WAITS", (0, 0, 0))
+    monkeypatch.setattr(kit, "SLOW", 0.05)
+
+    class Stuck(Says):
+        async def _agenerate(self, *args, **kwargs):
+            await asyncio.sleep(5)
+
+    def with_backup(first, second):
+        m = Manifest("toy", "toys", "Be brief.", ALL, model="big", backup="other")
+        return asyncio.run(Agent(m, registry(), lambda name: {"big": first, "other": second}[name]).answer(ME, [HumanMessage("where is T3")]))
+    first, second = says(busy(429)), says("From the other.")
+    assert with_backup(first, second).text == "From the other." and len(first.asked) == 1      # at once, no waiting
+    assert with_backup(Stuck(rules=[], lines=["never"], asked=[]), says("From the other.")).text == "From the other."
+    first, second = says("Here."), says("never")
+    assert with_backup(first, second).text == "Here." and not second.asked
+    second = says(busy(429), "At last.")                 # both are busy: the backup is asked again after a rest
+    assert with_backup(says(busy(503)), second).text == "At last." and len(second.asked) == 2
+    assert with_backup(says(ValueError("no such model")), says("From the other.")).text == "From the other."

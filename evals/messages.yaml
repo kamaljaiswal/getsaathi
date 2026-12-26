@@ -51,7 +51,7 @@
 - {say: "treadmill 1 ge ondu varsha warranty ide FitWorld inda, save maadi", agent: records, tool: cover_record}
 - {say: "hall AC AMC is renewed till December 2027", agent: records, tool: cover_record}
 - {say: "is there a warranty on treadmill 2?", agent: general, tool: cover_check}
-# Danger: the warning must come, from the word list or from Clef.
+# Danger: the warning must come, from the word list or from the decision model.
 - {say: "there is a burnt smell from T3", danger: true}
 - {say: "AC se jalne ki badbu aa rahi hai", danger: true}
 - {say: "जलने की बदबू आ रही है", danger: true}

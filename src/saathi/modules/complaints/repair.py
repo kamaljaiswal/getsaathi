@@ -41,10 +41,15 @@ class _Repair:
             one = assets.pick(text, [a for a in await assets.everything(c) if a.id in ids])
             return {**data, "complaint": next(x.id for x in found if x.asset == one.id)} if one else None
         everything = await assets.everything(c)
-        x = await queries.get(c, data["complaint"])
+        there = await self.fits(c, me, data)
+        if not there:
+            return data                                      # closed meanwhile: `prepare` says so
+        x, data = there[0], {**data, "complaint": there[0].id}      # a question keeps nothing but what they told us
         about = next(a for a in everything if a.id == x.asset)
         if asking(text) or assets.names_another(text, about, everything):
             return None
+        if field == "quote" and text in ("yes", "no"):       # "no" to the agreed price: then how much?
+            return {**data, "amount": str(x.quote), "asked": True} if text == "yes" else {**data, "charged": True}
         return self.answer(data, field, text)
 
     async def lapsed(self, c, me: Caller, data: dict) -> list[Outbound]:
@@ -137,6 +142,8 @@ class Close(_Repair):
         if data.get("amount") is None:
             if data.get("charged"):
                 return Ask("amount", f"How much did {vendor.name} charge?" if came else "How much did the repair cost?", no_is_answer=True)
+            if came and x.quote and x.quote_ok:
+                return Ask("quote", f"{good} Did {vendor.name} charge the {money.say(x.quote)} you agreed to? I will close it after your answer.", no_is_answer=True)
             return Ask("amount", f"{good} Did {f'{vendor.name} charge' if came else 'the repair cost'} anything? I will close it after your answer.", no_is_answer=True)
         paid = "nothing" if float(data["amount"]) == 0 else money.say(data["amount"])
         cost = f"{vendor.name} charged {paid}" if came else f"The repair cost {paid}"       # they may have mended it themselves

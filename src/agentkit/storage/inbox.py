@@ -13,12 +13,13 @@ SORRY = "I could not do this. Please send it again."
 log = logging.getLogger(__name__)
 
 # The oldest message whose sender has no older one waiting. If another worker holds that older one, it is still
-# waiting, so this sender is left alone.
+# waiting, so this sender is left alone. Real people go before the visitors of made-up places.
 NEXT = """
 select id, payload, attempts from inbound i where processed_at is null
   and not exists (select 1 from inbound older
                   where older.sender = i.sender and older.processed_at is null and older.seq < i.seq)
-order by seq limit 1 for update skip locked"""
+  and not (%s and starts_with(i.sender, 'web:'))
+order by starts_with(i.sender, 'web:'), seq limit 1 for update skip locked"""
 
 
 async def add(m: Inbound) -> bool:
@@ -34,10 +35,10 @@ async def idle() -> bool:
         return await db.one(c, "select 1 from inbound where processed_at is null limit 1") is None
 
 
-async def run_one(handle: Callable[[Inbound], Awaitable[list[Outbound]]]) -> bool:
-    """Handle one message, holding its row meanwhile. False if there is nothing to do."""
+async def run_one(handle: Callable[[Inbound], Awaitable[list[Outbound]]], real: bool = False) -> bool:
+    """Handle one message, holding its row meanwhile. False if there is nothing to do. `real`: leave the visitors' to other workers."""
     async with db.tx() as c:
-        row = await db.one(c, NEXT)
+        row = await db.one(c, NEXT, real)
         if not row:
             return False
         m, tries = Inbound(**row["payload"]), row["attempts"] + 1

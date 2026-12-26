@@ -26,8 +26,6 @@ Each module brings the know-how for its own tools as a [skill](CONTRACT.md), whi
 
 | Gap | Why it matters | How to close it without a form |
 |---|---|---|
-| A vendor's number and consent | Without them Saathi cannot write to the vendor, and every repair ends in "please call them" | An admin shares the contact in WhatsApp and agrees to one question |
-| A vendor's price is only text | Nobody can agree to it, and it is typed again later | Keep the amount, and ask the admin for a yes |
 | Price and bill of a new asset | Costs and statistics are incomplete | Ask for a photo of the bill right after "Added" |
 | Who repaired it last | The best vendor for a thing without cover is not suggested | Look at past repairs |
 | Photo of a fault | The vendor comes without knowing what is wrong | Keep a photo sent during a report, and pass it on |
@@ -102,16 +100,17 @@ None of these six is built yet. The rule for each is the same: one question, at 
 |---|---|---|---|
 | Suresh, admin | hall AC not cooling | Service agent: `complaints_report` | Hall AC: not cooling. It is under CoolCare's AMC until 2 January. Shall I tell CoolCare? |
 | Suresh, admin | yes | Code | *To CoolCare:* Hello CoolCare. This is from Pragati Gym. Hall AC, main hall, needs a repair: not cooling. Which day can you come?<br>Done. I have told CoolCare. |
-| CoolCare, vendor | visit charge will be 300 | Code | Thank you. I have passed it on.<br>*To Suresh:* CoolCare wrote about Hall AC: "visit charge will be 300" |
+| CoolCare, vendor | visit charge will be 300 | Code | Hall AC at Pragati Gym. You ask Rs 300 for this repair. Is that right? |
+| CoolCare, vendor | yes | Code | Thank you. I am asking them.<br>*To Suresh:* CoolCare asks Rs 300 to repair Hall AC (not cooling). They wrote: "visit charge will be 300". Hall AC is under their warranty or AMC, so you may want to ask them why. Do you agree to this price? |
+| Suresh, admin | no | Code | Okay. I have told CoolCare.<br>*To CoolCare:* Pragati Gym does not agree to Rs 300 for Hall AC. You can write another price. |
 | CoolCare, vendor | we cannot do this repair | Code | Hall AC at Pragati Gym: you cannot do this repair. Shall I tell them so? |
 | CoolCare, vendor | yes | Code | Okay. I have told them.<br>*To Suresh:* CoolCare cannot repair Hall AC. They wrote: "we cannot do this repair". Please call them, or somebody else. |
 | Suresh, admin | what is happening? | General agent: `complaints_mine`, `cover_due` | Hall AC is not cooling. It was reported on 26 December 2026 and CoolCare refused the repair. CoolCare's AMC for it ends on 2 January 2027. |
 
-**What is kept:** The refusal, and the vendor's own words in the message to the admin.
+**What is kept:** The price and the admin's answer, the refusal, and the vendor's own words in the message to the admin. An agreed price is offered again when the repair is closed.
 
 | Missing | What happens now | How to close it |
 |---|---|---|
-| The price as an amount | It is passed on as text. There is nothing to agree to | Keep it with the repair, and ask the admin "CoolCare asks Rs 300. Shall I agree?" |
 | Another vendor after a refusal | The admin has to name one | Name the vendors who can be written to, as for a fault without cover |
 
 ## 5. Danger
@@ -164,7 +163,7 @@ None of these six is built yet. The rule for each is the same: one question, at 
 |---|---|---|---|
 | Suresh, admin | CCTV camera has an AMC with SafeEye till 31 March 2027 | Records agent: `cover_record` | Is any part left out of the AMC? |
 | Suresh, admin | nothing | Code | CCTV camera: AMC with SafeEye, until 31 March 2027. It covers everything. SafeEye is new here, so I will add the name. Shall I save it? |
-| Suresh, admin | yes | Code | Saved: CCTV camera has SafeEye's AMC until 31 March 2027. I cannot write to SafeEye yet, so please call them when it breaks. |
+| Suresh, admin | yes | Code | Saved: CCTV camera has SafeEye's AMC until 31 March 2027. I cannot write to SafeEye yet, so please call them when it breaks. If they agree to get messages, send me their number here. |
 | Suresh, admin | CCTV camera not working | Service agent: `complaints_report` | CCTV camera: not working. It is under SafeEye's AMC until 31 March 2027. SafeEye has not agreed to get messages from me, so please call them. Shall I note this fault? |
 | Suresh, admin | yes | Code | Done. I have noted the fault. Please call SafeEye. |
 
@@ -172,7 +171,6 @@ None of these six is built yet. The rule for each is the same: one question, at 
 
 | Missing | What happens now | How to close it |
 |---|---|---|
-| The vendor's number | An admin writes it on the People page. Until then the vendor has to be called | Let an admin share the contact in WhatsApp, and ask "Add this number for SafeEye?" |
 | The vendor's consent to messages | An admin ticks it | Let the vendor's own first answer count as the consent |
 | What the AMC cost | Saved in the panel only | Ask once after saving, and take "I do not know" for an answer |
 
@@ -239,7 +237,7 @@ None of these six is built yet. The rule for each is the same: one question, at 
 | Ravi, staff | what can you do? | General agent | You can report a fault, ask what is covered and until when, see what is open and what ends soon, and ask how things are done here. For example, you can write: treadmill 3 is not starting. |
 | Ravi, staff | where is the main power switch? | Code | The main switch is behind the reception desk. |
 | Suresh, admin | who are our vendors? | General agent: `cover_vendors` | FitWorld covers Treadmill 3, the cable machine, Exercise bike 1, Exercise bike 2 and the squat rack. CoolCare covers the Hall AC and the music system. Saathi can write to both vendors. |
-| Suresh, admin | how do I add a vendor? | Records agent | You write here of the warranty or AMC with them, for example "the generator has an AMC with ABC Services till March 2027", which adds the vendor, and then write their number on the People page. |
+| Suresh, admin | how do I add a vendor? | Records agent | You write here of the warranty or AMC with them, for example "the generator has an AMC with ABC Services till March 2027", which adds the vendor. Then send their number here. |
 | Ravi, staff | what needs my attention today? | General agent: `complaints_mine`, `cover_due` | There are no open fault reports right now. The Hall AC AMC with CoolCare ends on 2 January 2027. |
 
 **What is kept:** Nothing new. Answers come from the guidance that an admin wrote.

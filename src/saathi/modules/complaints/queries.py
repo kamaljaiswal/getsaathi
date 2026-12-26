@@ -7,7 +7,7 @@ from agentkit.identity import Caller
 from agentkit.storage import db
 from saathi.modules.complaints import rules
 
-FIELDS = "id, asset, problem, part, raised_by, also, vendor, contract, covered, status, visit_day, visit_time, amount, created_at, told_at, closed_at"
+FIELDS = "id, asset, problem, part, raised_by, also, vendor, contract, covered, status, visit_day, visit_time, amount, created_at, told_at, closed_at, quote, quote_ok"
 
 
 @dataclass(frozen=True)
@@ -28,6 +28,8 @@ class Complaint:
     created_at: datetime
     told_at: datetime | None
     closed_at: datetime | None
+    quote: Decimal | None        # what the vendor asks for it
+    quote_ok: bool | None        # did a manager agree? None: not answered
 
 
 async def open_on(c, asset: int) -> list[Complaint]:
@@ -112,7 +114,12 @@ async def back_to_open(c, id: int) -> None:
 
 async def give_to(c, id: int, vendor: int | None) -> None:
     """Whoever was asked now is the one we wait for. None: no vendor did it."""
-    await c.execute("update complaint set vendor = %s where id = %s", (vendor, id))
+    await c.execute("update complaint set vendor = %s, quote = case when vendor = %s then quote end, quote_ok = case when vendor = %s then quote_ok end"
+                    " where id = %s", (vendor, vendor, vendor, id))
+
+
+async def quote(c, id: int, cost: str, ok: bool | None = None) -> None:
+    await c.execute("update complaint set quote = %s, quote_ok = %s where id = %s", (cost, ok, id))
 
 
 async def describe(c, id: int, problem: str) -> None:

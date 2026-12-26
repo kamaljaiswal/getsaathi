@@ -1,4 +1,6 @@
 name: service
+model: sarvam-105b                 # Indian languages, as people really write them
+backup: deepseekv4.1-flash-1214
 takes: [danger]
 for: >-
   Something is broken, leaking, noisy, not starting, not cooling or needs repair,

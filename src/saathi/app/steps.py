@@ -12,7 +12,7 @@ from agentkit.sarvam.documents import Reader
 from agentkit.sarvam.router import best
 from agentkit.sarvam.speech import Saaras
 from agentkit.storage import db, inbox, outbox
-from saathi.app import answers, correcting, header, hearing, manner, morning, papers, replies, vendor, words
+from saathi.app import answers, correcting, header, hearing, manner, morning, numbers, papers, replies, vendor, words
 from saathi.app.phrases import (CHANGED, FAILED, NEXT, NOT_CLOSED, NOT_DONE, NOT_HEARD, NOT_SAFE, NOTHING, OFF_TOPIC, PARTLY, RESEND,  # noqa: F401
                                 STRANGER, UNCLEAR, WARNING)
 from saathi.app.questions import ANSWERS, DANGER, DETAILS
@@ -104,6 +104,10 @@ class Conversation:
             return True                                  # made by this very message, which is being handled again
         if m.kind in ("photo", "document"):
             return False
+        if (told := await numbers.taken(turn)) is not None:
+            if told:
+                say(turn, told)
+            return True
         yes, no = answers.plain(m)
         if not draft and m.kind != "tap":
             return (yes or no) and await self._to_nothing(turn)

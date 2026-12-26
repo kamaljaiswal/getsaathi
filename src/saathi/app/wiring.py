@@ -58,10 +58,10 @@ async def build(chat=None, router=None, memory=None):
     manifests = [replace(m, prompt=f"{m.prompt}\n\n{rules}") for m in (Manifest.load(f) for f in sorted(AGENTS.glob("*.yaml")))]
     registry = server.build(MODULES, desks(manifests))
     await server.check(registry)
-    agents = {m.name: Agent(m, registry, chat or sarvam_chat.model) for m in manifests}
+    agents = {m.name: Agent(m, registry, (lambda name: chat()) if chat else sarvam_chat.model) for m in manifests}
     for agent in agents.values():
         await agent.check()
-    return Conversation(registry, agents, router or sarvam_router.Clef(), memory or InMemorySaver())
+    return Conversation(registry, agents, router or sarvam_router.Decisions(), memory or InMemorySaver())
 
 
 async def again(step, idle: float) -> None:
@@ -88,6 +88,9 @@ async def running(channels: dict, chat=None, router=None, workers: int = 4, tran
             say = Speaker(translate or Translator())
             jobs = [asyncio.create_task(again(lambda: inbox.run_one(app.handle), 0.3)) for _ in range(workers)]
             jobs += [asyncio.create_task(again(lambda: outbox.send_one(channels, morning.lost, say), 0.2)) for _ in range(3)]
+            phones = {name: channel for name, channel in channels.items() if name != "web"}      # one of each never waits behind a visitor
+            jobs.append(asyncio.create_task(again(lambda: inbox.run_one(app.handle, real=True), 0.3)))
+            jobs.append(asyncio.create_task(again(lambda: outbox.send_one(phones, morning.lost, say), 0.2)))
             jobs.append(asyncio.create_task(again(morning.every_place, 600)))
             try:
                 yield app

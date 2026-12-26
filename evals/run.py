@@ -30,12 +30,14 @@ def load_key() -> None:
 async def main() -> int:
     from dataclasses import replace
 
-    from langchain_core.messages import HumanMessage
+    from langchain_core.messages import HumanMessage, SystemMessage
 
+    from agentkit.graph import Turn
     from agentkit.mcp.policy import calls
+    from agentkit.messages import Inbound
     from agentkit.storage import db
     from agentkit.sarvam.router import best
-    from saathi.app import sample, steps, vendor, wiring, words
+    from saathi.app import header, manner, sample, steps, vendor, wiring, words
     from saathi.app.settings import settings
     from saathi.modules import assets, people
     prefix = f"eval-{int(time.time())}"
@@ -71,7 +73,10 @@ async def main() -> int:
             agent, tool = (label if score >= (steps.LIKELY if label in app.agents else steps.SURE) else "general"), None
             if agent in app.agents:
                 me = await people.at(f"{prefix}:suresh")
-                me, talk = replace(me, turn=case["say"], said=case["say"]), [HumanMessage(case["say"])]
+                async with db.tx(me.tenant) as c:
+                    me = replace(await manner.known(c, me), turn=case["say"], said=case["say"])
+                who = SystemMessage(header.write(Turn(me, Inbound(case["say"], me.address, "text", case["say"])), "", False))      # as in the app: whom it talks with
+                talk = [who, HumanMessage(case["say"])]
                 answer = await app.agents[agent].answer(me, talk)
                 if answer.pass_to:
                     agent = answer.pass_to

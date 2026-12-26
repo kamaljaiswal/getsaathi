@@ -1,4 +1,6 @@
 name: general
+model: deepseekv4.1-flash-1214     # facts and figures: right on all the hard questions, and quick
+backup: sarvam-105b
 takes: [unsure]
 for: >-
   A question about a warranty or an AMC, what ends soon, which machine is where, or a list of all the machines or items. Also who the vendors are and whom to call for a machine, and what Saathi can do. Also how things are done here: what to do,

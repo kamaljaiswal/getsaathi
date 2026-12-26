@@ -105,10 +105,10 @@ On yes: the row; the vendor's message with place, machine and problem and the qu
 ## agentkit agents and sarvam (Agents)
 ```python
 # sarvam/chat.py
-def model() -> BaseChatModel                                # Sarvam 105B; reads SARVAM_API_KEY itself
+def model(name="") -> BaseChatModel                         # "sarvam-105b:none": a Token Factory model, and how hard it thinks; reads SARVAM_API_KEY itself
 # sarvam/router.py
 class Router(Protocol): async def decide(self, text: str, questions: dict[str, dict[str, str]]) -> dict[str, dict[str, float]]
-class Clef: ...                                             # any failure gives no answers
+class Decisions: ...                                        # Sarvam Prism, then Clef; if both fail, no answers
 # sarvam/scripted.py
 class ScriptedRouter; class ScriptedChat(BaseChatModel)     # rules given by the test: regex -> label, regex -> tool call or words
 # agent.py

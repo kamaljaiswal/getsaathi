@@ -151,7 +151,7 @@ class Record:
                             " values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
                             (me.tenant, asset, vendor.id, kind, begins, until, Jsonb(covered), rest, left, source, data.get("file")))
         said = f"Saved: {name} has {vendor.name}'s {rules.KINDS[kind]} until {rules.day(ends, None)}."
-        more = "" if vendor.messages_ok and vendor.address else f" I cannot write to {vendor.name} yet, so please call them when it breaks."
+        more = "" if vendor.messages_ok and vendor.address else f" I cannot write to {vendor.name} yet, so please call them when it breaks.{" If they agree to get messages, send me their number here." if me.role == "manager" else ""}"
         told = [Outbound(me.address, f"{said}{more}")]
         if data.get("by"):
             asked = await people.get(c, data["by"])

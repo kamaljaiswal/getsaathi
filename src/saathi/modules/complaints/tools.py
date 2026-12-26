@@ -131,6 +131,8 @@ async def mine(me: Caller = Depends(caller)) -> str:
             line = f"{asset.name}: {x.problem}. Reported {day(x.created_at.astimezone(here))}; {progress(x, vendor and vendor.name)}."
             if me.role == "manager" and x.amount is not None:
                 line += f" Cost: {money.say(x.amount)}."
+            elif me.role == "manager" and x.quote is not None and x.status in ("told", "visit"):
+                line += f" The vendor asks {money.say(x.quote)}: {'not answered yet' if x.quote_ok is None else 'you agreed' if x.quote_ok else 'not agreed'}."
             lines.append(line)
     return "\n".join(lines) or "There are no fault reports to show."
 

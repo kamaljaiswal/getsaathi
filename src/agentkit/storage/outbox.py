@@ -16,14 +16,15 @@ Say = Callable[..., Awaitable[Outbound]]              # (tenant, message, urgent
 Lost = Callable[..., Awaitable[list[Outbound]]]      # (c, message, certain)
 log = logging.getLogger(__name__)
 
-# The oldest that is due, but never ahead of an older one to the same person. A danger warning waits for nobody.
+# The oldest that is due, but never ahead of an older one to the same person. A danger warning waits for nobody,
+# and real people go before the visitors of made-up places.
 NEXT = """
 update outbound set state = 'sending', attempts = attempts + 1, changed_at = now()
 where id = (select id from outbound o where state = 'queued' and next_try_at <= now()
               and split_part(recipient, ':', 1) = any(%s)
               and (urgent or not exists (select 1 from outbound older where older.recipient = o.recipient and older.id < o.id
                               and older.state in ('queued', 'sending')))
-            order by urgent desc, id limit 1 for update skip locked)
+            order by urgent desc, starts_with(recipient, 'web:'), id limit 1 for update skip locked)
 returning id, tenant, recipient, body, about, attempts, urgent"""
 
 

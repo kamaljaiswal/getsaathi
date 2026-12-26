@@ -24,7 +24,7 @@ def test_a_vendor_who_gets_no_messages_is_named(gym, run):
         t = await talk(ASK, BROKEN, routes=[("trainer", "service")])
         for text in ("the cross trainer is not working", "yes"):
             await t.say(text, "suresh")
-        assert await t.say("ask fitworld to fix the cross trainer", "suresh") == ["FitWorld has not agreed to get messages from me, so please call them."]
+        assert await t.say("ask fitworld to fix the cross trainer", "suresh") == ["FitWorld has not agreed to get messages from me, so please call them. If they agree to it, send me their number here."]
     run(work())
 
 

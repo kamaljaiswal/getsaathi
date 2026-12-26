@@ -12,6 +12,10 @@ TIMES = {"k": 1000, "thousand": 1000, "hazar": 1000, "hazaar": 1000, "saavira": 
 AROUND = set("""rs rupees rupee rupaye rupaya rupai inr only just yes yeah haan ha haudu ji ok they he it was is the a for of to total cost costs charged charge charges
 took take asked paid pay bill amount visit service repair liya liye le liye diya diye lage laga kiya tagondru kotte kottiddini about sir madam
 रुपये रुपए रुपया हाँ लिया लिए दिया दिए लगे ರೂಪಾಯಿ ರೂ ಹೌದು ತಗೊಂಡ್ರು ಕೊಟ್ಟೆ""".split()) | set(TIMES)
+LEAST = 20                       # less is a count or a day, not a price
+SIGN = set("rs rupees rupee rupaye rupaya rupai inr रुपये रुपए रुपया ರೂಪಾಯಿ ರೂ".split())
+COSTS = re.compile(r"\b(charges?|costs?|price|rate|lagega|lagenge|lagegi|kharcha|aagutte|aaguthe)\b|खर्च|लगेगा|लगेंगे|ಆಗುತ್ತೆ|ಖರ್ಚು", re.IGNORECASE)
+BEFORE = re.compile(r"(₹|\brs\.?|\binr|\brupees|रु\.?|ರೂ\.?)\s*$", re.IGNORECASE)
 NUMBER = re.compile(r"(?<![\d,])(?<!\d\.)(\d{1,3}(?:,\d{2,3})+|\d{1,6})(\.\d{1,2})?(?![\d])\s*([^\s\d.,!?/-]*)")
 
 
@@ -26,6 +30,20 @@ def amount(text: str) -> str | None:
         rest = set(split(NUMBER.sub(r" \3 ", text)))
         return f"{float(n) * TIMES.get(unit, 1):.2f}".removesuffix(".00") if rest <= AROUND else None
     return "0" if not found and words & SAYS_NOTHING and words <= NOTHING else None
+
+
+def price(text: str) -> str | None:
+    """What a vendor asks: one amount, said alone or marked as money: "belt will be Rs 1,500", "3 hazar lagega"."""
+    alone = amount(text)
+    if alone:
+        return alone if float(alone) >= LEAST else None
+    marked = [m for m in NUMBER.finditer(text) if m[3].lower() in TIMES or m[3].lower() in SIGN or BEFORE.search(text[:m.start()]) or text[m.end(2) if m[2] else m.end(1):].startswith("/-")]
+    if not marked and COSTS.search(text) and len(every := list(NUMBER.finditer(text))) == 1:
+        marked = every                                   # "visit charge will be 300"
+    if len(marked) != 1:
+        return None
+    n = float(marked[0][1].replace(",", "") + (marked[0][2] or "")) * TIMES.get(marked[0][3].lower(), 1)
+    return f"{n:.2f}".removesuffix(".00") if n >= LEAST else None
 
 
 def say(amount) -> str:

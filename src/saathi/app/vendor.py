@@ -19,7 +19,7 @@ SAYS = {
     "thanks": "Only a greeting, thanks or okay, with no day or time in it.",
     "asks": "Asks only which machine it is, where it is, what is wrong with it, or who is writing.",
     "other": "Anything else: a price, another question, not sure yet, will tell later, needs a part or a photo."}
-ACTIONS = {"day": "complaints.visit", "refused": "complaints.refuse", "repaired": "complaints.repaired"}
+ACTIONS = {"day": "complaints.visit", "refused": "complaints.refuse", "repaired": "complaints.repaired", "price": "complaints.price"}      # price: read by code, below
 HOUR = set("am pm baje bje gante ghante o clock oclock at subah shaam sham dopahar morning evening afternoon belagge sanje".split())
 NEXT = set("next agle agla agli week hafte hafta munde mundina din day dina parso baad month mahine अगले हफ्ते ಮುಂದಿನ ವಾರ".split())     # another day, which we could not read
 SURE = 0.5                       # they still have to say yes
@@ -81,9 +81,12 @@ async def _reply(c, me: Caller, m: Inbound, draft, says: str, unclear: bool) -> 
             return [drafts.show(await drafts.current(c, me), me.address)]
         booked = {x.visit_day for x in waiting if x.status == "visit" and x.visit_day >= await db.today(c)}
         says, day = "day", booked.pop() if len(booked) == 1 else None
+    cost = complaints.price(m.text) if says == "other" and (not draft or draft.action == ACTIONS["price"]) else None
+    if cost and waiting:                                 # an amount: a manager can agree to it. All else is passed on in their words
+        says = "price"
     if says in ACTIONS and waiting and (not named or named & {x.asset for x in waiting}):
         await drafts.start(c, me, ACTIONS[says], {"said": m.text} | ({"day": day.isoformat()} if says == "day" and day else {})
-                           | ({"at": at.isoformat()} if says == "day" and at else {}))
+                           | ({"at": at.isoformat()} if says == "day" and at else {}) | ({"cost": cost} if says == "price" else {}))
         if draft:                                        # "no, Wednesday": the new answer takes the place of the old
             await drafts.replace_with_new(c, me, draft)
         now = await drafts.current(c, me)
