@@ -12,7 +12,7 @@ Built for the Sarvam Year-End Hackathon 2026, track **Stop Procrastinating**.
 ravi>     treadmill is not starting
 Saathi:   Which one: Treadmill 1 by the window, Treadmill 2 in the middle or Treadmill 3 near the door?
 ravi>     mooru
-Saathi:   Treadmill 3: not starting. It is under FitWorld's warranty until 30 June 2027, except the belt.
+Saathi:   Treadmill 3: not starting. It is near the door. It is under FitWorld's warranty until 30 June 2027, except the belt.
           Shall I tell FitWorld?
 ravi>     haudu
 Saathi:   Done. I have told FitWorld.

@@ -7,6 +7,7 @@ from agentkit.sarvam.scripted import ScriptedChat, ScriptedRouter
 from agentkit.storage import db
 from saathi.app import steps, wiring
 from saathi.modules import assets
+from saathi.modules.assets import Asset
 
 ASK = (r"ask fitworld", ("complaints_ask", {"machine": "cross trainer", "vendor": "FitWorld"}))
 BROKEN = (r"trainer is not", ("complaints_report", {"machine": "cross trainer", "problem": "not working"}))
@@ -50,6 +51,30 @@ def test_a_correction_that_router_and_agent_both_miss(gym, run, words):
     run(work())
 
 
+def test_no_bike_1_at_the_approval(gym, run):
+    """It asked about bike 2 again. The vendor hears nothing until the yes, and then about the right one."""
+    async def work():
+        t = Talk(await wiring.build(lambda: ScriptedChat(rules=[(r"noisy", ("complaints_report", {"machine": "Exercise bike 2", "problem": "noisy"})), (r".", "Okay.")]),
+                                    ScriptedRouter([("noisy|bike", "service"), *ROUTES[1:]])))
+        assert "Exercise bike 2: noisy. It is at cardio corner, tag CB2." in (await t.say("Exercise bike 2 is noisy"))[-1]
+        got = await t.say("no, bike 1")
+        assert steps.CHANGED in got and got[-1].startswith("Exercise bike 1: noisy. It is at cardio corner, tag CB1.")
+        assert await saved(gym) == []
+        await t.say("yes")
+        [one] = await saved(gym)
+        async with db.tx(gym) as c:
+            assert (await assets.get(c, one["asset"])).tag == "CB1"
+    run(work())
+
+
+def test_the_question_shows_where_it_is():
+    """"Bike 2" heard as "bike 1" fits one thing well: only the place or the tag shows that it is the wrong one."""
+    here = [Asset(1, "CB1", "Exercise bike 1", "cardio corner"), Asset(2, "CB2", "Exercise bike 2", "cardio corner"), Asset(3, "F1", "Fan 1", "near the door"),
+            Asset(4, "F2", "Fan 2", "hall"), Asset(5, "R1", "Router"), Asset(6, "P1", "Pump 1"), Asset(7, "P2", "Pump 2")]
+    assert [assets.where(a, here) for a in here] == ["It is at cardio corner, tag CB1.", "It is at cardio corner, tag CB2.", "It is near the door.", "It is at hall.", "",
+                                                     "It is tag P1.", "It is tag P2."]
+
+
 def test_what_names_no_other_one(gym, run):
     async def work():
         async with db.tx(gym) as c:
@@ -58,6 +83,12 @@ def test_what_names_no_other_one(gym, run):
         for text in ("not T2", "no, not T2", "no, T2 nahi", "no, T1", "no", "no, treadmill", "no problem with T2", "no, T2 is on fire", "T2", "no, T2 T3", "no 2"):
             assert assets.named_instead(text, now, everything) is None, text
         assert assets.named_instead("no, T2", now, everything).tag == "T2"
+        bikes = [Asset(1, "CB1", "Exercise bike 1", "cardio corner"), Asset(2, "CB2", "Exercise bike 2", "cardio corner"), Asset(3, "S2", "Spin bike 2", "cardio corner")]
+        for text in ("no, bike 1", "nahi, bike 1", "no, the bike 1 one", "sorry, exercise bike 1"):
+            assert assets.named_instead(text, bikes[1], bikes) == bikes[0], text
+        for text in ("no, 1", "no, bike", "no, 1 bike is broken", "no, bike 3", "no, not bike 1", "no, bike 1 nahi", "no, bike 1 2"):
+            assert assets.named_instead(text, bikes[1], bikes) is None, text
+        assert assets.named_instead("no, bike 2", bikes[0], bikes) is None                # two of them: we ask again
     run(work())
 
 

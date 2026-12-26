@@ -56,7 +56,7 @@ def test_which_one_then_the_vendor_is_told_after_the_yes(gym, run, play):
         assert await play.report("treadmill", "not starting") == (
             "Which one: Treadmill 1 by the window, Treadmill 2 in the middle or Treadmill 3 near the door?")
         assert await play.say("is the hall ac under amc?") is None
-        assert await play.say("mooru") == ("Treadmill 3: not starting. It is under FitWorld's warranty until 30 June 2027, except the belt. "
+        assert await play.say("mooru") == ("Treadmill 3: not starting. It is near the door. It is under FitWorld's warranty until 30 June 2027, except the belt. "
                                            "Shall I tell FitWorld?")
         assert await saved(gym) == []
         told = await play.yes()
@@ -83,7 +83,7 @@ def test_what_is_wrong(gym, run, play):
         assert await play.report("hall ac", "not cooling", said="hall ac kharab hai") == "What is wrong with Hall AC?"
         for no_answer in ("when will they come?", "yes", "hello"):
             assert await play.say(no_answer) is None
-        assert (await play.say("Is not cooling.")).startswith("Hall AC: Is not cooling. It is under CoolCare's AMC until 4 January.")
+        assert (await play.say("Is not cooling.")).startswith("Hall AC: Is not cooling. It is at main hall. It is under CoolCare's AMC until 4 January.")
         await play.yes()
         assert (await saved(gym))[0]["problem"] == "Is not cooling"
     run(work())
@@ -99,7 +99,7 @@ def test_a_vague_answer_is_taken_the_second_time(gym, run, play):
 def test_no_cover(gym, run, play):
     async def work():
         assert await play.report("water purifier", "leaking") == (
-            "Water purifier: leaking. I found no warranty or AMC for it. Shall I note this fault and tell Suresh?")
+            "Water purifier: leaking. It is at reception. I found no warranty or AMC for it. Shall I note this fault and tell Suresh?")
         assert await play.yes() == {"ravi": "Done. I have noted the fault and told Suresh.",
                                     "suresh": "Ravi reported a fault. Water purifier: leaking. I found no warranty or AMC for it. "
                                               "No vendor has been told yet. Name one, such as FitWorld or CoolCare, and I will ask them to repair it."}

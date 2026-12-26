@@ -21,7 +21,7 @@ class ReportFault:
         if len(found) != 1:
             return Ask("asset", assets.which(_offered(found, everything)))
         asset = found[0]
-        name = _name(asset, everything)
+        name, there = _name(asset, everything), assets.where(asset, everything)
         problem = data.get("problem", "") if data.get("told") else rules.problem_from(
             data.get("problem", ""), data.get("said", ""), " ".join([asset.name, asset.tag, asset.place or "", *asset.also_called]))
         before = data.get("instead_of", {}).get("problem", "")
@@ -38,23 +38,23 @@ class ReportFault:
         before = [x for x in await queries.open_on(c, asset.id) if x.status != "fixed"]      # broken again is a new report
         for one in before:
             if rules.same(one.problem, problem):
-                return await self._again(c, me, base, one, name, others)
-        return await self._new(c, base, name, others, before[0] if before else None)
+                return await self._again(c, me, base, one, name, others, there)
+        return await self._new(c, base, name, others, before[0] if before else None, there)
 
-    async def _again(self, c, me: Caller, base: dict, before: queries.Complaint, name: str, others: list[Caller]) -> Ready:
+    async def _again(self, c, me: Caller, base: dict, before: queries.Complaint, name: str, others: list[Caller], there: str) -> Ready:
         what = f"already reported this ({name}: {before.problem})."
         base |= {"complaint": before.id, "name": name, "all": rules.together(before.problem, base["problem"])}
         vendor = await vendors.get(c, before.vendor) if before.vendor and before.status == "open" else None
         if vendor and vendor.messages_ok and vendor.address:      # our first message did not reach them
             who = "You" if me.id == before.raised_by else (await people.get(c, before.raised_by)).name
-            return Ready(f"{who} {what} {vendor.name} did not get my message. Shall I try again?", base | {"do": "again", "vendor": vendor.id})
+            return Ready(f"{who} {what} {there + " " if there else ""}{vendor.name} did not get my message. Shall I try again?", base | {"do": "again", "vendor": vendor.id})
         if me.id != before.raised_by and me.id not in before.also:
             who = await people.get(c, before.raised_by)
             return Ready(f"{who.name} {what} Shall I add you to it?", base | {"do": "join"})
         ask = f"Shall I remind {rules.names([m.name for m in others])}?" if others else "Shall I note that it is still not repaired?"
         return Ready(f"You {what} {ask}", base | {"do": "remind"})
 
-    async def _new(self, c, base: dict, name: str, others: list[Caller], before: queries.Complaint | None = None) -> Ask | Ready:
+    async def _new(self, c, base: dict, name: str, others: list[Caller], before: queries.Complaint | None, there: str) -> Ask | Ready:
         d, part = await _decide(c, base["asset"], base["part"], base["problem"], base.get("chosen"))
         says = cover.phrase(d, part or None)
         if d.answer == "choose":
@@ -69,7 +69,7 @@ class ReportFault:
                 says += f" {vendor.name} has not agreed to get messages from me, so please call them."
             ask = f"Shall I note this fault and tell {told}?" if told else "Shall I note this fault?"
         also = f" This is apart from what is already reported: {before.problem}." if before else ""
-        return Ready(f"{name}: {base['problem']}.{also} {says} {ask}", base | {
+        return Ready(" ".join(x for x in (f"{name}: {base['problem']}.{also}", there, says, ask) if x), base | {
             "do": "report", "part": part, "name": name, "says": says, "tell": tell, "vendor": vendor.id if vendor else None,
             "contract": d.contract.id if d.contract else None, "covered": {"covered": True, "none": False}.get(d.answer)})
 
