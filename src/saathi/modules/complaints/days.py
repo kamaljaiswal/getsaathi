@@ -106,7 +106,7 @@ def find_time(text: str) -> time | None:
 
 def clash(text: str, said: str) -> bool:
     """Does a translation name another weekday, or morning for evening? The numbers alone would not show it."""
-    was, now = set(split(text)), set(split(said))
+    was, now = set(split(text)), set(split(said)) | set(split(simple(said)))
     days = [{i for i, names in enumerate(WEEK) if {n for n in names.split() if len(n) > 3} & w} for w in (was, now)]      # "sun" is also "listen"
     halves = {mark.lower() for *_, mark in CLOCK.findall(text)} & {"am", "pm"}
     return bool(days[0] and days[1] - days[0]) or halves == {"pm"} and bool(MORNING & now) or halves == {"am"} and bool(LATE & now)

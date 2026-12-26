@@ -6,10 +6,11 @@ import httpx
 import pytest
 
 from agentkit.messages import Button, Outbound
-from agentkit.sarvam import translate
+from agentkit.sarvam import dates, translate
 from agentkit.storage import db, inbox, outbox
 from saathi.app import speaking
 from saathi.app.speaking import Speaker, kept
+from saathi.modules import complaints
 
 from test_steps import talk
 
@@ -191,3 +192,35 @@ def test_the_languages_mayura_lacks_keep_names_as_written(run, monkeypatch):
             ("mayura:v1", "formal", "Tell {0}"), ("mayura:v1", "classic-colloquial", "Tell FitWorld"), ("mayura:v1", "modern-colloquial", "Tell FitWorld")]
         assert {a["numerals_format"] for a in asked} == {"international"}
     run(work())
+
+
+@pytest.mark.parametrize("language, said, want", [       # what Mayura wrote
+    ("bn", "আপনি Sunday, 27th December, বিকেল 4-টে আসবেন।", "আপনি রবিবার, 27 ডিসেম্বর, বিকেল 4-টে আসবেন।"),
+    ("te", "Sunday, 27 December సాయంత్రం 4 గంటలకు వస్తారు.", "ఆదివారం, 27 డిసెంబర్ సాయంత్రం 4 గంటలకు వస్తారు."),
+    ("te", "January 2 వరకు", "జనవరి 2 వరకు"), ("bn", "2nd January পর্যন্ত", "2 জানুয়ারি পর্যন্ত"), ("bn", "May I come?", "May I come?"), ("ur", "Sunday", "Sunday")])
+def test_days_and_months_in_their_own_letters(language, said, want):
+    assert dates.own(said, language) == want
+
+
+def test_bengali_is_asked_for_in_whole_sentences(run, monkeypatch):
+    monkeypatch.setenv("SARVAM_API_KEY", "a stand-in key")
+    asked = []
+
+    def mayura(request):
+        asked.append(json.loads(request.content))
+        return httpx.Response(200, json={"translated_text": "আপনি Sunday, 27th December, বিকেল 4-টে আসবেন।"})
+
+    async def work():
+        speak = translate.Translator(httpx.MockTransport(mayura))
+        text = "You will come on Sunday, 27 December at 4 pm."
+        said = await speak(text, "bn")
+        assert said == await speak(text, "bn") == "আপনি রবিবার, 27 ডিসেম্বর, বিকেল 4-টে আসবেন।" and kept(text, said)
+        await speak(text, "ta")
+        assert [a["mode"] for a in asked] == ["classic-colloquial", "modern-colloquial"]
+    run(work())
+
+
+@pytest.mark.parametrize("said, wrong", [("আপনি রবিবার, 27 ডিসেম্বর, বিকেল 4-টে আসবেন।", False), ("আপনি সোমবার, 27 ডিসেম্বর, বিকেল 4-টে আসবেন।", True), ("আপনি রবিবার, 27 ডিসেম্বর, সকাল 4-টে আসবেন।", True),
+                                         ("ఆదివారం, 27 డిసెంబర్ సాయంత్రం 4 గంటలకు", False), ("തിങ്കളാഴ്ച, 27 ഡിസംബർ വൈകുന്നേരം 4 മണിക്ക്", True)])
+def test_a_wrong_day_is_seen_in_every_language(said, wrong):
+    assert complaints.clash("You will come on Sunday, 27 December at 4 pm.", said) is wrong

@@ -1,13 +1,16 @@
 """English into an Indian language: Sarvam Mayura, in everyday words, and Sarvam-Translate for the languages Mayura does not have.
 
-Hindi in its own letters is formal. In English letters, and in Kannada, it is Mayura's classic style: the modern one
-leaves too many English words in ("Kya yah right hai?"). The others stay modern: in classic, Malayalam got a weekday wrong."""
+Hindi in its own letters is formal. In English letters, and in most others, it is Mayura's classic style: the modern one
+leaves too many English words in ("Kya yah right hai?", "Sunday, 4 pm-এ"). Two stay modern: in classic, Malayalam got a weekday
+wrong, and Tamil says "you must come". Days and months that are still English are written by dates.py."""
 import asyncio
 import os
 import re
 from collections import OrderedDict
 
 import httpx
+
+from agentkit.sarvam.dates import own
 
 URL = "https://api.sarvam.ai/translate"
 SECONDS = 5
@@ -16,7 +19,7 @@ BUSY = (429, 503)
 WAITS = (1, 2, None)             # seconds before another try
 EVERYDAY = frozenset("bn gu hi kn ml mr od pa ta te".split())      # what Mayura has; the others are formal and in their own letters
 FORMAL = frozenset({"hi"})       # asked of Mayura, when written in their own letters
-CLASSIC = frozenset({"hi", "kn"})     # whole sentences in their language
+CLASSIC = frozenset("hi kn bn mr gu pa od te".split())     # whole sentences in their language
 
 
 class Translator:
@@ -50,7 +53,7 @@ class Translator:
             said = got.json()["translated_text"].strip()
             for i, name in enumerate(held):
                 said = said.replace(f"{{{i}}}", name)
-            self.seen[key] = said
+            self.seen[key] = said = own(said, language) if own_letters else said
             if len(self.seen) > KEEP:
                 self.seen.popitem(last=False)
         return self.seen[key]
