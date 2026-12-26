@@ -39,7 +39,7 @@ def test_the_whole_story(gym, run):
         assert got["fitworld"] == ["Thank you. I have told them."] and (await saved(gym))[0]["status"] == "visit"
         assert await t.say("it is working now") == ["Treadmill 3 is working again. Shall I ask Suresh to close it?"]
         got = await everyone(t, "yes", "ravi")
-        assert got["suresh"] == ["Ravi says that Treadmill 3 is working. Did FitWorld charge anything? I will close it after your answer."]
+        assert got["suresh"] == ["Ravi says that Treadmill 3 is working. It is under FitWorld's warranty. Did FitWorld charge anything? I will close it after your answer."]
         got = await everyone(t, "no", "suresh")
         assert got["suresh"] == ["Closed: Treadmill 3. It was covered, so you paid nothing."]
         assert got["ravi"] == ["Treadmill 3 is repaired and closed. Thank you."]
@@ -65,7 +65,7 @@ def test_what_it_cost(gym, run, words, closes, note):
 def test_yes_they_charged_asks_how_much(gym, run):
     async def work():
         t = await told(gym, "it is working now", "yes")
-        assert await t.say("yes", who="suresh") == ["How much did FitWorld charge?"] and (await saved(gym))[0]["status"] == "fixed"
+        assert await t.say("yes", who="suresh") == ["How much did FitWorld charge for Treadmill 3? It is under FitWorld's warranty."] and (await saved(gym))[0]["status"] == "fixed"
         assert "Rs 1,500" in (await t.say("1,500", who="suresh"))[0]
     run(work())
 

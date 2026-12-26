@@ -6,10 +6,11 @@ from agentkit.drafts import asking
 from agentkit.identity import Caller
 from agentkit.messages import Outbound
 from agentkit.module import Ask, Gone, Ready
-from saathi.modules import assets, people, vendors
+from saathi.modules import assets, cover, people, vendors
 from saathi.modules.complaints import money, queries, rules, state
 from saathi.modules.complaints.actions import to_vendor
 
+NO_PRICE = ("Nothing", "I don't know")
 CLOSED = "That one is already closed."
 OWN = re.compile(r"\b(our\s?selves|our\s?self|my\s?self|khud|apne aap|naave|naane|naavu)\b|खुद|स्वयं|ನಾವೇ|ನಾನೇ", re.IGNORECASE)      # they mended it, not the vendor
 CHANGED = "That has changed since I asked, so there is nothing to answer."
@@ -132,7 +133,7 @@ class Close(_Repair):
         if data.get("works") is False:
             return self.not_working(name, vendor, data)
         who = data.get("staff_says") or data.get("vendor_says")
-        good = f"{who} says that {name} is working." if who else f"Good, {name} is working."
+        good = f"{who} says that {name} is working." if who and not data.get("seen") else f"Good, {name} is working."
         asked = vendor and (x.told_at or x.visit_day)
         came = asked and not _not_them(x, data)
         if not asked and data.get("amount") is None:
@@ -141,7 +142,8 @@ class Close(_Repair):
             return Ready(f"{good} Shall I close it, with the cost not known?", data, agreed=True)
         if data.get("amount") is None:
             if data.get("charged"):
-                return Ask("amount", f"How much did {vendor.name} charge?" if came else "How much did the repair cost?", no_is_answer=True)
+                return Ask("amount", f"How much did {vendor.name} charge for {name}?{await _under(c, x, vendor)}" if came else f"How much did the repair of {name} cost?", quick=NO_PRICE)      # a "no" here leaves it open: it is no price
+            good += await _under(c, x, vendor) if came else ""
             if came and x.quote and x.quote_ok:
                 return Ask("quote", f"{good} Did {vendor.name} charge the {money.say(x.quote)} you agreed to? I will close it after your answer.", no_is_answer=True)
             return Ask("amount", f"{good} Did {f'{vendor.name} charge' if came else 'the repair cost'} anything? I will close it after your answer.", no_is_answer=True)
@@ -153,12 +155,14 @@ class Close(_Repair):
     def answer(data, field, text) -> dict | None:
         if text == "yes":
             return {**data, "charged": True}
-        if text != "no" and state.works(text) is False:
+        if text != "no" and state.works(text) is False and not (money.price(text) and state.was(text)):
             return {**data, "works": False}
-        cost = "0" if text == "no" else money.amount(text)
+        cost = "0" if text == "no" else money.told(text)
         if cost is not None:
             return {**data, "amount": cost, "asked": True}
-        return {**data, "amount": "?"} if rules.NOT_KNOWN.search(text) else None
+        if rules.NOT_KNOWN.search(text):
+            return {**data, "amount": "?"}
+        return {**data, "seen": True} if state.works(text) else None      # "yes, it is fixed now": and the cost?
 
     async def apply(self, c, me, data) -> list[Outbound]:
         x = await queries.get(c, data["complaint"])
@@ -201,6 +205,12 @@ async def candidates(c, me: Caller, data: dict) -> list[queries.Complaint]:
             named = {a.id for a in assets.find(data["words"], everything)}
         return [x for x in there if x.asset in named]
     return [x for x in there if me.id in (x.raised_by, *x.also)] or there
+
+
+async def _under(c, x: queries.Complaint, vendor) -> str:
+    """They cannot say what is right to pay without knowing this."""
+    paper = next((k for k in await cover.papers(c, x.asset) if k.id == x.contract), None) if x.covered else None
+    return f" It is under {vendor.name}'s {cover.KINDS[paper.kind]}." if paper else ""
 
 
 async def _name(c, x: queries.Complaint) -> str:

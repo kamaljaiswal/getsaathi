@@ -1,4 +1,5 @@
-"""A phone number in a message. Code takes it out before any model reads the message, and it is kept only as a vendor's."""
+"""Phone numbers in the chat. Code takes one out of a message before any model reads it, and keeps it only as a vendor's.
+An admin who asks for a vendor's number gets it from code as well: no model and no translator ever sees one."""
 import re
 from dataclasses import replace
 from datetime import datetime, timezone
@@ -6,6 +7,7 @@ from datetime import datetime, timezone
 from fastapi import HTTPException
 
 from agentkit import drafts
+from agentkit.channels import whatsapp
 from agentkit.graph import Turn
 from agentkit.storage import db
 from saathi.app import team, words
@@ -18,6 +20,15 @@ OTHER = re.compile(r"\b(serial|invoice|bill|model|order|receipt|account|gst\w*|b
 SHORT = 8                        # words beside the number: more, and the message is about something else
 HIDDEN = "(a phone number)"
 ONLY_ADMIN = "Only an admin can give me a vendor's number."
+NOT_FOR_STAFF = "Only an admin can see a vendor's number."
+NOUN = r"(?:phone|mobile|cell|contact|whats\s?app|फ़?ोन|मोबाइल|ಫೋನ್|ಮೊಬೈಲ್)"
+# "FitWorld's phone", "contact number of FitWorld", but not "phone FitWorld": that asks for a call. {}: the vendor
+WANTED = re.compile(rf"\b(?:numbers?|nambar)\b|नंबर|नम्बर|ನಂಬರ್|{NOUN}\s+(?:no|num)\b|{{}}.*{NOUN}|{NOUN}\s+(?:of|for)\b", re.IGNORECASE)
+# Any other word, such as "wrong", "change" or "many", and it is about something else.
+ASKS = set("""what whats is the s of for a an me i we you can could do does have has get give share show send tell need want please pls their about and
+number numbers phone mobile cell contact whatsapp no num details nambar ka ki ke ko kya hai hain do dedo de dijiye batao bataiye bata bhejo chahiye mujhe
+enu yenu kodi kodu beku heli helu nanage का की के क्या है दो दीजिए बताओ बताइए चाहिए मुझे नंबर नम्बर फोन फ़ोन मोबाइल
+ನಂಬರ್ ಫೋನ್ ಮೊಬೈಲ್ ಏನು ಕೊಡಿ ಬೇಕು ಹೇಳಿ ನನಗೆ""".split())
 ONE = "Please send me one number at a time."
 PAGE = "The number of one of your people is changed on the People page."
 NEW = "Your number is new. For one day nothing about people can be changed from it."
@@ -60,3 +71,35 @@ async def taken(turn: Turn) -> str | None:
             return "That number is already one of your people's."
         await drafts.start(c, turn.me, "vendors.connect", {"address": address} | ({"vendor": firm.id} if firm else {}))
     return ""
+
+
+async def asked(turn: Turn) -> str | None:
+    """A vendor's number for an admin who asks for it by the vendor's name. None: the message is about something else."""
+    text, me = turn.message.text, turn.me
+    async with db.tx(me.tenant) as c:
+        named = [(v, m) for v in await vendors.everyone(c) if (m := _name(v.name).search(text))]
+    if len(named) != 1:
+        return None
+    firm, at = named[0]
+    if not set(words.split(text[:at.start()] + " " + text[at.end():])) <= ASKS or not WANTED.search(f"{text[:at.start()]}{{}}{text[at.end():]}"):
+        return None
+    if me.role != "manager":
+        return NOT_FOR_STAFF
+    if not firm.address:
+        return f"I have no number for {firm.name}. Once they agree to get messages from me, send me their number here."
+    if not firm.address.startswith(f"{whatsapp.NAME}:"):
+        return f"This is a made-up place, so {firm.name} has no real number. I can write to them for you."
+    number = f"+{firm.address.split(':', 1)[1]}"
+    turn.hidden[number] = HIDDEN
+    return f"{firm.name}'s number is {number}"
+
+
+async def told(turn: Turn) -> str | None:
+    """Somebody gives a number, or asks for one. As in `taken`: None if it is neither."""
+    given = await taken(turn)
+    return await asked(turn) if given is None else given
+
+
+def _name(name: str) -> re.Pattern:
+    """Also in small letters, and as two words: "fit world"."""
+    return re.compile(r"(?<!\w)" + r"\s*".join(re.escape(ch) for ch in name if not ch.isspace()) + r"(?:['’]?s)?(?!\w)", re.IGNORECASE)

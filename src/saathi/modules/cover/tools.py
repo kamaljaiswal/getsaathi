@@ -68,7 +68,8 @@ async def firms(me: Caller = Depends(caller)) -> str:
         for v in await vendors.everyone(c):
             has = "; ".join(f"{everything[k.asset]} ({rules.KINDS[k.kind]} until {rules.day(k.ends, None)})" for k in now if k.vendor == v.id and k.asset in everything)
             lines.append(f"{v.name}: {f'covers {has}' if has else 'covers nothing now'}. {'Gets messages from Saathi.' if v.messages_ok and v.address else 'Has to be called: Saathi cannot write to them.'}")
-    lines += ["Saathi shows nobody a phone number, here or on any page. Do not offer one."] if lines else []
+    if lines:
+        lines.append(f"You are never told a phone number. {'To see one, they write only: the number of, and the name of the vendor.' if me.role == 'manager' else 'Only an admin can see one.'}")
     return "\n".join(lines) or "No vendor is on record yet."
 
 

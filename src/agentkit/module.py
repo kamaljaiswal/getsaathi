@@ -12,6 +12,7 @@ class Ask:
     field: str                   # handed back to `read` with the answer
     question: str                # in English; translated on the way out
     no_is_answer: bool = False   # True for "Did they come?". Otherwise "no" drops the draft
+    quick: tuple[str, ...] = ()  # answers often given, for a page to offer as buttons. Words like any others
 
 
 @dataclass(frozen=True)

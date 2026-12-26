@@ -17,7 +17,7 @@ from saathi.modules import assets, people, vendors
 PLAIN = "console:"             # a terminal shows no bold
 SPOKEN = tuple(tongues.LETTERS)
 ROMAN = {"hi": ("Haan", "Nahi"), "kn": ("Haudu", "Beda")}     # for those who write in English letters
-QUOTE = re.compile(r'"[^"]*"')     # what somebody wrote stays as they wrote it
+QUOTE = re.compile(r'"[^"]*"|\+\d{8,15}')     # what somebody wrote stays as they wrote it, and no translator reads a phone number
 HOLD = "[{}]"
 SOON, PATIENT = 3, 9            # seconds. A warning does not wait long for its translation
 NUMBER = re.compile(r"\d+")

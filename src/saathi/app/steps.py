@@ -15,13 +15,14 @@ from agentkit.storage import db, inbox, outbox
 from saathi.app import answers, correcting, header, hearing, manner, morning, numbers, papers, replies, vendor, words
 from saathi.app.phrases import (CHANGED, FAILED, NEXT, NOT_CLOSED, NOT_DONE, NOT_HEARD, NOT_SAFE, NOTHING, OFF_TOPIC, PARTLY, RESEND,  # noqa: F401
                                 STRANGER, UNCLEAR, WARNING)
-from saathi.app.questions import ANSWERS, DANGER, DETAILS
+from saathi.app.questions import ANSWERS, DANGER, DETAILS, NONE, fits, named
 from saathi.modules import assets, complaints, guidance, people, vendors
 
 SURE = 0.7                       # to answer without an agent
 ASIDE = 0.9                      # the same while a question is open: what they wrote may well be its answer
 LIKELY = 0.55                    # to choose an agent: it can still pass it on
 MAYBE_DANGER = 0.3              # a warning too many is better than one too few
+AFTER_REPAIR = 0.6              # they tell the price we asked for: "500, a loose wire" is what was mended
 
 
 class Conversation:
@@ -93,8 +94,9 @@ class Conversation:
             await drafts.expire(c, me)
             turn.draft = await drafts.current(c, me)
             turn.news = await outbox.from_others(c, me.tenant, me.address)
-            turn.ready = await guidance.answers(c)
             names = {a.id: a.name for a in await assets.everything(c, retired=True)}
+            turn.named = named(me.said, {*names.values(), *(v.name for v in await vendors.everyone(c))})
+            turn.ready = fits(await guidance.answers(c), turn.named)
             turn.facts = [f"{names.get(x.asset, 'one thing')}: {x.problem} ({x.status})" for x in await complaints.recent(c, me, 5)
                           if x.status not in ("closed", "cancelled")]
 
@@ -104,7 +106,7 @@ class Conversation:
             return True                                  # made by this very message, which is being handled again
         if m.kind in ("photo", "document"):
             return False
-        if (told := await numbers.taken(turn)) is not None:
+        if (told := await numbers.told(turn)) is not None:
             if told:
                 say(turn, told)
             return True
@@ -138,9 +140,10 @@ class Conversation:
             return
         questions = {"wants": self.labels, "danger": DANGER} | ({"answers": ANSWERS | (DETAILS if self._grows(turn) else {})} if turn.draft else {})
         if turn.ready:
-            questions["ready"] = {str(a.id): a.question for a in turn.ready} | {"none": "None of these questions."}
+            questions["ready"] = {str(a.id): a.question for a in turn.ready} | {"none": NONE}
         turn.likely = await self.router.decide(turn.message.text, questions)
-        if turn.likely["danger"].get("danger", 0) >= MAYBE_DANGER and not turn.told:
+        paid = turn.draft and turn.draft.action == "complaints.close" and complaints.price(turn.message.text)
+        if turn.likely["danger"].get("danger", 0) >= (AFTER_REPAIR if paid else MAYBE_DANGER) and not turn.told:
             await self.warn(turn.me, turn.message)
             turn.told.append(WARNING)
 
@@ -162,7 +165,7 @@ class Conversation:
         if about in ("correction", "details"):
             turn.corrects = about == "correction"
             return self._owner(turn.draft)
-        if turn.score < (LIKELY if turn.label in self.agents else SURE) or turn.label not in self.labels:
+        if turn.score < (LIKELY if turn.label in self.agents else SURE) or turn.label not in self.labels or turn.label == "off_topic" and turn.named:
             return self.unsure
         if turn.label in self.agents:
             return turn.label

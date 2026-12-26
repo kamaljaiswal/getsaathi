@@ -31,7 +31,7 @@ class AskVendor:
             return Gone(f"Nothing about {asset.name} waits for a vendor. If it is broken, tell me what is wrong first.")
         firm = await _firm(c, data, x, asset.id)
         if not firm:
-            return Ask("firm", f"Which vendor shall I ask to repair {asset.name}?")
+            return Ask("firm", f"Which vendor shall I ask to repair {asset.name}?", quick=tuple(v.name for v in await vendors.everyone(c) if v.messages_ok and v.address))
         if not firm.messages_ok or not firm.address:
             return Gone(f"{firm.name} has not agreed to get messages from me, so please call them. If they agree to it, send me their number here.")
         d = await cover.decide(c, asset.id, x.part)

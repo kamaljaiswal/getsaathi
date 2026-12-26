@@ -50,6 +50,13 @@ async def last_about(c, to: str) -> dict:
     return found["about"] if found else {}
 
 
+async def requests(c, tenant: int, key: str, to: list[str]) -> dict[str, dict]:
+    """What became of the last request to one of these about each `key`: state, error, and when that was."""
+    found = await db.rows(c, "select distinct on (what) what, state, error, changed_at from (select about ->> %s as what, * from outbound where tenant = %s"
+                             " and recipient = any(%s) and about ? 'request') o where what is not null order by what, id desc", key, tenant, to)
+    return {r["what"]: r for r in found}
+
+
 async def asked(c, to: str) -> bool:
     """Was the last thing we wrote to them a question?"""
     last = await db.one(c, "select body ->> 'text' as text from outbound where recipient = %s order by id desc limit 1", to)

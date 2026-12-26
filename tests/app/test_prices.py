@@ -36,14 +36,14 @@ def test_an_admin_agrees_and_closes_with_it(gym, run):
             await t.say(text, who="fitworld")
         for text in ("it is working now", "yes"):
             got = await everyone(t, text, "ravi")
-        assert got["suresh"] == ["Ravi says that Treadmill 3 is working. Did FitWorld charge the Rs 1,500 you agreed to? I will close it after your answer."]
+        assert got["suresh"] == ["Ravi says that Treadmill 3 is working. It is under FitWorld's warranty. Did FitWorld charge the Rs 1,500 you agreed to? I will close it after your answer."]
         await t.say("yes", who="suresh")
         [one] = await saved(gym)
         assert (one["status"], one["amount"]) == ("closed", 1500)
     run(work())
 
 
-@pytest.mark.parametrize("answers, amount", [(("no", "1200"), 1200), (("1300",), 1300), (("no", "no"), 0)])
+@pytest.mark.parametrize("answers, amount", [(("no", "1200"), 1200), (("1300",), 1300), (("no", "nothing"), 0)])
 def test_it_cost_something_else(gym, run, answers, amount):
     async def work():
         t, _ = await named(gym)

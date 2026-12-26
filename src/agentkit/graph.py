@@ -36,9 +36,11 @@ class Turn:
     told: list[str] = field(default_factory=list)        # already on its way to this person, by another road
     facts: list[str] = field(default_factory=list)
     ready: list = field(default_factory=list)        # answers written beforehand, which may be sent as they are
+    named: set[str] = field(default_factory=set)      # what they name that is on record
     news: list[str] = field(default_factory=list)     # what others' doings brought them lately
     draft: Any = None
     written: str = ""     # an answer written beforehand, sent as it is
+    hidden: dict[str, str] = field(default_factory=dict)     # what they may read and no model may: remembered as something else
     done: bool = False           # no agent is needed
     settled: bool = False        # everything is on its way already: `reply` adds nothing
     label: str = ""
@@ -163,6 +165,8 @@ def _remember(before: list[AnyMessage], turn: Turn) -> list:
     m = turn.message
     said = m.text.partition(":")[0] if m.kind == "tap" else m.text
     heard = "\n".join([*turn.told, *(o.text for o in turn.out if o.to == turn.me.address)])
+    for secret, instead in turn.hidden.items():
+        heard = heard.replace(secret, instead)
     new = [HumanMessage(said, id=f"{m.id}:said")] if said.strip() else []
     if heard:
         new.append(AIMessage(heard, id=f"{m.id}:heard"))

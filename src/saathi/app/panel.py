@@ -22,13 +22,13 @@ from saathi.modules import complaints, cover, people
 router = APIRouter()
 FIRST = "Please answer the question that is open first."
 NOT_READ = "I could not read that as an answer. Please try other words."
-ACTIONS = {"close": "complaints.close", "remind": "complaints.nudge", "add": "assets.register", "cover": "cover.record", "retire": "retire.thing"}
+ACTIONS = {"close": "complaints.close", "remind": "complaints.nudge", "ask": "complaints.ask", "add": "assets.register", "cover": "cover.record", "retire": "retire.thing"}
 FOR_ALL = ("add", "cover")          # staff may ask for these: a manager then approves
 PICTURES = web.PLACES / "photos"
 
 
 class Begin(BaseModel):
-    do: Literal["close", "remind", "add", "cover", "retire"]
+    do: Literal["close", "remind", "ask", "add", "cover", "retire"]
     complaint: int | None = None
     asset: int | None = None     # with "cover" and "retire". "add" needs neither
 
@@ -122,10 +122,10 @@ async def begin(wanted: Begin, signed=Depends(here)) -> dict:
         await outbox.put(c, who.tenant, f"{who.turn}:old", [o for o in await drafts.expire(c, who) if o.to != who.address])
         if await drafts.current(c, who):
             raise HTTPException(409, FIRST)
-        await drafts.start(c, who, ACTIONS[wanted.do], data)
+        why = await drafts.start(c, who, ACTIONS[wanted.do], data)
         now = await question(c, who)
         if not now:                                      # it was closed at once: nothing is left to do
-            raise HTTPException(409, "That has changed meanwhile. Please look again.")
+            raise HTTPException(409, why or "That has changed meanwhile. Please look again.")
         return {"question": now, "told": []}
 
 
@@ -140,6 +140,8 @@ async def _about(c, who: Caller, wanted: Begin) -> dict:
     found = next((x for x in await complaints.recent(c, who, 1000) if x.id == wanted.complaint), None)
     if not found:
         raise HTTPException(404, "That repair is not here.")
+    if wanted.do == "ask":
+        return {"asset": found.asset, "complaint": found.id}
     return {"complaint": found.id, "as": complaints.stamp(found), "said": ""}
 
 

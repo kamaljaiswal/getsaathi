@@ -263,3 +263,15 @@ def test_a_csv_adds_many_answers_at_once(site, run):
 def test_the_example_file_can_be_uploaded(gym, run):
     example = Path(__file__).parents[2] / "web" / "public" / "guidance-example.csv"
     assert len(guidance.pairs(example.name, example.read_bytes())) == 5
+
+
+def test_a_written_answer_must_be_about_what_they_name():
+    from types import SimpleNamespace as A
+
+    from saathi.app.questions import fits, named
+    cctv, rack = A(question="How long is CCTV recording kept?"), A(question="May we move the squat rack?")
+    names = {"CCTV camera", "Squat rack", "FitWorld"}
+    assert fits([cctv, rack], named("what is the status of the CCTV camera?", names)) == []
+    assert fits([cctv, rack], named("can we move the Squat Rack", names)) == [rack]
+    assert fits([cctv, rack], named("how long is cctv kept", names)) == [cctv, rack]
+    assert fits([cctv, rack], named("when is fitworld coming", names)) == []

@@ -46,5 +46,13 @@ def price(text: str) -> str | None:
     return f"{n:.2f}".removesuffix(".00") if n >= LEAST else None
 
 
+def told(text: str) -> str | None:
+    """What they paid, also among other words: "Rs 500, a loose wire", "yes, fixed. No charge"."""
+    if asking(text):
+        return None
+    free = any(len(split(part)) > 1 and amount(part) == "0" for part in re.split(r"[.;!\n।]|,(?!\d)", text))
+    return amount(text) or price(text) or ("0" if free and not NUMBER.search(text) else None)
+
+
 def say(amount) -> str:
     return f"Rs {float(amount):,.2f}".removesuffix(".00")

@@ -29,25 +29,10 @@ export default function HomePage() {
           <Figure href="/assets?show=2" label="Cover ends in 30 days" n={home.counts.ending} />
           <Figure href="/assets?show=3" label="Without cover" n={home.counts.uncovered} />
         </div>}
-        {home.figures && <Section title="Statistics">
-          <div className="grid items-start gap-3 lg:grid-cols-[1fr_2fr]">
-            <div className="grid grid-cols-2 gap-3">
-              <Figure href="/assets" label="Paid in all, so far" n={rupees(home.figures.total)} small />
-              <Figure href="/repairs" label={`Paid for repairs in ${home.figures.year}`} n={rupees(home.figures.spent)} small />
-              <Figure href="/repairs" label={`Repairs closed in ${home.figures.year}`} n={home.figures.closed} small />
-              <Figure href="/repairs" label="Reported this month" n={home.figures.month} small />
-            </div>
-            <Rows>
-              <Row small><b>Reported most in {home.figures.year}</b><span className="text-muted-foreground">How often, and what was paid</span></Row>
-              {home.figures.most.map((x) => <Row key={x.id} small><Link href={`/asset?id=${x.id}`} className="font-semibold hover:text-primary hover:underline">{x.name}</Link><span className="tabular-nums">{x.n === 1 ? "once" : `${x.n} times`}, {rupees(x.paid)}</span></Row>)}
-              {!home.figures.most.length && <Nothing text="No repair has been reported this year." />}
-            </Rows>
-          </div>
-        </Section>}
         {home.sent ? <SentList sent={home.sent} /> : (
           <div className="grid items-start gap-6 lg:grid-cols-[2fr_1fr]">
             <div className="flex min-w-0 flex-col gap-6">
-              <Section title="Needs you">
+              <Section title={needs.length ? `Needs you (${needs.length})` : "Needs you"}>
                 <Rows>
                   {needs.map((n) => <NeedLine key={key(n)} n={n} on={on} onLater={() => setLater(keepAside([...aside, key(n)]))} />)}
                   {!needs.length && <Nothing title="Nothing needs you now" text="Repairs that get stuck show up here." />}
@@ -66,6 +51,21 @@ export default function HomePage() {
             </Section>
           </div>
         )}
+        {home.figures && <Section title="Statistics">
+          <div className="grid items-start gap-3 lg:grid-cols-[1fr_2fr]">
+            <div className="grid grid-cols-2 gap-3">
+              <Figure href="/assets" label="Paid in all, so far" n={rupees(home.figures.total)} small />
+              <Figure href="/repairs" label={`Paid for repairs in ${home.figures.year}`} n={rupees(home.figures.spent)} small />
+              <Figure href="/repairs" label={`Repairs closed in ${home.figures.year}`} n={home.figures.closed} small />
+              <Figure href="/repairs" label="Reported this month" n={home.figures.month} small />
+            </div>
+            <Rows>
+              <Row small><b>Reported most in {home.figures.year}</b><span className="text-muted-foreground">How often, and what was paid</span></Row>
+              {home.figures.most.map((x) => <Row key={x.id} small><Link href={`/asset?id=${x.id}`} className="font-semibold hover:text-primary hover:underline">{x.name}</Link><span className="tabular-nums">{x.n === 1 ? "once" : `${x.n} times`}, {rupees(x.paid)}</span></Row>)}
+              {!home.figures.most.length && <Nothing text="No repair has been reported this year." />}
+            </Rows>
+          </div>
+        </Section>}
       </>;
     }}</Shell>
   );
@@ -89,7 +89,8 @@ function NeedLine({ n, on, onLater }: { n: Need; on: Page; onLater: () => void }
       </div>
       <div className="flex flex-wrap gap-2">
         {n.remind && <Button disabled={on.waiting} onClick={() => on.act(() => api.begin("remind", n.id))}>{n.remind}</Button>}
-        <Button variant={n.remind ? "outline" : "default"} disabled={on.waiting} aria-label={`It works, close it: ${n.title}`} onClick={() => on.act(() => api.begin("close", n.id))}>It works, close it</Button>
+        {n.ask && <Button disabled={on.waiting} aria-label={`Ask a vendor: ${n.title}`} onClick={() => on.act(() => api.begin("ask", n.id))}>Ask a vendor</Button>}
+        <Button variant={n.remind || n.ask ? "outline" : "default"} disabled={on.waiting} aria-label={`It works, close it: ${n.title}`} onClick={() => on.act(() => api.begin("close", n.id))}>It works, close it</Button>
         <Button variant="ghost" aria-label={`Later: ${n.title}`} onClick={onLater}>Later</Button>
       </div>
     </Row>

@@ -123,3 +123,58 @@ def test_a_shared_contact_reads_like_words():
     got = whatsapp._one(m)
     assert (got.kind, got.text) == ("text", f"FitWorld: phone number +{FIRM}")
     assert whatsapp._one({**m, "contacts": [{"name": {}}]}).kind == "other"
+
+
+@pytest.mark.parametrize("words", ["What is FitWorld contact number", "fit world's phone", "contact of FitWorld please", "FitWorld ka number do", "FitWorld ka phone number kya hai?"])
+def test_an_admin_asks_for_a_number(phones, run, words):
+    async def work():
+        t = await begin(phones)
+        async with db.tx(phones) as c:
+            await c.execute("update vendor set address = 'whatsapp:' || %s where name = 'FitWorld'", (FIRM,))
+        assert await t.say(words, "suresh") == [f"FitWorld's number is +{FIRM}"]
+        assert await t.say(words, "ravi") == [numbers.NOT_FOR_STAFF]
+        assert words not in Watching.seen                # code answers: no model is asked
+        kept = await t.app.graph.aget_state({"configurable": {"thread_id": f"{phones}:{(await people_id(phones))}"}})
+        assert numbers.HIDDEN in kept.values["messages"][-1].text and not [m for m in kept.values["messages"] if FIRM in m.text]
+    run(work())
+
+
+def test_no_number_and_a_made_up_one(phones, run):
+    async def work():
+        t = await begin(phones)
+        assert (await t.say("FitWorld's number?", "suresh"))[0].startswith("I have no number for FitWorld.")
+        async with db.tx(phones) as c:
+            await c.execute("update vendor set address = 'web:x:fitworld' where name = 'FitWorld'")
+        assert "no real number" in (await t.say("FitWorld's number?", "suresh"))[0]
+    run(work())
+
+
+@pytest.mark.parametrize("words", ["contact FitWorld", "please phone FitWorld", "FitWorld's number is wrong", "how many number of repairs by FitWorld", "is FitWorld on whatsapp",
+                                   "change FitWorld number", "send my number to FitWorld", "ask FitWorld to fix T3", "number of FitWorld and CoolCare", "what is the contact number"])
+def test_it_is_about_something_else(phones, run, words):
+    async def work():
+        t = await begin(phones)
+        await t.say(words, "suresh")
+        assert words in Watching.seen
+    run(work())
+
+
+def test_no_translator_reads_a_number(run, monkeypatch):
+    from agentkit.identity import Caller
+    from agentkit.messages import Outbound
+    from saathi.app import speaking
+    read = []
+
+    async def translate(text, *_):
+        read.append(text)
+        return text
+
+    async def who(*_):
+        return Caller(1, 1, "Suresh", "manager", "web:x:suresh", "hi")
+
+    async def none(*_):
+        return set()
+    monkeypatch.setattr(speaking, "_who", who)
+    monkeypatch.setattr(speaking, "_on_record", none)
+    said = run(speaking.Speaker(translate).words(1, Outbound("web:x:suresh", f"FitWorld's number is +{FIRM}"), False))
+    assert read and FIRM not in read[0] and said.text.endswith(f"+{FIRM}")

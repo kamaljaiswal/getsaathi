@@ -92,7 +92,7 @@ def test_a_tap_counts_only_for_the_open_question(gym, run):
         await t.say("T3 is not starting")
         n = await draft_id(gym)
         got = await t.say("yes:999.1", kind="tap")
-        assert got[0] == answers.STALE and "Treadmill 3" in got[1] and not await saved(gym)
+        assert got[0] == answers.STALE_NEXT and "Treadmill 3" in got[1] and not await saved(gym)
         await t.say(f"yes:{n}", kind="tap")
         assert len(await saved(gym)) == 1
         assert await t.say(f"yes:{n}", kind="tap") == [answers.STALE]

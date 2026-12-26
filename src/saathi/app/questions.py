@@ -13,7 +13,19 @@ DANGER = {
     "danger": "Fire, smoke, burning smell, sparks, electric shock or current in the body of a machine, gas leak, explosion, "
               "somebody hurt, fallen or stuck in a machine.",
     "none": "Anything else: a machine that is broken, noisy, leaking water, not starting or not cooling, a loose or torn part, "
-            "a question, an answer or a greeting."}
+            "a question such as where the first aid box or the fire extinguisher is, an answer, a greeting, what a repair cost, or what was wrong with something that is repaired now."}
+
+NONE = ("None of these. It asks for something else, even about the same thing: how a repair or a thing stands now, who repairs it, what it cost, "
+        "its warranty, or a vendor's number.")
+
+
+def named(said: str, on_record: set[str]) -> set[str]:
+    return {n.lower() for n in on_record if n and n.lower() in said.lower()}
+
+
+def fits(ready: list, about: set[str]) -> list:
+    """The written answers that this message may ask for. `about`: what it names. "Is the CCTV camera working?" names a thing that "How long is CCTV recording kept?" does not."""
+    return [a for a in ready if all(n in a.question.lower() for n in about)]
 
 
 def about_draft(likely: dict[str, float]) -> str:

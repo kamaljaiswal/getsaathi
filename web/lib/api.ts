@@ -1,8 +1,8 @@
 // The only file that talks to the server. The sign-in cookie is HttpOnly: no script can read it.
 export type Brand = { logo: string; colour: string; dark: string };
 export type Me = { brand: Brand | null; name: string; rank: "owner" | "admin" | "staff"; place: string; simulation: boolean };
-export type Question = { id: number; version: number; text: string; about: number | null; words: boolean; buttons: boolean };
-export type Need = { id: number; kind: string; tone: "good" | "warn" | "bad"; title: string; text: string; remind: string | null };
+export type Question = { id: number; version: number; text: string; about: number | null; words: boolean; buttons: boolean; quick: string[] };
+export type Need = { id: number; kind: string; tone: "good" | "warn" | "bad"; title: string; text: string; remind: string | null; ask: boolean };
 export type Coming = { when: string; title: string; text: string; asset: number };
 export type Sent = { id: number; title: string; status: string; text: string };
 export type Home = {
@@ -14,7 +14,7 @@ export type Home = {
 };
 export type Repair = {
   id: number; asset: number; name: string; problem: string; step: number; done: boolean; text: string; vendor: string | null;
-  remind: string | null; close: boolean; amount?: number | null; though_covered?: boolean;     // the last two: closed ones, for managers
+  remind: string | null; close: boolean; sent: { tone: Need["tone"] | "grey"; text: string } | null; need?: { kind: string; tone: string } | null; ask?: boolean; amount?: number | null; though_covered?: boolean;     // the last two: closed ones, for managers
 };
 export type State = { state: string; tone: string };
 export type AssetLine = State & {
@@ -92,7 +92,7 @@ export const api = {
   sendCode: (number: string) => call("/api/signin/code", { number }),
   signIn: (number: string, code: string) => call("/api/signin", { number, code }),
   signOut: () => call("/api/signout", {}),
-  begin: (what: "close" | "remind", complaint: number) => call<Told>("/api/questions", { do: what, complaint }),
+  begin: (what: "close" | "remind" | "ask", complaint: number) => call<Told>("/api/questions", { do: what, complaint }),
   add: () => call<Told>("/api/questions", { do: "add" }),
   cover: (asset: number) => call<Told>("/api/questions", { do: "cover", asset }),
   retire: (asset: number) => call<Told>("/api/questions", { do: "retire", asset }),

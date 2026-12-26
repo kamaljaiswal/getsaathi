@@ -84,7 +84,7 @@ None of these six is built yet. The rule for each is the same: one question, at 
 | Ravi, staff | when is the technician coming? | Service agent: `complaints_mine` | FitWorld will come for Treadmill 3 on Sunday, 27 December at 11 am. |
 | FitWorld, vendor | kaam ho gaya | Code | Treadmill 3 at Pragati Gym is repaired. Is that right? |
 | FitWorld, vendor | yes | Code | Thank you. I am asking them to check it.<br>*To Ravi:* FitWorld says that Treadmill 3 is repaired. Is it working now? |
-| Ravi, staff | yes it is working | Code | Good. I am asking Suresh to close it.<br>*To Suresh:* Ravi says that Treadmill 3 is working. Did FitWorld charge anything? I will close it after your answer. |
+| Ravi, staff | yes it is working | Code | Good. I am asking Suresh to close it.<br>*To Suresh:* Ravi says that Treadmill 3 is working. It is under FitWorld's warranty. Did FitWorld charge anything? I will close it after your answer. |
 | Suresh, admin | 1500 | Code | Closed: Treadmill 3. FitWorld charged Rs 1,500, though Treadmill 3 is under their warranty or AMC. You may want to ask them why.<br>*To Ravi:* Treadmill 3 is repaired and closed. Thank you. |
 
 **What is kept:** The covering vendor, the visit day and hour, that it works again, the amount, and the closing day.
@@ -269,7 +269,7 @@ None of these six is built yet. The rule for each is the same: one question, at 
 | Ravi, staff | who won the cricket match? | Code | I can only help with the things you look after: their repairs, and their warranty or AMC. |
 | Suresh, admin | please order a new rowing machine | Records agent | I can't order or buy things from here. Once the rowing machine arrives, just let me know and I'll get it on record for you. |
 | Suresh, admin | remind me to service the hall AC every 3 months | General agent | I can't set reminders for regular service from here. |
-| Suresh, admin | what is the phone number of FitWorld? | General agent | Saathi shows nobody a phone number. I can write to FitWorld for you if you'd like. |
+| Ravi, staff | what is the phone number of FitWorld? | Code | Only an admin can see a vendor's number. An admin gets the number itself; no model and no translator reads it. |
 
 **What is kept:** Nothing. It says plainly what it cannot do.
 

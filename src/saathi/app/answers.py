@@ -6,6 +6,7 @@ from agentkit.storage import outbox
 from saathi.app import words
 
 STALE = "That question is already closed."
+STALE_NEXT = "That one is answered already. This one is still open:"
 
 
 def plain(m: Inbound) -> tuple[bool, bool]:
@@ -21,7 +22,7 @@ async def settle(c, me: Caller, m: Inbound, draft: drafts.Draft | None) -> list[
     if m.kind == "tap":
         which, _, version = m.text.partition(":")[2].partition(".")
         if not draft or which != str(draft.id) or not (yes or no):
-            return [Outbound(me.address, STALE), *([drafts.show(draft, me.address)] if draft else [])]
+            return [Outbound(me.address, STALE_NEXT), drafts.show(draft, me.address)] if draft else [Outbound(me.address, STALE)]
         if version != str(draft.version) or (yes and draft.asks and not draft.asks.no_is_answer):
             return [drafts.show(draft, me.address)]                  # the question has changed since that button
     if not draft:

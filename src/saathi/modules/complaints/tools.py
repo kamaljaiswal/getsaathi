@@ -10,7 +10,7 @@ from pydantic import Field
 from agentkit import drafts
 from agentkit.identity import Caller, caller
 from agentkit.mcp import policy
-from agentkit.mcp.server import DONE
+from agentkit.mcp.server import DONE, aside
 from agentkit.storage.db import one, tx
 from saathi.modules import assets, vendors
 from saathi.modules.complaints import cancel, days, money, queries, repair, rules
@@ -44,7 +44,11 @@ async def report(
     async with tx(me.tenant) as c:
         if gone := await assets.gone(c, machine):
             return f"Nothing was reported. {gone}"
-        if rules.STILL.search(me.said) and not assets.find(me.said, await assets.everything(c)):
+        everything = await assets.everything(c)
+        meant, named = ({a.id for a in assets.find(w, everything)} for w in (machine, me.said))
+        if meant and named and not meant & named and meant <= set(await queries.broken(c)):      # the model took it from what it knows is open
+            return aside("That one is reported already, and their message is about another. Report only the one they name.")
+        if rules.STILL.search(me.said) and not named:
             theirs = [x for x in await queries.unfinished(c, me) if me.id in (x.raised_by, *x.also)]
             if len(theirs) == 1:                         # "it is still not working": they have only one that it can be
                 data |= {"asset": theirs[0].asset, "problem": theirs[0].problem, "told": True}
@@ -65,8 +69,13 @@ async def fix(
     data = {"words": machine.strip(), "said": me.said}
     cost = money.amount(charged) if me.role == "manager" and charged.strip() and charged.strip().lower() in me.said.lower() else None
     async with tx(me.tenant) as c:
-        if not await repair.candidates(c, me, data):
+        fit = {x.id for x in await repair.candidates(c, me, data)}
+        if not fit:
             return "There is no open complaint for that. Nothing was changed."
+        open_now = await drafts.current(c, me)
+        if open_now and open_now.action in ("complaints.close", "complaints.fix") and fit == {open_now.data.get("complaint")}:
+            return DONE                                  # we are asking about this very one
+        data |= {"complaint": next(iter(fit))} if len(fit) == 1 else {}
         await drafts.start(c, me, "complaints.close" if me.role == "manager" else "complaints.fix",
                            data | ({"amount": cost} if cost is not None else {}), policy.nth.get())
     return DONE
@@ -103,6 +112,16 @@ async def ask(
     """
     data = {"words": machine.strip(), "vendor": vendor.strip(), "note": note.strip()[:200], "said": me.said[:400]}
     async with tx(me.tenant) as c:
+        meant = {a.id for a in assets.find(machine, await assets.everything(c))} if machine.strip() else set()
+        firm = vendors.named(vendor, await vendors.everyone(c)) if vendor.strip() else None
+
+        def same(was: dict) -> bool:
+            return bool(was.get("firm")) and (not meant or meant == {was.get("asset")}) and (not vendor.strip() or bool(firm) and firm.id == was["firm"])
+        now = await drafts.current(c, me)
+        if now and now.action == "complaints.ask" and now.turn != me.turn and same(now.data):
+            new = {k: data[k] for k in ("note", "said")} if set(drafts.split(note)) <= set(drafts.split(me.said)) else {}      # their words, not our own message
+            await drafts.fill(c, me, "complaints.ask", new, same)
+            return DONE                                  # the question about it is open: it is shown again, not put twice
         await drafts.start(c, me, "complaints.ask", {k: v for k, v in data.items() if v}, policy.nth.get())
     return DONE
 
