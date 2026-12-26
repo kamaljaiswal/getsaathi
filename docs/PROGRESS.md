@@ -32,6 +32,8 @@
 - **Asset checks:** a check of everything, one category or one place, with a CSV of the result.
 - **Categories and keepers** for each thing.
 - **Retiring:** sold, scrapped, given away or lost, from the chat or the panel. The history stays, and it can be brought back.
+- **Statistics** in the chat and on Home: counted by code, for any month, year or vendor.
+- **The life of one asset** on its page, and as a guided story in the simulation.
 - **Cancelling a report** that was a mistake. The vendor is told not to come.
 
 ### Fixed, after playing nine scenarios from start to finish
@@ -39,7 +41,9 @@
 - An AMC for something on record no longer tries to add a second one.
 - A vendor's "I cannot come this week" is no longer taken as a refusal.
 - A repair the place did by itself can be closed with its cost.
+- "Tomorrow at 11" keeps the hour.
+- Costs are added up over every asset, not only the first twenty.
 - Names and places stay as written in Hindi and other languages.
 
 ### Checked
-- 877 automated tests passed. The real models chose rightly in 87 of 89 messages.
+- 904 automated tests passed. The real models chose rightly in 94 of 97 messages.

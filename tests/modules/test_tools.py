@@ -20,9 +20,9 @@ def ask(gym, run):
     drafts.register(MODULES)
     registry = server.build(MODULES, {"general": "", "service": ""})
 
-    def go(who, tool, said="", **inputs):
+    def go(who, tool, said="", extra=(), **inputs):
         async def inside():
-            me = replace(await people.at(f"console:{who}"), tools=TOOLS, said=said, turn="t1")
+            me = replace(await people.at(f"console:{who}"), tools=TOOLS | set(extra), said=said, turn="t1")
             token = current_caller.set(me)
             try:
                 return (await registry.call_tool(tool, inputs)).content[0].text
@@ -47,7 +47,7 @@ def person(gym, run, who) -> Caller:
 def test_no_real_tool_shows_the_caller_and_each_names_its_roles(gym, run):
     from saathi.app.wiring import MODULES
     tools = run(server.build(MODULES, {"general": "", "service": ""}).list_tools(run_middleware=False))
-    assert {t.name for t in tools} == TOOLS | {"desk_pass_on", "complaints_cost", "assets_list", "guidance_search", "complaints_fix", "complaints_ask", "assets_register", "cover_record", "cover_renew", "complaints_cancel", "retire_thing"}
+    assert {t.name for t in tools} == TOOLS | {"desk_pass_on", "complaints_cost", "assets_list", "guidance_search", "complaints_fix", "complaints_ask", "assets_register", "cover_record", "cover_renew", "complaints_cancel", "retire_thing", "stats_assets", "stats_repairs", "stats_life"}
     for t in tools:
         assert "me" not in t.parameters["properties"] and t.meta["roles"] and t.description
 
@@ -59,7 +59,7 @@ def test_the_skill_is_served(gym, run):
 
 
 def test_card(ask):
-    assert ask("ravi", "assets_card", words="T3") == "Treadmill 3, tag T3. Place: near the door. Kind: Cardio. Kept by: Ravi."
+    assert ask("ravi", "assets_card", words="T3") == "Treadmill 3, tag T3. Place: near the door. Kind: Cardio. Kept by: Ravi. Model: RunWell R9. Serial number: SAMPLE-T2001."
     several = ask("ravi", "assets_card", words="treadmill")
     assert "Treadmill 1" in several and "Treadmill 3" in several
     assert ask("ravi", "assets_card", words="helicopter") == "I found no machine called helicopter."
@@ -68,7 +68,7 @@ def test_card(ask):
 
 def test_check(ask):
     covered = ask("ravi", "cover_check", words="T3")
-    assert "Treadmill 3" in covered and "FitWorld" in covered and "warranty" in covered and "30 June" in covered
+    assert "Treadmill 3" in covered and "FitWorld" in covered and "warranty" in covered and "30 June 2027" in covered
     assert ask("ravi", "cover_check", words="T3", part="belt") != covered
     assert "CoolCare" in ask("ravi", "cover_check", words="hall ac")
     assert "Water purifier" in ask("ravi", "cover_check", words="water purifier")
@@ -117,7 +117,7 @@ def test_mine_shows_staff_their_own_and_no_amounts(ask, gym, run):
     assert "Treadmill 1: noisy" in staff and "Treadmill 2: shaking" in staff and "comes on 30 December 2026" in staff
     assert "Reported 27 December 2026" in staff
     assert "leaking" not in staff and "1,500" not in staff and "Cost" not in staff
-    assert "leaking" in manager and "noisy" in manager and "Rs 1,500.00" in manager
+    assert "leaking" in manager and "noisy" in manager and "Rs 1,500." in manager
 
 
 def test_another_tenant_sees_nothing(ask, gym, run):

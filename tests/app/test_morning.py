@@ -76,7 +76,7 @@ def test_a_day_for_a_repair_is_still_a_day(gym, run):
         await t.say("yes", "ravi")
         await wake(t, gym)
         await t.say("yes", "suresh")
-        assert "you come on Tuesday" in (await heard(t, "coolcare", "tuesday"))["coolcare"][0]
+        assert "You will come on Tuesday" in (await heard(t, "coolcare", "tuesday"))["coolcare"][0]
     run(work())
 
 

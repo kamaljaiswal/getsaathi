@@ -95,3 +95,12 @@
 - {say: "is hafte nahi aa paunga", vendor: later}
 - {say: "busy today, not possible", vendor: later}
 - {say: "we do not service treadmills any more", vendor: refused}
+# Statistics and the life of one thing.
+- {say: "how many assets do we have?", agent: general, tool: stats_assets}
+- {say: "what is the total value of all our assets?", agent: general, tool: stats_assets}
+- {say: "what does Ravi keep?", agent: general, tool: stats_assets}
+- {say: "how many complaints did we get this month?", agent: general, tool: stats_repairs}
+- {say: "is saal repair pe kitna kharcha hua?", agent: general, tool: stats_repairs}
+- {say: "which vendor has the most open repairs?", agent: general, tool: stats_repairs}
+- {say: "what is the serial number of treadmill 3?", agent: general, tool: [stats_life, assets_card]}
+- {say: "is it worth repairing treadmill 1 or should we replace it?", agent: general, tool: stats_life}

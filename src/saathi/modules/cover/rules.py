@@ -114,8 +114,8 @@ def named_part(text: str | None, parts: dict) -> str | None:
 
 
 def day(d: date, today: date | None) -> str:
-    """"30 June". With the year, unless it is within twelve months."""
-    near = today is not None and abs((d - today).days) < 365
+    """"30 June". With the year, unless it is this year or within two months."""
+    near = today is not None and (d.year == today.year or 0 <= (d - today).days <= 60)
     return f"{d.day} {d:%B}" if near else f"{d.day} {d:%B %Y}"
 
 

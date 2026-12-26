@@ -163,6 +163,7 @@ function show(got) {
 
 function draw() {
   if (!state) return;
+  drawTour();
   drawJourney(state.board.repairs);
   for (const [role, part] of Object.entries(chats)) drawChat(role, part);
   drawBoard();
@@ -239,7 +240,7 @@ $("panel").onclick = () => call("/demo/panel", {}).then(() => { sessionStorage.s
 $("reset").onclick = async () => {
   if (!confirm("Start again? All chats and repairs in this copy are cleared.")) return;
   const same = (await call("/demo/places")).find((p) => p.name === state.place);
-  hangUp(); clearTimeout(timer); asked++; everyThing = false;
+  hangUp(); clearTimeout(timer); asked++; everyThing = false; picked = null; sessionStorage.removeItem("tour");
   await start(same.id);
   look();
 };

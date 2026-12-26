@@ -36,7 +36,6 @@ export function Cost({ asset, money, on }: { asset: number; money: Money; on: Pa
         <Row><span>Warranty and AMC</span><b>{rupees(money.cover)}</b></Row>
         <Row><span>Repairs</span><b>{rupees(money.repairs)}</b></Row>
         <Row className="bg-muted/50 text-base"><b>Total{money.price === null && " (without the price)"}</b><b>{rupees(money.total)}</b></Row>
-        {(money.model || money.serial) && <Row small><span>Model and serial number</span><span>{[money.model, money.serial].filter(Boolean).join(", ")}</span></Row>}
         {money.bill && <Row small><a className="font-semibold text-primary hover:underline" href={`/api/files/${money.bill}`} target="_blank" rel="noreferrer">See the bill</a></Row>}
       </Rows>
       <Upload label="Add the bill, to fill these in" hint="A PDF or a photo. Nothing is saved until you press Save." accept="image/*,.pdf" busy={on.busy} working="Reading, about half a minute…"

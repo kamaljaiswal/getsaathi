@@ -71,7 +71,7 @@ def test_two_faults_on_one_machine(gym, run):
     async def work():
         t = await told(gym)
         await two(gym)
-        assert "Treadmill 3 (not starting, noisy) at Pragati Gym" in (await t.say("tuesday", who="fitworld"))[0]
+        assert "Treadmill 3 (not starting, noisy), Pragati Gym" in (await t.say("tuesday", who="fitworld"))[0]
         await t.say("yes", who="fitworld")
         assert [r["status"] for r in await saved(gym)] == ["visit", "visit"]
         await t.say("done", who="fitworld")
@@ -153,8 +153,8 @@ def test_a_vendor_of_two_places(gym, run):
             draft = await db.one(c, "select id, version from draft where state = 'open'")
         await do(other, "insert into outbound (tenant, source, n, recipient, body, state, sent_at) values (%s, 'x', 1, 'console:fitworld',"
                         " '{\"text\": \"Which day?\"}', 'accepted', now())", other)
-        assert "Printer at Neem Tree" in (await t.say("the printer, wednesday", who="fitworld"))[0]
-        assert "Treadmill 3 at Pragati" in (await t.say("treadmill 3 thursday", who="fitworld"))[-1]
+        assert "Printer, Neem Tree" in (await t.say("the printer, wednesday", who="fitworld"))[0]
+        assert "Treadmill 3, Pragati" in (await t.say("treadmill 3 thursday", who="fitworld"))[-1]
         assert draft
     run(work())
 
@@ -162,7 +162,7 @@ def test_a_vendor_of_two_places(gym, run):
 def test_the_hour_is_told_too(gym, run):
     async def work():
         t = await told(gym)
-        assert await t.say("kal 11 baje aa jaunga", who="fitworld") == ["Treadmill 3 at Pragati Gym: you come on Tuesday, 29 December at 11 am. Is that right?"]
+        assert await t.say("kal 11 baje aa jaunga", who="fitworld") == ["Treadmill 3, Pragati Gym. You will come on Tuesday, 29 December at 11 am. Is that right?"]
         got = await everyone(t, "haan", "fitworld")
         assert got["ravi"] == got["suresh"] == ["FitWorld will come for Treadmill 3 on Tuesday, 29 December at 11 am."]
         got = await everyone(t, "sorry 4.30 pm", "fitworld")           # only another hour: the same day

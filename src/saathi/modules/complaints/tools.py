@@ -17,6 +17,7 @@ from saathi.modules.complaints import cancel, days, money, queries, repair
 from saathi.modules.complaints.ownership import ownership
 
 router = FastMCP("complaints", mask_error_details=True)
+COSTS = 20                       # in one answer
 
 
 def day(d: date) -> str:
@@ -123,7 +124,7 @@ async def mine(me: Caller = Depends(caller)) -> str:
             vendor = await vendors.get(c, x.vendor) if x.vendor else None
             line = f"{asset.name}: {x.problem}. Reported {day(x.created_at.astimezone(here))}; {progress(x, vendor and vendor.name)}."
             if me.role == "manager" and x.amount is not None:
-                line += f" Cost: Rs {x.amount:,.2f}."
+                line += f" Cost: {money.say(x.amount)}."
             lines.append(line)
     return "\n".join(lines) or "There are no fault reports to show."
 
@@ -140,10 +141,14 @@ async def cost(
         if not found:
             return f"I found no machine called {machine}."
         owned = await ownership(c, me)
-    lines = []
-    for a in found[:20]:
+    lines, all_of_it = [], sum((owned[a.id]["total"] for a in found), 0)
+    if len(found) > 1:
+        lines.append(f"All {len(found)} together: Rs {all_of_it:,.0f}. The dearest first:")
+    for a in sorted(found, key=lambda a: -owned[a.id]["total"])[:COSTS]:
         m = owned[a.id]
         price = "price not recorded" if m["price"] is None else f"bought for Rs {m['price']:,.0f}" + (f" on {day(m['bought'])}" if m["bought"] else "")
         bill = f", bill {m['invoice']}" if m["invoice"] else ""
         lines.append(f"{a.name}: {price}{bill}; paid for warranty or AMC: Rs {m['cover_cost']:,.0f}; paid for repairs: Rs {m['repair_cost']:,.0f}; total Rs {m['total']:,.0f}.")
+    if len(found) > COSTS:
+        lines.append(f"And {len(found) - COSTS} more, on the Assets page.")
     return "\n".join(lines) + "\nThis is only the money on record. Rs 0 means that none is recorded: never say that nobody charged, or that there is no warranty, AMC or repair."

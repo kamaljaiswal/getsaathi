@@ -21,8 +21,8 @@ def decided(part, *papers):
 
 def test_covered():
     assert decided(None, paper(parts={"belt": False})) == (
-        "covered", "Acme", "It is under Acme's warranty until 30 June, except the belt.")
-    assert decided("the motors", paper(parts={"motor": True}, rest=None))[2] == "It is under Acme's warranty until 30 June, and that includes the motor."
+        "covered", "Acme", "It is under Acme's warranty until 30 June 2027, except the belt.")
+    assert decided("the motors", paper(parts={"motor": True}, rest=None))[2] == "It is under Acme's warranty until 30 June 2027, and that includes the motor."
     assert decided(None, paper(days=400))[2] == "It is under Acme's warranty until 1 February 2028."
 
 
@@ -30,7 +30,7 @@ def test_a_part_left_out_goes_to_the_amc():
     warranty, amc = paper(parts={"belt": False}), paper(2, "amc", id=2)
     assert decided("belt", warranty, amc)[:2] == ("covered", "Best") and decided(None, warranty, amc)[:2] == ("covered", "Acme")
     answer, vendor, words = decided("belt", warranty)
-    assert (answer, words) == ("none", "It is under Acme's warranty until 30 June, but that does not include the belt.")
+    assert (answer, words) == ("none", "It is under Acme's warranty until 30 June 2027, but that does not include the belt.")
     assert decided("screen", paper(parts={"motor": True}, rest=False))[0] == "none"
 
 
@@ -57,7 +57,7 @@ def test_from_the_database(gym, run):
             by_tag = {a.tag: a.id for a in await assets.everything(c)}
             d = await cover.decide(c, by_tag["T3"], None)
             assert (d.answer, d.vendor.name, phrase(d, None)) == (
-                "covered", "FitWorld", "It is under FitWorld's warranty until 30 June, except the belt.")
+                "covered", "FitWorld", "It is under FitWorld's warranty until 30 June 2027, except the belt.")
             assert (await cover.decide(c, by_tag["T3"], "belt")).answer == "none"
             assert (await cover.decide(c, by_tag["W1"], None)).answer == "none"
             assert [k.asset for k in await cover.ending(c, 30)] == [by_tag["AC1"]] and by_tag["MS1"] in [k.asset for k in await cover.ending(c, 500)]

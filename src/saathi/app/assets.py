@@ -4,7 +4,7 @@ from datetime import date
 from agentkit.identity import Caller
 from agentkit.storage import db
 from saathi.app import repairs
-from saathi.modules import assets, checks, complaints, cover, people, vendors
+from saathi.modules import assets, checks, complaints, cover, people, stats, vendors
 
 SOON = 30                        # days
 STATES = {"open": ("Reported", "bad"), "refused": ("Refused", "bad"), "told": ("With vendor", "warn"), "visit": ("Visit booked", "warn"),
@@ -92,7 +92,9 @@ async def one(c, me: Caller, id: int) -> dict | None:
                         "total": float(m["total"]), "papers": [{"id": k.id, "title": f"{firms[k.vendor].name}, {cover.KINDS[k.kind]} to {_day(k.ends)}",
                                                                 "cost": paid[k.id]["cost"] and float(paid[k.id]["cost"])} for k in papers if not _inside(k, papers)]}
     kept, names, seen = (await assets.profiles(c))[id], {p.id: p.name for p in await people.everyone(c)}, await checks.of(c, id)
-    where = await repairs.zone(c, me)
+    where, plate = await repairs.zone(c, me), (await assets.all_bought(c))[id]
+    out |= {"model": plate["model"] or "", "serial": plate["serial"] or "", "bought": plate["bought"] and _day(plate["bought"]),
+            "life": [{"on": _day(e.on), "what": e.what, "tone": e.tone} | ({"amount": None if e.amount is None else float(e.amount)} if me.role == "manager" else {}) for e in await stats.life(c, me, id)]}
     out |= {"category": kept.category or "", "keeper": names.get(kept.keeper, ""), "checks": [_last(x, names, where) for x in seen]}
     if me.role == "manager":
         out |= {"keeper_id": kept.keeper, "people": [{"id": i, "name": n} for i, n in names.items()],

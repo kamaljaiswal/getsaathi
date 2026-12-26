@@ -27,6 +27,7 @@ PAGE = Path(__file__).parent / "page"
 PLACES = Path(__file__).parents[3] / "sample"
 COOKIE = "visitor"
 HOURS = 24                       # then the copy is deleted
+HISTORY = True                   # a visitor's copy also has some repairs of the past
 MESSAGES = 40                    # for one visitor
 STARTS = 10                      # in an hour, from one address
 PHOTOS = 5                       # of these. Each costs about a rupee to read
@@ -89,7 +90,7 @@ async def page() -> FileResponse:
 
 @router.get("/page/{name}")
 async def part(name: str) -> FileResponse:
-    if name not in ("app.js", "app.css", "mark.svg", "call.js", "mic.js", "journey.js"):
+    if name not in ("app.js", "app.css", "mark.svg", "call.js", "mic.js", "journey.js", "tour.js"):
         raise HTTPException(404)
     return FileResponse(PAGE / name, headers=SAFE)
 
@@ -114,7 +115,7 @@ async def start(wanted: Start, request: Request, response: Response) -> dict:
     _started[who] = [*recent, now]
     ticket = secrets.token_urlsafe(32)
     visitor = hashlib.sha256(ticket.encode()).hexdigest()[:32]
-    await asyncio.to_thread(sample.load, settings().owner_url, PLACES / f"{wanted.place}.yaml", f"web:{visitor}", visitor, hours=HOURS)
+    await asyncio.to_thread(sample.load, settings().owner_url, PLACES / f"{wanted.place}.yaml", f"web:{visitor}", visitor, hours=HOURS, history=HISTORY)
     at_home = request.url.hostname in ("localhost", "127.0.0.1")
     response.set_cookie(COOKIE, ticket, max_age=HOURS * 3600, httponly=True, secure=not at_home, samesite="strict")
     return {"ok": True}
@@ -222,8 +223,9 @@ async def state(request: Request, response: Response, seen: str = "") -> dict:
         manager = (await people.managers(c))[0]
         shown = await board(c, manager)
     key = lambda address: address.rsplit(":", 1)[1]  # noqa: E731
-    tries = next((p.get("try", {}) for p in places().values() if p["place"] == name), {})
-    return {"started": True, "mark": mark, "place": name, "brand": place["brand"], "board": shown, "left": MESSAGES - sum(m["mine"] for m in talk),
+    sample_ = next((p for p in places().values() if p["place"] == name), {})
+    tries = sample_.get("try", {})
+    return {"started": True, "mark": mark, "place": name, "brand": place["brand"], "board": shown, "tour": sample_.get("tour", []), "left": MESSAGES - sum(m["mine"] for m in talk),
             "people": [{"key": key(p["address"]), "name": p["name"], "role": p["role"], "try": tries.get(key(p["address"]), [])} for p in cast],
             "talk": [m | {"who": key(m["who"])} for m in talk]}
 

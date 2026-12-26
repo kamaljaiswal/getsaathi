@@ -65,7 +65,7 @@ class Visit(_VendorAnswer):
             return Ask("day", f"{WHEN} It is for {what}.")
         if not 0 <= (day - today).days <= days.FAR:
             return Ask("day", f"I cannot note {days.say(day)}. {WHEN} It is for {what}.")
-        return Ready(f"{what}: you come on {days.say(day, _hour(data))}. Is that right?", data)
+        return Ready(f"{', '.join(what.rsplit(' at ', 1))}. You will come on {days.say(day, _hour(data))}. Is that right?", data)
 
     async def done(self, c, me, all_, name, data, about) -> list[Outbound]:
         day, at = date.fromisoformat(data["day"]), _hour(data)

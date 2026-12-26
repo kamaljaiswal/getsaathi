@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { Nothing, PageHead, Row, Rows, Section, Tone } from "@/components/page";
 import { Shell } from "@/components/Shell";
 import { Button } from "@/components/ui/button";
-import { api, type Home, type Need } from "@/lib/api";
+import { api, type Home, type Need, rupees } from "@/lib/api";
 import { keepAside, setAside } from "@/lib/later";
 import { type Page, usePage } from "@/lib/usePage";
 
@@ -29,6 +29,21 @@ export default function HomePage() {
           <Figure href="/assets?show=2" label="Cover ends in 30 days" n={home.counts.ending} />
           <Figure href="/assets?show=3" label="Without cover" n={home.counts.uncovered} />
         </div>}
+        {home.figures && <Section title="Statistics">
+          <div className="grid items-start gap-3 lg:grid-cols-[1fr_2fr]">
+            <div className="grid grid-cols-2 gap-3">
+              <Figure href="/assets" label="Paid in all, so far" n={rupees(home.figures.total)} small />
+              <Figure href="/repairs" label={`Paid for repairs in ${home.figures.year}`} n={rupees(home.figures.spent)} small />
+              <Figure href="/repairs" label={`Repairs closed in ${home.figures.year}`} n={home.figures.closed} small />
+              <Figure href="/repairs" label="Reported this month" n={home.figures.month} small />
+            </div>
+            <Rows>
+              <Row small><b>Reported most in {home.figures.year}</b><span className="text-muted-foreground">How often, and what was paid</span></Row>
+              {home.figures.most.map((x) => <Row key={x.id} small><Link href={`/asset?id=${x.id}`} className="font-semibold hover:text-primary hover:underline">{x.name}</Link><span className="tabular-nums">{x.n === 1 ? "once" : `${x.n} times`}, {rupees(x.paid)}</span></Row>)}
+              {!home.figures.most.length && <Nothing text="No repair has been reported this year." />}
+            </Rows>
+          </div>
+        </Section>}
         {home.sent ? <SentList sent={home.sent} /> : (
           <div className="grid items-start gap-6 lg:grid-cols-[2fr_1fr]">
             <div className="flex min-w-0 flex-col gap-6">
@@ -56,11 +71,11 @@ export default function HomePage() {
   );
 }
 
-function Figure({ href, label, n }: { href: string; label: string; n: number }) {
+function Figure({ href, label, n, small }: { href: string; label: string; n: number | string; small?: boolean }) {
   return (
     <Link href={href} className="rounded-xl bg-card px-4 py-3 shadow-xs ring-1 ring-foreground/10 transition-colors hover:bg-muted/50">
       <span className="block text-xs font-medium text-muted-foreground">{label}</span>
-      <span className="block text-2xl font-semibold tabular-nums">{n}</span>
+      <span className={`block font-semibold tabular-nums ${small ? "text-lg" : "text-2xl"}`}>{n}</span>
     </Link>
   );
 }

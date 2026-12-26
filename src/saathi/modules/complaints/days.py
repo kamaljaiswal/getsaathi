@@ -79,6 +79,8 @@ def _on(day: int, month: int | None, today: date, year: int | None = None) -> da
 
 
 CLOCK = re.compile(r"(?<![\d/.:-])(\d{1,2})(?:[:.](\d{2}))?\s*(a\.?m\b|p\.?m\b|o.?clock|baje|bje|gante|gantege|बजे|ಗಂಟೆ)?", re.IGNORECASE)
+NEXT = r"(?=\s*(?:$|[.,!?]|on\b|tomorrow|today|sharp|only|for\b|mon|tue|wed|thu|fri|sat|sun))"
+AT = re.compile(r"\b(?:at|by|around)\s+(\d{1,2})" + NEXT, re.IGNORECASE)      # "tomorrow at 11": the hour, with no word after it
 MORNING = set("morning subah subha savere belagge beligge सुबह ಬೆಳಗ್ಗೆ ಬೆಳಿಗ್ಗೆ".split())
 LATE = set("afternoon evening shaam sham dopahar madhyahna sanje शाम दोपहर ಮಧ್ಯಾಹ್ನ ಸಂಜೆ".split())
 
@@ -86,6 +88,7 @@ LATE = set("afternoon evening shaam sham dopahar madhyahna sanje शाम द�
 def find_time(text: str) -> time | None:
     """The one hour they name: "11 baje", "4.30 pm". Without am or pm it is a working hour, 8 to 7. In doubt None. They see it before their yes."""
     found, words = set(), set(split(text))
+    text = AT.sub(r" \1 baje ", text)
     for hour, minute, mark in CLOCK.findall(text):
         h, m, mark = int(hour), int(minute or 0), mark.lower().replace(".", "")
         if not mark and not (minute and ":" in text) or h > 23 or m > 59:

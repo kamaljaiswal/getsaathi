@@ -8,6 +8,7 @@ export type Sent = { id: number; title: string; status: string; text: string };
 export type Home = {
   day: string; hour: number; question: Question | null;
   counts?: { assets: number; open: number; ending: number; uncovered: number };   // managers
+  figures?: { year: number; total: number; spent: number; closed: number; month: number; most: { id: number; name: string; n: number; paid: number }[] };      // managers
   needs?: Need[]; coming?: Coming[]; changed?: { at: string; text: string }[];   // managers
   sent?: Sent[];                                                                 // staff
 };
@@ -28,8 +29,10 @@ export type Money = {
 };
 export type Asset = State & {
   id: number; tag: string; name: string; place: string; photo: string | null; call: string | null; why: string; papers: Paper[]; open: Repair[]; closed: Repair[]; spent?: number; money?: Money;
+  model: string; serial: string; bought: string | null; life: Moment[];
   retired: Gone | null; category: string; keeper: string; checks: Seen[]; keeper_id?: number | null; people?: { id: number; name: string }[]; categories?: string[];      // the last three: for admins
 };
+export type Moment = { on: string; what: string; tone: string; amount?: number | null };       // the amount: for admins
 export type Seen = { says: string; tone: string; by: string; on: string };
 export type Finding = "here" | "moved" | "missing" | "damaged";
 export type CheckLine = { asset: number; tag: string; name: string; place: string; category: string; keeper: string; found: Finding | null; says: string; note: string; by: string; at: string; settled: string };

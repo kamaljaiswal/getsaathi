@@ -41,10 +41,11 @@ def _cover(r: dict) -> dict:
 
 
 def load(owner_url: str, path: Path, prefix: str = "console", visitor: str | None = None, today: date | None = None,
-         hours: int | None = None, real: dict[str, str] | None = None) -> int:
+         hours: int | None = None, real: dict[str, str] | None = None, history: bool = False) -> int:
     """Everybody's address is "<prefix>:<key>", so a sample person can never be a real phone. Returns the tenant.
 
     hours: how long it is kept. real: addresses of real people instead; whoever is not in it gets no messages.
+    history: also its made-up repairs of the past, for the simulation.
     """
     place = read(path)
     address = lambda key: real.get(key) if real is not None else f"{prefix}:{key}"  # noqa: E731
@@ -70,6 +71,10 @@ def load(owner_url: str, path: Path, prefix: str = "console", visitor: str | Non
             new("insert into contract (tenant, asset, vendor, kind, starts, ends, parts, covers_rest, exclusions, cost)"
                 " values (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)", t, assets[k["asset"]], vendors[k["vendor"]], k["kind"],
                 after(k.get("starts")), after(k["ends"]), json.dumps(k.get("parts", {})), k.get("covers_rest"), k.get("exclusions"), k.get("cost"))
+        for r in place.get("history", []) if history else []:
+            new("insert into complaint (tenant, asset, problem, raised_by, vendor, status, amount, created_at, told_at, closed_at)"
+                " values (%s,%s,%s,%s,%s,'closed',%s, %s::date + time '10:00', %s::date + time '10:05', %s::date + time '16:00')",
+                t, assets[r["asset"]], r["problem"], staff[r["by"]], vendors.get(r.get("vendor")), r.get("cost"), after(r["reported"]), after(r["reported"]) if r.get("vendor") else None, after(r["closed"]))
         for f in place.get("answers", []):
             c.execute("insert into faq (tenant, question, answer) values (%s, %s, %s)", (t, f["question"], f["answer"]))
     return t

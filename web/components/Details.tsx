@@ -1,6 +1,6 @@
 "use client";
 import { type FormEvent, useState } from "react";
-import { Nothing, Row, Rows, Section, Tone } from "@/components/page";
+import { Row, Rows, Section } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
@@ -10,7 +10,7 @@ import type { Page } from "@/lib/usePage";
 
 export const BOX = "h-10 w-full rounded-lg border border-input bg-card px-3 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-60";
 
-/** What it is, who keeps it and when somebody last saw it. An admin may correct it. */
+/** What it is, its serial number, who keeps it and when somebody last saw it. An admin may correct it. */
 export function Details({ asset: a, on }: { asset: Asset; on: Page }) {
   const [open, setOpen] = useState(false);
   const save = (e: FormEvent<HTMLFormElement>) => {
@@ -24,12 +24,15 @@ export function Details({ asset: a, on }: { asset: Asset; on: Page }) {
   };
   const blank = <span className="text-muted-foreground">Not recorded</span>;
   return (
-    <div className="grid items-start gap-6 lg:grid-cols-2">
       <Section title="Details" action={a.people && !a.retired && <Button variant="outline" onClick={() => setOpen(!open)}>{open ? "Cancel" : "Edit details"}</Button>}>
         {!open ? <Rows>
           <Row small><span>Category</span><span>{a.category || blank}</span></Row>
           <Row small><span>Place</span><span>{a.place || blank}</span></Row>
           <Row small><span>Kept by</span><span>{a.keeper || blank}</span></Row>
+          <Row small><span>Model</span><span>{a.model || blank}</span></Row>
+          <Row small><span>Serial number</span><span>{a.serial || blank}</span></Row>
+          <Row small><span>Bought</span><span>{a.bought || blank}</span></Row>
+          <Row small><span>Last check</span><span>{a.checks[0] ? `${a.checks[0].says}, ${a.checks[0].on}` : "Not checked yet"}</span></Row>
         </Rows> : <Card className="px-5 shadow-xs"><form onSubmit={save}>
           <FieldGroup className="grid gap-4 sm:grid-cols-2">
             <Field><FieldLabel htmlFor="name">Name</FieldLabel><Input id="name" name="name" required minLength={2} maxLength={80} defaultValue={a.name} /></Field>
@@ -44,12 +47,5 @@ export function Details({ asset: a, on }: { asset: Asset; on: Page }) {
           <Button type="submit" className="mt-5" disabled={on.busy}>Save</Button>
         </form></Card>}
       </Section>
-      <Section title="Last checks">
-        <Rows>
-          {a.checks.map((x, i) => <Row key={i} small><Tone tone={x.tone}>{x.says}</Tone><span className="text-muted-foreground">{x.by}, {x.on}</span></Row>)}
-          {!a.checks.length && <Nothing text="Nobody has checked this one yet." />}
-        </Rows>
-      </Section>
-    </div>
   );
 }

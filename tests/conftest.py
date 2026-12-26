@@ -29,10 +29,11 @@ def _database():
 
 
 @pytest.fixture
-def gym(_database):
+def gym(_database, monkeypatch):
     """The sample gym, in tables made as the real app makes them. Gives the tenant's id."""
     from agentkit.storage import db, schema
-    from saathi.app import sample
+    from saathi.app import sample, web
+    monkeypatch.setattr(web, "HISTORY", False)           # a visitor's copy starts with no repairs, unless a test wants them
     from saathi.app.settings import settings
     from saathi.app.wiring import MODULES
     cfg = settings()

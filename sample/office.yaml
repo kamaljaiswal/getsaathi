@@ -22,6 +22,22 @@ contracts:
   - {asset: L11, vendor: laptopcare, kind: warranty, starts: -400, ends: 330, parts: {battery: false}, covers_rest: true}
   - {asset: P1, vendor: printwell, kind: amc, starts: -353, ends: 12, covers_rest: true, cost: 4500}
 
+history:                         # repairs of the past, only in the simulation
+  - {asset: P1, problem: paper jam, by: farhan, vendor: printwell, reported: -160, closed: -158, cost: 0}
+  - {asset: P1, problem: faded print, by: anita, vendor: printwell, reported: -20, closed: -17, cost: 900}
+  - {asset: L12, problem: keyboard keys stuck, by: anita, vendor: laptopcare, reported: -90, closed: -86, cost: 1500}
+
+tour:                            # the life of one thing, step by step. say: what to write, and as whom
+  - {stage: Buy and register, who: anita, say: "we got a new projector, it is in the meeting room", then: "Saathi gives it a tag. Say yes."}
+  - {stage: Cover, who: anita, say: "the projector has a warranty from LaptopCare for 1 year from today, nothing left out", then: "Check the dates it read, then say yes."}
+  - {stage: Assign, who: anita, say: "what does Farhan keep?", then: "To name a keeper, open the thing in the admin panel and press Edit details."}
+  - {stage: Track, page: checks, then: "In the admin panel, start an asset check and mark what is here, moved, missing or damaged."}
+  - {stage: Report a fault, who: farhan, say: "the projector is not turning on", then: "It finds the warranty and asks before it tells the vendor. Say yes."}
+  - {stage: Vendor visit, who: laptopcare, say: "tomorrow at 11", then: "The day is read back. Say yes, and everybody hears it."}
+  - {stage: Repair and close, who: laptopcare, say: "it is repaired", then: "Say yes. Farhan is asked if it works, and Anita what it cost."}
+  - {stage: Cost and statistics, who: anita, say: "how much did we spend on repairs this year?", then: "Code adds it up. Home in the admin panel shows the same figures."}
+  - {stage: Retire, who: anita, say: "we sold the projector for 9000", then: "Say yes. Its history stays under Retired on the Assets page."}
+
 answers:
   - {question: "What should I do if something gives a spark or a burning smell?", answer: "Stop using it, keep people away and tell the manager at once. Do not try to repair it."}
   - {question: "Where is the main power switch?", answer: "The main switch is beside the front door."}

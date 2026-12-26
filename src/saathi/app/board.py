@@ -1,5 +1,5 @@
 """What a manager sees at a glance: each thing we look after, its paper, and its repair. Read only."""
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
 
 from agentkit.identity import Caller
 from agentkit.storage import db
@@ -30,11 +30,12 @@ async def board(c, manager: Caller) -> dict:
             "problem": broken.problem if broken else None,
             "stands": complaints.progress(broken, firms.get(broken.vendor)) if broken else None})
     closed = [x for x in reports if x.status == "closed"]
+    lately = [x for x in closed if x.closed_at > datetime.now(timezone.utc) - timedelta(days=1)]      # older ones are history, not this story
     who = {p.id: p.name for p in await people.everyone(c)}
-    going = [*(x for x in reports if x.status not in ("closed", "cancelled")), *closed[:1]]      # and the last one done
+    going = [*(x for x in reports if x.status not in ("closed", "cancelled")), *lately[:1]]      # and the last one done
     repairs = [{"name": names.get(x.asset, ""), "problem": x.problem, "by": who.get(x.raised_by, ""), "vendor": firms.get(x.vendor),
                 "status": x.status, "visit": complaints.progress(x, firms.get(x.vendor)) if x.status == "visit" else None} for x in going[:4]]
     return {"things": things, "repairs": repairs, "broken": len(open_now), "ending": sum(t["soon"] for t in things),
-            "spent": f"{sum(x.amount or 0 for x in closed):,.0f}",
+            "spent": f"{sum(x.amount or 0 for x in closed):.0f}",
             "closed": [{"name": names.get(x.asset, ""), "problem": x.problem, "vendor": firms.get(x.vendor),
-                        "paid": None if x.amount is None else f"{x.amount:,.0f}"} for x in closed[:5]]}
+                        "paid": None if x.amount is None else f"{x.amount:.0f}"} for x in closed[:5]]}

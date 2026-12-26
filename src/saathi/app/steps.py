@@ -234,7 +234,7 @@ class Conversation:
             say(turn, CHANGED)
         elif later:
             say(turn, NEXT)
-        looked_up = any(call["tool"] in ("complaints_mine", "complaints_cost") for call in policy.calls.get() or [])
+        looked_up = any(call["tool"].startswith(("complaints_mine", "complaints_cost", "stats_")) for call in policy.calls.get() or [])
         replies.from_agents(turn, draft, looked_up)
         if turn.failed:                                  # if this message got as far as a draft, say that, not that all failed
             begun = changed or later or draft and draft.turn == turn.message.id

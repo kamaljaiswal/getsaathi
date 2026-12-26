@@ -56,7 +56,7 @@ def test_which_one_then_the_vendor_is_told_after_the_yes(gym, run, play):
         assert await play.report("treadmill", "not starting") == (
             "Which one: Treadmill 1 by the window, Treadmill 2 in the middle or Treadmill 3 near the door?")
         assert await play.say("is the hall ac under amc?") is None
-        assert await play.say("mooru") == ("Treadmill 3: not starting. It is under FitWorld's warranty until 30 June, except the belt. "
+        assert await play.say("mooru") == ("Treadmill 3: not starting. It is under FitWorld's warranty until 30 June 2027, except the belt. "
                                            "Shall I tell FitWorld?")
         assert await saved(gym) == []
         told = await play.yes()

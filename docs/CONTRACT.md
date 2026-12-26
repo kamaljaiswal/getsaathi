@@ -74,7 +74,7 @@ def which(options: list[Asset]) -> str                      # "Which one: Treadm
 Decision(answer: "covered" | "unsure" | "choose" | "none", contract: Contract | None, vendor: Vendor | None, options: tuple[Vendor, ...])
 Contract(id, asset, vendor, kind, starts, ends, parts: dict, covers_rest: bool | None, exclusions: str | None)
 async def decide(c, asset: int, part: str | None) -> Decision
-def phrase(d: Decision, part: str | None) -> str            # "It is under FitWorld's warranty until 30 June, except the belt."
+def phrase(d: Decision, part: str | None) -> str            # "It is under FitWorld's warranty until 30 June 2027, except the belt."
 async def ending(c, within: int) -> list[Contract]
 # complaints
 Complaint(id, asset, problem, part, raised_by, also, vendor, contract, covered, status, visit_day, amount, created_at, told_at, closed_at)
@@ -84,7 +84,7 @@ async def open_on(c, asset: int) -> Complaint | None;  async def recent(c, me: C
 
 **Tools:** `assets_card(words)`; `cover_check(words, part="")`; `cover_due(days=30)`; `complaints_mine()`; `complaints_report(machine, problem="", part="")`. Reads return short facts as text. `complaints_report` calls `drafts.start(c, me, "complaints.report", {"words", "problem", "part", "said"})` and returns `DONE`. `assets_register(name="", place="")` and `cover_record(thing="", kind="", vendor="", until="", since="", left_out="")` work the same way with `assets.register` and `cover.record`; called again, they add to the draft that is open. Code, not the model, works out the dates and the tag.
 
-**`complaints.report`** asks, in order: which machine (none found, or several); what is wrong, if empty or vague ("problem", "kharab"); if it is already reported and open, "Ravi already reported this. Shall I add you to it?". Its summary for a covered or unsure machine whose vendor agreed to messages: "Treadmill 3: not starting. It is under FitWorld's warranty until 30 June, except the belt. Shall I tell FitWorld?" No cover: "Hall fan: not working. I found no warranty or AMC for it. Shall I save it and tell Suresh?" Vendor has not agreed: save it, and say to call them.
+**`complaints.report`** asks, in order: which machine (none found, or several); what is wrong, if empty or vague ("problem", "kharab"); if it is already reported and open, "Ravi already reported this. Shall I add you to it?". Its summary for a covered or unsure machine whose vendor agreed to messages: "Treadmill 3: not starting. It is under FitWorld's warranty until 30 June 2027, except the belt. Shall I tell FitWorld?" No cover: "Hall fan: not working. I found no warranty or AMC for it. Shall I save it and tell Suresh?" Vendor has not agreed: save it, and say to call them.
 On yes: the row; the vendor's message with place, machine and problem and the question "Which day can you come?"; "Done. I have told FitWorld." to the reporter; a line to each other manager.
 
 ## agentkit agents and sarvam (Agents)

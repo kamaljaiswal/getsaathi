@@ -11,7 +11,7 @@ from agentkit.mcp import policy
 from agentkit.mcp.server import DONE
 from agentkit.storage.db import tx
 from saathi.modules import people
-from saathi.modules.assets import leaving, profile, queries, rules
+from saathi.modules.assets import buying, leaving, profile, queries, rules
 from saathi.modules.assets.register import on_record, tidy
 
 router = FastMCP("assets", mask_error_details=True)
@@ -32,6 +32,7 @@ async def card(
         found = rules.find(words, await queries.everything(c)) if words.strip() and not gone else []
         kept = (await profile.profiles(c))[found[0].id] if len(found) == 1 else None
         keeper = next((p.name for p in await people.everyone(c) if kept and p.id == kept.keeper), None)
+        plate = (await buying.all_bought(c))[found[0].id] if len(found) == 1 else None
     if not words.strip():
         return "No machine was named."
     if not found:
@@ -42,7 +43,8 @@ async def card(
     place = f" Place: {a.place}." if a.place else ""
     names = f" Also called: {', '.join(a.also_called)}." if a.also_called else ""
     kind = f" Kind: {kept.category}." if kept.category else ""
-    return f"{a.name}, tag {a.tag}.{place}{kind}{f' Kept by: {keeper}.' if keeper else ''}{names}"
+    made = "".join(f" {k}: {plate[f]}." for k, f in (("Model", "model"), ("Serial number", "serial")) if plate[f])
+    return f"{a.name}, tag {a.tag}.{place}{kind}{f' Kept by: {keeper}.' if keeper else ''}{made}{names}"
 
 
 @router.tool(name="list", meta={"roles": ["staff", "manager"], "kind": "read"})

@@ -12,6 +12,9 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { api, gone, type Paper, rupees } from "@/lib/api";
 import { usePage } from "@/lib/usePage";
+import { cn } from "@/lib/utils";
+
+const DOT: Record<string, string> = { good: "bg-success-foreground", warn: "bg-warning-foreground", bad: "bg-danger-foreground", grey: "bg-muted-foreground/50" };
 
 export default function AssetPage() {
   return <Suspense><One /></Suspense>;                       // the id is only known in the browser
@@ -41,19 +44,24 @@ function One() {
           </Rows>
         </Section>}
         <div className="grid items-start gap-6 lg:grid-cols-2">
+          <div className="flex min-w-0 flex-col gap-6">
           <Section title="What is covered" action={!a.retired && <Button variant="outline" disabled={on.waiting} onClick={() => on.act(() => api.cover(a.id))}>Add warranty or AMC</Button>}>
             {a.papers.map((p, i) => <PaperCard key={i} p={p} />)}
             {!a.papers.length && <Rows><Nothing text="No warranty or AMC is on record." /></Rows>}
           </Section>
-          <Section title="History">
+          <Details key={a.id} asset={a} on={on} />
+          </div>
+          <Section title="History" sub={a.people ? undefined : "Of the repairs, only those you reported."}>
             <Rows>
-              {a.closed.map((x) => <RepairCard key={x.id} x={x} on={on} here />)}
-              {!a.closed.length && <Nothing text="No finished repairs yet." />}
-              {a.spent !== undefined && <Row><span>Repairs so far</span><b>{rupees(a.spent)}</b></Row>}
+              {a.life.map((e, i) => <Row key={i} small>
+                <div className="flex min-w-0 flex-1 basis-52 items-start gap-3"><span aria-hidden className={cn("mt-1.5 size-2.5 shrink-0 rounded-full", DOT[e.tone] ?? DOT.grey)} />
+                  <span className="min-w-0 break-words"><span className="block text-xs text-muted-foreground">{e.on}</span>{e.what}</span></div>
+                {e.amount != null && <b className="tabular-nums">{rupees(e.amount)}</b>}
+              </Row>)}
+              {!a.life.length && <Nothing text="Nothing has been recorded yet." />}
             </Rows>
           </Section>
         </div>
-        <Details key={a.id} asset={a} on={on} />
         {a.money && <Cost asset={a.id} money={a.money} on={on} />}
         {a.people && <Section title={a.retired ? "Bring it back" : "Retire"}>
           <Rows><Row><span className="text-muted-foreground">{a.retired ? "Retired by mistake, or found again? Put it back on the list." : "Sold, scrapped, given away or lost? It leaves the list, and its history is kept."}</span>

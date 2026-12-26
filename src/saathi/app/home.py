@@ -7,7 +7,7 @@ from agentkit.identity import Caller
 from agentkit.storage import db
 from saathi.app import assets as lines
 from saathi.app.repairs import day, reach, remind
-from saathi.modules import assets, complaints, cover, people, vendors
+from saathi.modules import assets, complaints, cover, people, stats, vendors
 
 NO_REPLY = 2                     # days until a silent vendor needs a reminder
 AHEAD = 90                       # days
@@ -53,10 +53,20 @@ async def home(c, me: Caller) -> dict:
     changed += [(x.told_at, f"{firms[x.vendor].name} was told about {names[x.asset]}") for x in reports if x.vendor and is_today(x.told_at)]
     changed += [(x.created_at, f"{who.get(x.raised_by, 'Somebody')} reported {names[x.asset]}: {x.problem}") for x in reports if is_today(x.created_at)]
     every = await lines.everything(c, me)
-    counts = {"assets": len(every), "open": sum(x.status not in ("closed", "cancelled") for x in reports),
+    counts = {"assets": len(every), "open": len(await complaints.unfinished(c, me)),
               "ending": sum(a["ending"] for a in every), "uncovered": sum(not a["cover"] for a in every)}
-    return out | {"counts": counts, "needs": needs, "coming": [{"when": _when((d - today).days, d), "title": t, "text": s, "asset": a} for d, t, s, a in coming[:8]],
+    total = sum(a["total"] for a in every)
+    return out | {"counts": counts, "figures": await _figures(c, me, today) | {"total": total}, "needs": needs, "coming": [{"when": _when((d - today).days, d), "title": t, "text": s, "asset": a} for d, t, s, a in coming[:8]],
                   "changed": [{"at": f"{at.astimezone(zone):%H:%M}", "text": t} for at, t in sorted(changed, reverse=True)[:12]]}
+
+
+async def _figures(c, me: Caller, today: date) -> dict:
+    """The same counting as in the chat."""
+    found = await stats.everything_repaired(c, me)
+    year = [x for x in found if x.closed and x.closed.year == today.year]
+    return {"year": today.year, "spent": float(sum(x.amount or 0 for x in year)), "closed": len(year),
+            "month": sum((x.reported.year, x.reported.month) == (today.year, today.month) for x in found),
+            "most": [{"id": id, "name": name, "n": n, "paid": float(paid)} for id, name, n, paid in stats.most_repaired([x for x in found if x.reported.year == today.year])]}
 
 
 def _need(x, name: str, firm, who: dict, today: date, zone) -> dict | None:

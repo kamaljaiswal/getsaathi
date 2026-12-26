@@ -32,7 +32,7 @@ async def everyone(t, text, who):
 def test_the_whole_story(gym, run):
     async def work():
         t = await told(gym)
-        assert await t.say("tuesday", who="fitworld") == ["Treadmill 3 at Pragati Gym: you come on Tuesday, 29 December. Is that right?"]
+        assert await t.say("tuesday", who="fitworld") == ["Treadmill 3, Pragati Gym. You will come on Tuesday, 29 December. Is that right?"]
         assert (await saved(gym))[0]["status"] == "told"                 # nothing before their yes
         got = await everyone(t, "haan", "fitworld")
         assert got["ravi"] == got["suresh"] == ["FitWorld will come for Treadmill 3 on Tuesday, 29 December."]
@@ -142,7 +142,7 @@ def test_two_repairs_with_one_vendor(gym, run):
             await c.execute("insert into complaint (tenant, asset, problem, raised_by, vendor, status) select %s, a.id, 'noisy', p.id, v.id, 'told'"
                             " from asset a, person p, vendor v where a.tag = 'T1' and p.name = 'Suresh' and v.name = 'FitWorld'", (gym,))
         assert await t.say("tuesday", who="fitworld") == ["Which one: Treadmill 1 by the window or Treadmill 3 near the door?"]
-        assert "Treadmill 1 at Pragati Gym" in (await t.say("the one by the window", who="fitworld"))[0]
+        assert "Treadmill 1, Pragati Gym" in (await t.say("the one by the window", who="fitworld"))[0]
         await t.say("yes", who="fitworld")
         assert [r["status"] for r in await saved(gym)] == ["told", "visit"]
     run(work())

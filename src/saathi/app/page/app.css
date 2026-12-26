@@ -103,6 +103,18 @@ td small { display: block; color: var(--soft); font-size: 14px; }
 .chats:not(.with-english) .english, .chats:not(.with-steps) .did { display: none; }
 .views { display: flex; flex-wrap: wrap; gap: 6px 18px; justify-content: flex-end; color: var(--soft); font-size: 14px; margin: 0 0 8px; }
 .views input { accent-color: var(--brand); vertical-align: -2px; }
+.tour { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px 18px; margin-bottom: 10px; }
+.tour h2 { font-size: 15px; margin-bottom: 8px; }
+.tour ol { list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.tour ol button { min-height: 36px; padding: 4px 12px; border: 1px solid var(--line); border-radius: 999px; background: none; color: var(--soft); font-size: 13px; }
+.tour ol button.done { color: var(--ink); }
+.tour ol button.done::before { content: "\2713  "; color: var(--brand); font-weight: 700; }
+.tour ol button[aria-current] { border-color: var(--brand); color: var(--ink); font-weight: 600; }
+.tour .step { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.tour .step > button { min-height: 44px; background: var(--brand); color: var(--on-brand); border: 0; border-radius: 10px; padding: 0 16px; font-weight: 600; }
+.tour .step p { margin: 0; flex: 1 1 320px; }
+.tour .step b { display: block; }
+.tour .step span { color: var(--soft); font-size: 14px; }
 .journey { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px 18px; margin-bottom: 10px; }
 .journey h2 { font-size: 15px; margin-bottom: 8px; }
 .repair + .repair { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 10px; }

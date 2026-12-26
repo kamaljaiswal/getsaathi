@@ -12,7 +12,7 @@ Built for the Sarvam Year-End Hackathon 2026, track **Stop Procrastinating**.
 ravi>     treadmill is not starting
 Saathi:   Which one: Treadmill 1 by the window, Treadmill 2 in the middle or Treadmill 3 near the door?
 ravi>     mooru
-Saathi:   Treadmill 3: not starting. It is under FitWorld's warranty until 30 June, except the belt.
+Saathi:   Treadmill 3: not starting. It is under FitWorld's warranty until 30 June 2027, except the belt.
           Shall I tell FitWorld?
 ravi>     haudu
 Saathi:   Done. I have told FitWorld.
@@ -49,6 +49,8 @@ The places, their people and their vendors are made up. Nothing can reach a real
 
 ### A story to try
 
+**The life of one asset, step by step** at the top of the simulation leads through nine steps, from buying to retiring. Press a step, and it writes the message for you.
+
 The strip above the chats shows each repair from **Reported** to **Closed**, and whose turn is next.
 
 | Who | Writes | What happens |
@@ -67,6 +69,8 @@ The strip above the chats shows each repair from **Reported** to **Closed**, and
 - **Adding things:** by telling it in a chat or the panel, or by a photo of the warranty card or AMC paper, with a manager's yes.
 - **Asset checks:** an admin starts a check of everything, one category or one place. Anyone signed in marks each thing as here, moved, not found or damaged. Damaged opens the usual repair question; a new place is saved only when an admin says so. The result can be downloaded as a CSV.
 - **Retiring things:** an admin says in the chat or the panel that something was sold, scrapped, given away or lost. It leaves the list, its history and tag stay, and it can be brought back.
+- **Statistics:** an admin asks "how much did we spend on repairs this year?", "which vendor has the most open repairs?" or "what does Ravi keep?". Code counts, never the model, and Home in the panel shows the same figures. Staff never see money.
+- **One page for each asset:** cover, details, serial number, cost, and one history from the day it was bought to the day it left.
 - **Guidance:** written answers (one at a time or from a CSV file) and documents (PDF, text or Markdown) added on the panel's Guidance page.
 - **Voice:** reporting a fault and naming a visit day by talking.
 - **WhatsApp:** text works with a real number.
@@ -144,7 +148,7 @@ flowchart LR
 | Agent | Looks after |
 |---|---|
 | [Service](src/saathi/app/agents/service.yaml) | faults, repairs, vendors' visits, cancelling a report |
-| [General](src/saathi/app/agents/general.yaml) | questions: where a thing is, what covers it, what it cost, and the place's guidance |
+| [General](src/saathi/app/agents/general.yaml) | questions: where a thing is, what covers it, what it cost, statistics, and the place's guidance |
 | [Records](src/saathi/app/agents/records.yaml) | new things, warranties and AMCs, renewals, retiring a thing |
 
 One message can need two agents: each does its part and hands the rest over. Voice calls use a separate Sarvam voice agent.
@@ -190,7 +194,7 @@ src/agentkit/         the reusable part: agents, MCP server, queue, sign-in, Wha
 src/saathi/app/       the app: chat steps, web pages, panel API, voice tools
 src/saathi/app/agents/    one YAML file for each agent, and the rules they share
 src/saathi/modules/   one folder for each subject:
-    people  vendors  assets  cover  complaints  checks  guidance  retire
+    people  vendors  assets  cover  complaints  checks  guidance  retire  stats
 web/                  the admin panel, in Next.js
 voice/                how the Sarvam voice agent is set up
 sample/               made-up places to try

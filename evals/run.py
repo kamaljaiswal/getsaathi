@@ -69,7 +69,7 @@ async def main() -> int:
                     agent = answer.pass_to
                     await app.agents[agent].answer(me, talk)
                 tool = next((c["tool"] for c in seen if c["tool"] != "desk_pass_on"), None)
-            ok = agent in want and tool == case.get("tool") if "tool" in case else label in want
+            ok = agent in want and (tool in case["tool"] if isinstance(case.get("tool"), list) else tool == case.get("tool")) if "tool" in case else label in want
             return ok, f"{'ok  ' if ok else 'MISS'} {time.time() - start:4.1f}s  {agent:9} {tool or '-':18} {case['say']}"
 
     cases = yaml.safe_load((ROOT / "evals" / "messages.yaml").read_text())
