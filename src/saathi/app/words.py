@@ -37,7 +37,8 @@ anna akka ree ri eega
 COMMON = {
     "en": set("""the is are not it was has have near under what which when who please can does did and but with this there
         third second first window door middle working broken leaking starting stopped making tell need any yesterday today list all show items machines repairs spend spent our
-        send my your give want could would how why from for of i""".split()),
+        send my your give want could would how why from for of i
+        we a an new bought got sold brought broke fell down two""".split()),
     "hi": set("""hai hain nahi nahin nahee ho raha rahi rahe gaya gayi kya kab kaun kaunsa kahan kharab chalu chal band karo kardo
         haan haanji theek thik wala wali paas ke ka ki mein aur mera hua hui tha bhai pani awaaz aawaz bata batao dusra teesra
         pehla bilkul abhi kal aaj kyun mat

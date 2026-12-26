@@ -1,7 +1,8 @@
 """New things, warranties and AMCs, told in a chat: the real graph, tools and tables, and a scripted model."""
-from agentkit.storage import db
-
+import pytest
 from test_steps import talk
+
+from agentkit.storage import db
 
 ROUTES = [(r"^no,|^actually", "correction"), (r"till|colour", "details"), (r"new|generator|bench|amc|warranty|cycle", "records"), (r"broken", "service")]
 CHAT = [(r"generator.*powerco", ("cover_record", {"thing": "generator", "kind": "warranty", "vendor": "PowerCo", "until": "2 years"})),
@@ -141,3 +142,21 @@ def test_a_renewal_goes_on_with_the_same_vendor_from_the_day_after(gym, run):
 def test_same_as_before_is_no_company(gym, run):
     _, got = chat(gym, run, "add an amc", "water purifier", "same as before")
     assert got[2][-1] == "With whom is the AMC for Water purifier?"
+
+
+PAPER = {"thing": "bench press", "kind": "warranty", "vendor": "FitWorld", "until": "2 years", "since": "from today"}
+
+
+@pytest.mark.parametrize("second, papers", [
+    ({}, 1), ({"thing": ""}, 1), ({"since": "", "until": "2 years from today"}, 1), ({"vendor": "Fit World", "kind": "guarantee"}, 1), ({"until": "", "since": ""}, 1),
+    ({"kind": "amc"}, 2), ({"vendor": "CoolCare"}, 2), ({"until": "5 years"}, 2), ({"thing": "squat rack"}, 2)])
+def test_one_paper_told_twice_in_a_message_is_asked_about_once(gym, run, second, papers):
+    """Seen with the real model: after "Saved" the same question came again."""
+    async def work():
+        t = await talk(chat=[(r"two years", [("cover_record", PAPER), ("cover_record", PAPER | second)])])
+        t.app.router.rules = [(r"years", "records")]
+        assert await t.say("the bench press has a warranty for two years", "suresh") == ["Is any part left out of the warranty?"]
+        await t.say("nothing", "suresh")
+        got = await t.say("yes", "suresh")
+        assert "Saved: Bench press" in got[0] and len(got) == papers
+    run(work())

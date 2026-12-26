@@ -22,6 +22,7 @@ BUSY = (429, 503)                # the only failures worth another try
 WAITS = (1, 3, 5)                # seconds before each: the key is shared by all who write at the same time
 PLAIN_CALL = re.compile(r"</?\s*(function|tool_call|tool_response|parameter)\b", re.IGNORECASE)
 THINKING = re.compile(r"<think>.*?(</think>|\Z)", re.DOTALL)
+SAY_IT = "Now answer the person in words, from what you have looked up."
 USE_TOOLS = "Call a tool only through the tool interface. Never write a tool call as words."
 
 
@@ -97,7 +98,7 @@ class _Run(AgentMiddleware):
     def __init__(self, manifest: Manifest, taken: set[str]):
         super().__init__()
         self.manifest, self.taken = manifest, taken          # taken: desks that are not to be asked (again)
-        self.calls, self.wrote_plain = 0, False
+        self.calls, self.wrote_plain, self.silent = 0, False, False
         self.ended, self.looked, self.pass_to, self.focus = False, False, None, ""
         self.passed, self.again, self.seen = False, False, set()   # handed over; asked the same twice; look-ups made
 
@@ -183,7 +184,12 @@ class _Run(AgentMiddleware):
                     request = request.override(system_message=SystemMessage(f"{request.system_message.text}\n\n{USE_TOOLS}"))
                     continue
                 text = ""
-            response.result[-1] = said.model_copy(update={"content": self._without_tool_talk(text)})
+            text = self._without_tool_talk(text)
+            if not text and not said.tool_calls and self.looked and not self.silent:      # it looked something up and said nothing
+                self.silent = True
+                request = request.override(system_message=SystemMessage(f"{request.system_message.text}\n\n{SAY_IT}"), tools=[])
+                continue
+            response.result[-1] = said.model_copy(update={"content": text})
             return response
 
 

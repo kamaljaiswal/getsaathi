@@ -13,7 +13,14 @@ What people write, who answers, and the exact reply. These are real runs from 26
 | General agent | Questions: status, cover, costs, statistics, guidance |
 | Code | A yes or no, danger, everything vendors write, and all saving and sending. No agent can save or send by itself |
 
-A router, a small model, picks the agent. An agent can use only the tools that the person's role allows. Most of this runs in the same way on WhatsApp and in the simulation. In WhatsApp the asset is in bold, lists have points, and "typing" shows for up to 25 seconds while the answer is written. Replies are written in English and translated on the way out, so scenario 14 shows some replies before their translation.
+Each module brings the know-how for its own tools as a [skill](CONTRACT.md), which the agent reads. A router, a small model, picks the agent. An agent can use only the tools that the person's role allows. Most of this runs in the same way on WhatsApp and in the simulation. In WhatsApp the asset is in bold, lists have points, and "typing" shows for up to 25 seconds while the answer is written. Replies that code writes are in English and are translated on the way out, so scenario 14 shows some before their translation.
+
+**Another kind of place** needs one file and no code. The same agents ran the same kind of talks in a made-up office, where a thing is a "device" and the examples are about laptops:
+
+| | Gym | Office |
+|---|---|---|
+| "hello" | For example: treadmill 3 is not starting. | For example: laptop 11 is not starting. |
+| "where is the helicopter?" | I found no machine called helicopter on record. | I can only help with the devices, repairs, warranties, AMCs, vendors, and guidance for this place. |
 
 ## The gaps that matter most
 
@@ -34,8 +41,8 @@ None of these six is built yet. The rule for each is the same: one question, at 
 |---|---|---|---|
 | Suresh, admin | CCTV camera not working | Service agent: `complaints_report` | CCTV camera: not working. I found no warranty or AMC for it. Shall I note this fault? |
 | Suresh, admin | yes | Code | Done. I have noted the fault. No vendor has been told yet. Name one, such as FitWorld or CoolCare, and I will ask them to repair it. |
-| Suresh, admin | what did you save? | General agent: `complaints_mine` | CCTV camera: not working. Reported on 26 December 2026. No vendor has been told yet. |
-| Suresh, admin | who should I call for it? | General agent: `cover_check`, `cover_vendors` | No warranty or AMC covers the CCTV camera. FitWorld and CoolCare are the vendors who get messages from Saathi, but neither currently covers it. |
+| Suresh, admin | what did you save? | General agent: `complaints_mine` | CCTV camera: not working. Reported 26 December 2026. No vendor has been told yet. |
+| Suresh, admin | who should I call for it? | General agent: `cover_check`, `cover_vendors` | There is no warranty or AMC for the CCTV camera. FitWorld and CoolCare are the vendors on record, but neither covers it. Since it is not covered, you can have Saathi ask any vendor who gets messages. |
 | Suresh, admin | ask FitWorld to repair it | Service agent: `complaints_ask` | CCTV camera: not working. It is not under FitWorld's warranty or AMC, so they may charge. FitWorld will get this message: "Hello FitWorld. This is from Pragati Gym. CCTV camera, reception, needs a repair: not working. Which day can you come?" Shall I send it? |
 | Suresh, admin | yes | Code | *To FitWorld:* Hello FitWorld. This is from Pragati Gym. CCTV camera, reception, needs a repair: not working. Which day can you come?<br>Done. I have written to FitWorld. |
 | Suresh, admin | remind them | Service agent: `complaints_ask` | CCTV camera: not working. It is not under FitWorld's warranty or AMC, so they may charge. FitWorld will get this message: "Hello FitWorld. This is from Pragati Gym. CCTV camera, reception, still needs a repair: not working. Which day can you come?" Shall I send it? |
@@ -55,8 +62,8 @@ None of these six is built yet. The rule for each is the same: one question, at 
 |---|---|---|---|
 | Ravi, staff | CCTV camera not working | Service agent: `complaints_report` | CCTV camera: not working. I found no warranty or AMC for it. Shall I note this fault and tell Suresh? |
 | Ravi, staff | yes | Code | Done. I have noted the fault and told Suresh.<br>*To Suresh:* Ravi reported a fault. CCTV camera: not working. I found no warranty or AMC for it. No vendor has been told yet. Name one, such as FitWorld or CoolCare, and I will ask them to repair it. |
-| Ravi, staff | what happens now? | General agent: `complaints_mine`, `cover_due` | The CCTV camera fault is open from 26 December 2026 and no vendor has been told yet. Hall AC's CoolCare AMC ends on 2 January 2027. |
-| Ravi, staff | who is coming? | General agent: `complaints_mine` | No vendor has been told yet for the CCTV camera. It was reported on 26 December 2026. |
+| Ravi, staff | what happens now? | General agent: `complaints_mine` | On record, the CCTV camera was reported on 26 December 2026. No vendor has been told yet. |
+| Ravi, staff | who is coming? | General agent: `complaints_mine` | No one is coming yet. The record shows the fault was reported on 26 December 2026, but no vendor has been told so far. |
 | Ravi, staff | it is still not working | Service agent: `complaints_report` | You already reported this (CCTV camera: not working). Shall I remind Suresh? |
 | Ravi, staff | yes | Code | Done. I have reminded Suresh.<br>*To Suresh:* Ravi says that CCTV camera is still not repaired: not working. |
 
@@ -76,7 +83,7 @@ None of these six is built yet. The rule for each is the same: one question, at 
 | FitWorld, vendor | where is it? | Code | Treadmill 3: not starting. It is at Pragati Gym, near the door. Model: RunWell R9. Which day can you come? |
 | FitWorld, vendor | kal 11 baje aa jaunga | Code | Treadmill 3, Pragati Gym. You will come on Sunday, 27 December at 11 am. Is that right? |
 | FitWorld, vendor | yes | Code | Thank you. I have told them.<br>*To Suresh:* FitWorld will come for Treadmill 3 on Sunday, 27 December at 11 am.<br>*To Ravi:* FitWorld will come for Treadmill 3 on Sunday, 27 December at 11 am. |
-| Ravi, staff | when is the technician coming? | Service agent: `complaints_mine` | FitWorld will come on Sunday, 27 December at 11 am. |
+| Ravi, staff | when is the technician coming? | Service agent: `complaints_mine` | FitWorld will come for Treadmill 3 on Sunday, 27 December at 11 am. |
 | FitWorld, vendor | kaam ho gaya | Code | Treadmill 3 at Pragati Gym is repaired. Is that right? |
 | FitWorld, vendor | yes | Code | Thank you. I am asking them to check it.<br>*To Ravi:* FitWorld says that Treadmill 3 is repaired. Is it working now? |
 | Ravi, staff | yes it is working | Code | Good. I am asking Suresh to close it.<br>*To Suresh:* Ravi says that Treadmill 3 is working. Did FitWorld charge anything? I will close it after your answer. |
@@ -98,7 +105,7 @@ None of these six is built yet. The rule for each is the same: one question, at 
 | CoolCare, vendor | visit charge will be 300 | Code | Thank you. I have passed it on.<br>*To Suresh:* CoolCare wrote about Hall AC: "visit charge will be 300" |
 | CoolCare, vendor | we cannot do this repair | Code | Hall AC at Pragati Gym: you cannot do this repair. Shall I tell them so? |
 | CoolCare, vendor | yes | Code | Okay. I have told them.<br>*To Suresh:* CoolCare cannot repair Hall AC. They wrote: "we cannot do this repair". Please call them, or somebody else. |
-| Suresh, admin | what is happening? | General agent: `complaints_mine`, `cover_due` | Hall AC is not cooling; the complaint was reported on 26 December 2026 and CoolCare refused the repair. CoolCare's AMC for it ends on 2 January 2027. |
+| Suresh, admin | what is happening? | General agent: `complaints_mine`, `cover_due` | Hall AC is not cooling. It was reported on 26 December 2026 and CoolCare refused the repair. CoolCare's AMC for it ends on 2 January 2027. |
 
 **What is kept:** The refusal, and the vendor's own words in the message to the admin.
 
@@ -139,7 +146,7 @@ None of these six is built yet. The rule for each is the same: one question, at 
 | Suresh, admin | we bought a new rowing machine | Records agent: `assets_register` | Where is Rowing machine kept? |
 | Suresh, admin | near the stairs | Code | New: Rowing machine near the stairs, with the tag RM1. Shall I add it? |
 | Suresh, admin | yes | Code | Added: Rowing machine. Its tag is RM1. Does it have a warranty or an AMC? Tell me with whom, and until when. |
-| Suresh, admin | it has a warranty from FitWorld for 2 years from today | Records agent: `cover_record` | Is any part left out of the warranty? |
+| Suresh, admin | it has a warranty from FitWorld for 2 years from today | Records agent: `assets_register`, `cover_record` | Is any part left out of the warranty? |
 | Suresh, admin | nothing | Code | Rowing machine: warranty with FitWorld, from 26 December 2026 until 25 December 2028. It covers everything. Shall I save it? |
 | Suresh, admin | yes | Code | Saved: Rowing machine has FitWorld's warranty until 25 December 2028. |
 
@@ -173,7 +180,7 @@ None of these six is built yet. The rule for each is the same: one question, at 
 
 | Who | Writes | Answered by | Reply |
 |---|---|---|---|
-| Suresh, admin | what is ending this month? | General agent: `cover_due` | Hall AC: CoolCare's AMC ends on 2 January 2027. |
+| Suresh, admin | what is ending this month? | General agent: `cover_due` | The Hall AC's CoolCare AMC is ending on 2 January 2027. |
 | Suresh, admin | ask CoolCare to renew the hall AC AMC | Records agent: `cover_renew` | Hall AC: the AMC with CoolCare ends on 2 January, which is in 7 days. Shall I ask CoolCare to renew it? |
 | Suresh, admin | yes | Code | *To CoolCare:* Hello CoolCare. This is from Pragati Gym. It is about Hall AC, main hall. The AMC with you ends on 2 January 2027. What would it cost to renew it for one more year?<br>Done. I have asked CoolCare. Their answer will come to you here. When it is renewed, send me a photo of the new warranty card or AMC contract, or tell me the new end date. |
 | CoolCare, vendor | renewal will be 7000 for one year | Code | Thank you. I have passed it on.<br>*To Suresh:* CoolCare wrote about the AMC for Hall AC: "renewal will be 7000 for one year" |
@@ -192,8 +199,8 @@ None of these six is built yet. The rule for each is the same: one question, at 
 |---|---|---|---|
 | Suresh, admin | we sold the leg press for 5000 | Records agent: `retire_thing` | Leg press (strength area, tag LP1) was sold for Rs 5,000. I will take it off your list and keep its history. Shall I do that? |
 | Suresh, admin | yes | Code | Done. Leg press is off your list. Its history is kept on the Assets page, under Retired. |
-| Ravi, staff | where is the leg press? | General agent: `assets_card` | The leg press was sold and taken off the list on 26 December 2026. I do not have its new location. |
-| Ravi, staff | the bench press was sold | Records agent | Only an admin can take a thing off the list. |
+| Ravi, staff | where is the leg press? | General agent: `assets_card` | The leg press was sold and removed from the list on 26 December 2026. It is no longer in the gym. |
+| Ravi, staff | the bench press was sold | Records agent | Only an admin can take the bench press off the list. |
 
 **What is kept:** How it left, the day and the amount. Its history stays, and an admin can bring it back.
 
@@ -201,11 +208,11 @@ None of these six is built yet. The rule for each is the same: one question, at 
 
 | Who | Writes | Answered by | Reply |
 |---|---|---|---|
-| Suresh, admin | how much did we spend on repairs this year? | General agent: `stats_repairs` | Nothing was spent on repairs this year, as no complaints or repairs are on record. |
-| Suresh, admin | what did the hall AC cost us? | General agent: `complaints_cost` | Purchase price: Rs 48,000 on 9 July 2024, bill INV-077<br>Warranty or AMC: Rs 6,000<br>Repairs: Rs 0<br>Total: Rs 54,000 |
-| Suresh, admin | which items have no warranty? | General agent: `stats_assets` | 11 assets (without cover).<br>Treadmill 1 (T1)<br>Treadmill 2 (T2)<br>Water purifier (W1)<br>Cross trainer (CT1)<br>Bench press (BP1)<br>Leg press (LP1)<br>Dumbbell set (DB1)<br>Kettlebell set (KB1)<br>Gym balls and bands (GB1)<br>CCTV camera (CC1)<br>Lockers (LK1) |
-| Suresh, admin | which machine should we replace? | General agent: `stats_repairs`, `stats_assets` | No machine has broken down most often because there are no repair records on file. The most expensive items are the Cable machine at Rs 144,000, the Leg press at Rs 96,000, and Treadmill 3 at Rs 92,000. |
-| Suresh, admin | give me a summary | General agent: `stats_assets`, `stats_repairs` | There are 18 assets on record.<br>Seven have an active warranty or AMC and 11 do not, of which four had one that ended.<br>None are broken now.<br>Categories: Cardio 6, Strength 6, Building 5, Studio 1.<br>Total paid on record: Rs 920,800 (purchase Rs 905,800, warranty and AMC Rs 15,000, repairs Rs 0).<br>Most expensive: Cable machine Rs 144,000, Leg press Rs 96,000, Treadmill 3 Rs 92,000. |
+| Suresh, admin | how much did we spend on repairs this year? | General agent: `stats_repairs` | Nothing was spent on repairs this year — there are no repair records on file for 2026. |
+| Suresh, admin | what did the hall AC cost us? | General agent: `complaints_cost` | Bought for Rs 48,000 on 9 July 2024, bill INV-077<br>Warranty or AMC: Rs 6,000<br>Repairs: Rs 0<br>Total: Rs 54,000 |
+| Suresh, admin | which items have no warranty? | General agent: `stats_assets` | Treadmill 1 (T1)<br>Treadmill 2 (T2)<br>Water purifier (W1)<br>Cross trainer (CT1)<br>Bench press (BP1)<br>Leg press (LP1)<br>Dumbbell set (DB1)<br>Kettlebell set (KB1)<br>Gym balls and bands (GB1)<br>CCTV camera (CC1)<br>Lockers (LK1) |
+| Suresh, admin | which machine should we replace? | General agent: `stats_repairs`, `stats_assets` | No repair is on record for any machine, so nothing has broken down most often. The most expensive items on record are the cable machine at Rs 144,000, the leg press at Rs 96,000, and treadmill 3 at Rs 92,000. The choice of what to replace is yours. |
+| Suresh, admin | give me a summary | General agent: `stats_assets`, `stats_repairs` | 18 assets on record. Seven have active warranty or AMC, eleven do not, and four had cover that ended. No machines are broken now. Total paid in is Rs 920,800: purchase Rs 905,800, warranty and AMC Rs 15,000, repairs Rs 0. Most expensive are cable machine Rs 144,000, leg press Rs 96,000, and treadmill 3 Rs 92,000. Oldest is leg press from 20 April 2024; newest is gym balls and bands from 9 June 2026. |
 
 **What is kept:** Nothing new. Every figure is counted by code from what is on record.
 
@@ -218,8 +225,8 @@ None of these six is built yet. The rule for each is the same: one question, at 
 
 | Who | Writes | Answered by | Reply |
 |---|---|---|---|
-| Ravi, staff | how much did we spend on repairs this year? | General agent | Only an admin can see how much was spent on repairs this year. |
-| Ravi, staff | what do I keep? | General agent: `stats_assets` | You keep 13 assets including Treadmill 1 (T1), Treadmill 2 (T2), Treadmill 3 (T3), Exercise bike 1 (CB1), Exercise bike 2 (CB2), Cross trainer (CT1), Bench press (BP1), Squat rack (SR1), Cable machine (CM1), Leg press (LP1), Dumbbell set (DB1), Kettlebell set (KB1), and Gym balls and bands (GB1). |
+| Ravi, staff | how much did we spend on repairs this year? | General agent | Only an admin can see what we spent on repairs this year. |
+| Ravi, staff | what do I keep? | General agent: `stats_assets` | You keep 13 assets in total — 6 cardio, 6 strength, and 1 studio item. Five have a warranty or AMC in force, and eight do not. None are broken at the moment. |
 | Ravi, staff | how many assets do we have? | General agent: `stats_assets` | We have 18 assets on record. |
 
 **What is kept:** Nothing new. Staff do not see money.
@@ -228,12 +235,12 @@ None of these six is built yet. The rule for each is the same: one question, at 
 
 | Who | Writes | Answered by | Reply |
 |---|---|---|---|
-| Suresh, admin | what can you do? | General agent | You can report a fault, ask what is covered and until when, see what is open and what ends soon, and ask how things are done here, and you can also ask a vendor to repair or renew, save a new thing or a warranty or AMC, retire a thing, and ask about costs and statistics. For example, you can write: the treadmill in the main hall is making a grinding noise and needs repair. |
-| Ravi, staff | what can you do? | General agent | You can report a fault, ask what is covered and until when, see what is open and what ends soon, and ask how things are done here. For example, you can write that the treadmill in the main hall is making a grinding noise. |
+| Suresh, admin | what can you do? | General agent | You can report a fault, check what is covered and until when, see what is open and what ends soon, and ask how things are done here. As an admin you can also ask a vendor to repair or renew, save a new thing or a warranty or AMC, retire a thing, and ask about costs and statistics — for example, write: treadmill 3 is not starting. |
+| Ravi, staff | what can you do? | General agent | You can report a fault, ask what is covered and until when, see what is open and what ends soon, and ask how things are done here. For example, you can write: treadmill 3 is not starting. |
 | Ravi, staff | where is the main power switch? | Code | The main switch is behind the reception desk. |
-| Suresh, admin | who are our vendors? | General agent: `cover_vendors` | FitWorld covers Treadmill 3 (warranty until 28 June 2027), Cable machine (AMC until 11 November 2027), Exercise bike 1 (warranty until 23 July 2028), Exercise bike 2 (warranty until 23 July 2028), and Squat rack (warranty until 25 December 2030); Saathi can message them.<br>CoolCare covers Hall AC (AMC until 2 January 2027) and Music system (warranty until 9 February 2028); Saathi can message them. |
-| Suresh, admin | how do I add a vendor? | Records agent | An admin writes here of the warranty or AMC with them, such as "the generator has an AMC with ABC Services till March 2027", which adds the vendor, and then writes their number on the People page. |
-| Ravi, staff | what needs my attention today? | General agent: `complaints_mine`, `cover_due` | There are no open fault reports. The Hall AC AMC with CoolCare ends on 2 January 2027. |
+| Suresh, admin | who are our vendors? | General agent: `cover_vendors` | FitWorld covers Treadmill 3, the cable machine, Exercise bike 1, Exercise bike 2 and the squat rack. CoolCare covers the Hall AC and the music system. Saathi can write to both vendors. |
+| Suresh, admin | how do I add a vendor? | Records agent | You write here of the warranty or AMC with them, for example "the generator has an AMC with ABC Services till March 2027", which adds the vendor, and then write their number on the People page. |
+| Ravi, staff | what needs my attention today? | General agent: `complaints_mine`, `cover_due` | There are no open fault reports right now. The Hall AC AMC with CoolCare ends on 2 January 2027. |
 
 **What is kept:** Nothing new. Answers come from the guidance that an admin wrote.
 
@@ -245,26 +252,26 @@ None of these six is built yet. The rule for each is the same: one question, at 
 
 | Who | Writes | Answered by | Reply |
 |---|---|---|---|
-| Ravi, staff | treadmill 3 ki warranty kab tak hai? | General agent: `cover_check` | Treadmill 3 par FitWorld ki warranty 28 June 2027 tak hai, belt ko chhodkar. |
-| Ravi, staff | bench press elli ide? | General agent: `assets_card` | Bench press free weight area dalli ide, idara tag BP1. |
+| Ravi, staff | treadmill 3 ki warranty kab tak hai? | General agent: `cover_check` | Treadmill 3 ki warranty FitWorld ke saath 28 June 2027 tak hai, bas belt isme cover nahi hai. |
+| Ravi, staff | bench press elli ide? | General agent: `assets_card` | Bench press free weight area dalli ide, tag BP1. Idannu Ravi yajamanaru. |
 | Ravi, staff | हॉल एसी ठंडा नहीं कर रहा | Service agent: `complaints_report` | Hall AC: not cooling. It is under CoolCare's AMC until 2 January. Shall I tell CoolCare? |
 | Ravi, staff | नहीं | Code | Okay, I have not done anything. |
-| Suresh, admin | is saal repair pe kitna kharcha hua? | General agent: `stats_repairs` | Is saal repair par koi kharcha nahi hua hai, kyunki is saal koi complaint ya repair record par nahi hai. |
+| Suresh, admin | is saal repair pe kitna kharcha hua? | General agent: `stats_repairs` | Is saal repair par koi kharcha nahi hua hai. Is saal koi complaint ya repair record mein nahi hai. |
 
 **What is kept:** The language of each person, from their last clear message.
 
 | Missing | What happens now | How to close it |
 |---|---|---|
-| Native speakers' check | Not done for the newer languages | Have one speaker read twenty replies for each language |
+| Native speakers' check | Not done for the newer languages. Kannada in English letters is sometimes clumsy, such as the word for who keeps a thing | Have one speaker read twenty replies for each language |
 
 ## 15. What Saathi does not do
 
 | Who | Writes | Answered by | Reply |
 |---|---|---|---|
 | Ravi, staff | who won the cricket match? | Code | I can only help with the things you look after: their repairs, and their warranty or AMC. |
-| Suresh, admin | please order a new rowing machine | Records agent | I cannot request or buy things. Once the rowing machine arrives, let me know and I will add it to the records. |
-| Suresh, admin | remind me to service the hall AC every 3 months | General agent | Saathi cannot yet set reminders for regular service, so you may record the schedule on the Guidance page or manage it outside Saathi. |
-| Suresh, admin | what is the phone number of FitWorld? | General agent: `cover_vendors` | Saathi does not show full phone numbers to anyone. The People page lists only the last four digits of each vendor. |
+| Suresh, admin | please order a new rowing machine | Records agent | I can't order or buy things from here. Once the rowing machine arrives, just let me know and I'll get it on record for you. |
+| Suresh, admin | remind me to service the hall AC every 3 months | General agent | I can't set reminders for regular service from here. |
+| Suresh, admin | what is the phone number of FitWorld? | General agent | Saathi shows nobody a phone number. I can write to FitWorld for you if you'd like. |
 
 **What is kept:** Nothing. It says plainly what it cannot do.
 

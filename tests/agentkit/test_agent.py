@@ -106,6 +106,14 @@ def test_a_hint_for_the_model_is_no_reason_to_speak():
     assert not alone.ended and alone.text == "what else?"
 
 
+def test_silence_after_a_look_up_is_asked_about_once():
+    look = AIMessage("", tool_calls=[{"name": "toy_look", "args": {"words": "T3"}, "id": "1"}])
+    model = says(look, "", "T3 is by the door")
+    assert ask(model).text == "T3 is by the door" and len(model.asked) == 3
+    model = says(look, "", "")
+    assert ask(model).text == "" and len(model.asked) == 3                 # once only
+
+
 def test_it_can_pass_on():
     got = ask(ScriptedChat(rules=[(".", ("desk_pass_on", {"to": "general"}))]))
     assert got.ended and got.pass_to == "general"

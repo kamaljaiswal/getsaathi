@@ -13,7 +13,7 @@ from agentkit.storage import db
 from agentkit.storage.db import tx
 from saathi.modules import assets, vendors
 from saathi.modules.cover import queries, rules
-from saathi.modules.cover.record import leaves_out
+from saathi.modules.cover.record import leaves_out, one_paper
 from saathi.modules.cover.renew import is_renewed
 
 router = FastMCP("cover", mask_error_details=True)
@@ -68,7 +68,7 @@ async def firms(me: Caller = Depends(caller)) -> str:
         for v in await vendors.everyone(c):
             has = "; ".join(f"{everything[k.asset]} ({rules.KINDS[k.kind]} until {rules.day(k.ends, None)})" for k in now if k.vendor == v.id and k.asset in everything)
             lines.append(f"{v.name}: {f'covers {has}' if has else 'covers nothing now'}. {'Gets messages from Saathi.' if v.messages_ok and v.address else 'Has to be called: Saathi cannot write to them.'}")
-    lines += ["Saathi never shows a phone number, to anybody" + (": the People page shows only its last four digits." if me.role == "manager" else ".")] if lines else []
+    lines += ["Saathi shows nobody a phone number, here or on any page. Do not offer one."] if lines else []
     return "\n".join(lines) or "No vendor is on record yet."
 
 
@@ -113,13 +113,16 @@ async def record(
     async with tx(me.tenant) as c:
         if gone := await assets.gone(c, thing):
             return f"Nothing was saved. {gone}"
-        everything = await assets.everything(c)
+        everything, today = await assets.everything(c), await db.today(c)
         meant = {a.id for a in assets.find(thing, everything)}
 
         def same(was: dict) -> bool:
             before = {was["asset"]} if was.get("asset") else {a.id for a in assets.find(was.get("thing", ""), everything)}
             alike = thing.lower() == was.get("thing", "").lower() if thing and not meant else not meant or not before or bool(meant & before)
-            return was["turn"] != me.turn and alike
+            if was["turn"] != me.turn:
+                return alike
+            sure = not thing or not was.get("thing") or len(meant) == 1 and before == meant or not meant and not before
+            return alike and sure and one_paper(was, data, today)       # the model may call this twice for one paper
         if await drafts.fill(c, me, "cover.record", data, lambda was: bool(was.get("file")) and not was.get("asset") and was["turn"] != me.turn):
             return DONE                                  # it answers what we asked about their photo
         if thing and not meant and me.role in ("staff", "manager"):

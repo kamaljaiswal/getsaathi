@@ -54,5 +54,5 @@
 - Names and places stay as written in Hindi and other languages.
 
 ### Checked
-- 974 automated tests passed. The real models chose rightly in 106 of 106 messages.
+- 991 automated tests passed. The real models chose rightly in 106 of 106 messages.
 - Fifteen talks were played with the real models. [Every question and reply, and the gaps](SCENARIOS.md)

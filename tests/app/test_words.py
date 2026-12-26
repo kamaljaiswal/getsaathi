@@ -100,3 +100,10 @@ def test_not_yet_agreed_is_not_noted():
         assert words.claims_done(text, True) or words.claims_done(text, False), text
     assert words.claims_done("I am saving its warranty.", True) and not words.claims_done("Its place is not noted.", False)
     assert words.CONFIRMS.search("Please confirm to save it.") and words.CONFIRMS.search("Awaiting your confirmation to save it.")
+
+
+@pytest.mark.parametrize("text, code", [("we bought a new rowing machine", "en"), ("two chairs broke", "en"), ("projector fell down", "en"),
+                                        ("new fan aaya hai", "hi"), ("ek new pump add karo", "hi"), ("hosa pump beku", "kn"), ("T3", None)])
+def test_a_short_english_message_gets_english_back(text, code):
+    """Seen in a scenario: somebody whose language was Hindi wrote English, and was answered in Hindi."""
+    assert words.language(text, "hi") == code

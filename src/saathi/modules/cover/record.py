@@ -182,6 +182,13 @@ def kind_of(text: str) -> str | None:
     return None if amc == warranty else "amc" if amc else "warranty"
 
 
+def one_paper(a: dict, b: dict, today: date) -> bool:
+    """Do these two, told in one message about one thing, tell of the same paper? Only if nothing that both say differs."""
+    ends = lambda d: dates.span(d.get("until", ""), d.get("since", ""), today)[1]  # noqa: E731
+    says = ((kind_of(d.get("kind", "")), d.get("vendor", "").replace(" ", "").lower(), ends(d), d.get("left_out", "").lower()) for d in (a, b))
+    return all(not x or not y or x == y for x, y in zip(*says))
+
+
 def leaves_out(text: str) -> str | None:
     """What these words say is left out: "nothing", or parts. None if they may mean something else, such as "only labour is covered"."""
     words = set(split(text)) - SMALL
