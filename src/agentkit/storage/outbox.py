@@ -1,6 +1,6 @@
 """Messages to send. Saved together with the change they are about, then sent one by one."""
 import logging
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import Awaitable, Callable
 
 from psycopg.types.json import Jsonb
@@ -63,11 +63,11 @@ async def asked(c, to: str) -> bool:
     return bool(last and "?" in (last["text"] or ""))
 
 
-async def from_others(c, tenant: int, to: str) -> list[str]:
-    """What reached them in the last day that answers nothing they wrote: a request, a vendor's news, a reminder. Oldest first."""
+async def from_others(c, tenant: int, to: str, since: datetime | None = None) -> list[str]:
+    """What reached them in the last day that answers nothing they wrote: a request, a vendor's news, a reminder. Oldest first. `since`: nothing older than this."""
     found = await db.rows(c, "select body ->> 'text' as text from outbound o where tenant = %s and recipient = %s and state <> 'failed'"
-                             " and changed_at > now() - interval '1 day' and not exists (select 1 from inbound i where i.sender = o.recipient"
-                             " and (o.source = i.id or starts_with(o.source, i.id || ':'))) order by id desc limit 3", tenant, to)
+                             " and changed_at > greatest(now() - interval '1 day', %s::timestamptz) and not exists (select 1 from inbound i where i.sender = o.recipient"
+                             " and (o.source = i.id or starts_with(o.source, i.id || ':'))) order by id desc limit 3", tenant, to, since)
     return [r["text"] for r in reversed(found)]
 
 

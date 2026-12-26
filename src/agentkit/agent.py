@@ -54,7 +54,7 @@ class Manifest:
 class Answer:
     text: str = ""
     ended: bool = False          # a tool finished the work: the code speaks next, not the model
-    pass_to: str | None = None   # another agent should answer
+    pass_to: tuple[str, ...] = ()        # the other agents that should answer too
     focus: str = ""              # what the talk is about now, if a tool was asked about something
 
 
@@ -91,9 +91,9 @@ class Agent:
         finally:
             current_caller.reset(token)
         if run.over:
-            return Answer("", True, run.pass_to, run.focus)
+            return Answer("", True, tuple(run.pass_to), run.focus)
         last = done["messages"][-1]
-        return Answer(last.text.strip() if isinstance(last, AIMessage) else "", pass_to=run.pass_to, focus=run.focus)
+        return Answer(last.text.strip() if isinstance(last, AIMessage) else "", pass_to=tuple(run.pass_to), focus=run.focus)
 
 
 class _Run(AgentMiddleware):
@@ -104,8 +104,8 @@ class _Run(AgentMiddleware):
         self.backup = backup
         self.manifest, self.taken = manifest, taken          # taken: desks that are not to be asked (again)
         self.calls, self.wrote_plain, self.silent = 0, False, False
-        self.ended, self.looked, self.pass_to, self.focus = False, False, None, ""
-        self.passed, self.again, self.seen = False, False, set()   # handed over; asked the same twice; look-ups made
+        self.ended, self.looked, self.pass_to, self.focus = False, False, [], ""
+        self.passed, self.again, self.seen = set(), False, set()   # desks handed to; asked the same twice; look-ups made
 
     @property
     def over(self) -> bool:
@@ -118,7 +118,7 @@ class _Run(AgentMiddleware):
     def _tool(self, client: Client, tool) -> StructuredTool:
         async def call(**inputs) -> str:
             asked = json.dumps([tool.name, inputs], sort_keys=True, default=str)
-            if asked in self.seen or (tool.name == "desk_pass_on" and self.passed):
+            if asked in self.seen or (tool.name == "desk_pass_on" and inputs.get("to") in self.passed):
                 self.again = True                             # no more tools after this: it is going in circles
                 return "You have done that already. Answer now."
             got = await client.call_tool(tool.name, inputs, raise_on_error=False)
@@ -127,7 +127,8 @@ class _Run(AgentMiddleware):
                 if text.startswith("Error calling tool"):
                     raise AgentFailed(f"{tool.name} broke")      # ours to mend: the model must not talk around it
                 return f"That did not work: {text}"
-            self.focus = next((str(inputs[f]) for f in self.manifest.focus if inputs.get(f)), self.focus)
+            if (tool.meta or {}).get("topic", True):          # a search's words are a question, not a thing
+                self.focus = next((str(inputs[f]) for f in self.manifest.focus if inputs.get(f)), self.focus)
             return self._note(tool.name, text, asked)
         return StructuredTool.from_function(coroutine=call, name=tool.name, description=tool.description or tool.name,
                                             args_schema=self._schema(tool))
@@ -153,8 +154,9 @@ class _Run(AgentMiddleware):
             return text
         self.ended = True
         if tool == "desk_pass_on":
-            self.passed = True
-            self.pass_to = said.get("pass_to") if said.get("pass_to") not in self.taken else None
+            if (to := said.get("pass_to")) not in self.taken | self.passed:
+                self.pass_to.append(to)
+            self.passed.add(to)
             return "Handed over. Say nothing about that part. Answer only what you looked up yourself."
         return "They are now being asked to agree. Add no question. Answer only what else they asked."
 

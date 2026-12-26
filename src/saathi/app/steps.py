@@ -93,7 +93,7 @@ class Conversation:
             turn.me = me = await manner.known(c, await hearing.language(c, turn.me, turn.me.said, turn.message.heard))
             await drafts.expire(c, me)
             turn.draft = await drafts.current(c, me)
-            turn.news = await outbox.from_others(c, me.tenant, me.address)
+            turn.news = await outbox.from_others(c, me.tenant, me.address, await people.changed_at(c, me.id))
             names = {a.id: a.name for a in await assets.everything(c, retired=True)}
             turn.named = named(me.said, {*names.values(), *(v.name for v in await vendors.everyone(c))})
             turn.ready = fits(await guidance.answers(c), turn.named)
@@ -230,7 +230,7 @@ class Conversation:
             if all(o.text != why for o in turn.out):
                 say(turn, why)
         if turn.failed:                                  # if this message got as far as a draft, say that, not that all failed
-            begun = changed or later or draft and draft.turn == turn.message.id
+            begun = turn.out or changed or later or draft and draft.turn == turn.message.id      # or a part was answered
             say(turn, PARTLY if begun else RESEND if draft else FAILED)
         if draft and (later or not replies.already_asked(turn, draft)):     # "First:" needs its question
             replies.ask_again(turn, drafts.show(draft, me.address))

@@ -79,7 +79,7 @@ async def main() -> int:
                 talk = [who, HumanMessage(case["say"])]
                 answer = await app.agents[agent].answer(me, talk)
                 if answer.pass_to:
-                    agent = answer.pass_to
+                    agent = answer.pass_to[0]
                     await app.agents[agent].answer(me, talk)
                 tool = next((c["tool"] for c in seen if c["tool"] != "desk_pass_on"), None)
             ok = agent in want and (tool in case["tool"] if isinstance(case.get("tool"), list) else tool == case.get("tool")) if "tool" in case else label in want

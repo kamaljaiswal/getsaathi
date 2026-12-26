@@ -12,7 +12,7 @@ from saathi.modules.guidance import meaning, queries
 router = FastMCP("guidance", mask_error_details=True)
 
 
-@router.tool(meta={"roles": ["staff", "manager"], "kind": "read"})
+@router.tool(meta={"roles": ["staff", "manager"], "kind": "read", "topic": False})
 async def search(
     words: Annotated[str, Field(description="The main words of what they want to know, in English.")],
     me: Caller = Depends(caller),

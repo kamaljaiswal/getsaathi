@@ -1,4 +1,6 @@
 """The people of a place."""
+from datetime import datetime
+
 from agentkit.identity import Caller
 from agentkit.storage import db
 from saathi.modules.people.rules import Member
@@ -43,6 +45,13 @@ async def change(c, id: int, name: str, role: str, language: str, address: str |
     await c.execute("update person set name = %s, role = %s, language = %s, own_letters = own_letters or language <> %s,"
                     " number_changed_at = case when address is distinct from %s then now() else number_changed_at end, address = %s"
                     " where id = %s", (name, role, language, language, address, address, id))
+
+
+async def changed_at(c, id: int) -> datetime | None:
+    """When they last got another role or number. What was written to them before that was for who they were then."""
+    row = await db.one(c, "select max(at) as at from activity where kind = 'people' and (detail ->> 'person')::int = %s"
+                          " and (detail ->> 'rank' = 'true' or detail ->> 'number' = 'true')", id)
+    return row["at"]
 
 
 def _caller(row: dict) -> Caller:

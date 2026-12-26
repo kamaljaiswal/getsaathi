@@ -55,7 +55,7 @@ DONE: str                           # JSON {"ended": true}: what a draft-making 
 # policy.py: a middleware. Caller known, tool in caller.tools, role in meta["roles"], else ToolError("Not available.")
 # calls: ContextVar[list | None]    # when set, gets {"tool": name, "ms": int} for each call. Never the inputs
 ```
-`desk_pass_on(to: str)` returns JSON `{"ended": true, "pass_to": to}`. A tool: `@router.tool(meta={"roles": ["staff", "manager"], "kind": "read"})`, with `me: Caller = Depends(caller)` (from `fastmcp.dependencies`).
+`desk_pass_on(to: str)` returns JSON `{"ended": true, "pass_to": to}`. A tool: `@router.tool(meta={"roles": ["staff", "manager"], "kind": "read"})`, with `me: Caller = Depends(caller)` (from `fastmcp.dependencies`). `"topic": False` in the meta: its inputs never become what the talk is about.
 
 ## Modules (Backend writes rules, queries, actions; MCP writes tools and skills)
 ```python
@@ -112,12 +112,14 @@ class Decisions: ...                                        # Sarvam Prism, then
 # sarvam/scripted.py
 class ScriptedRouter; class ScriptedChat(BaseChatModel)     # rules given by the test: regex -> label, regex -> tool call or words
 # agent.py
-Manifest.load(path) ; Agent(manifest, registry, model) ; await agent.check() ; await agent.answer(me, messages) -> Answer(text, ended, pass_to)
+Manifest.load(path) ; Agent(manifest, registry, model) ; await agent.check() ; await agent.answer(me, messages) -> Answer(text, ended, pass_to, focus)      # pass_to: all the desks it handed a part to; each is asked in turn
 # memory.py
 def setup(owner_url: str) -> None;  def saver(app_url: str)   # async context manager -> AsyncPostgresSaver
 # graph.py
 def build(steps: Steps, agents: dict[str, Agent], memory) -> compiled graph      # Steps is a Protocol implemented by app/steps.py
 ```
+Kept between messages: the last things said, what the talk is about (for an hour), and whose talk it is. With another role or number the talk starts afresh.
+
 ## Channels
 ```python
 # agentkit/channels/base.py   Channel: async def send(message, ref) -> Receipt

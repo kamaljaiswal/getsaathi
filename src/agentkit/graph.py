@@ -1,8 +1,9 @@
 """The path of one message: guard, load, settle, route, an agent, reply. What the steps do is the app's business.
 
-Kept between messages: the last things said, and what the talk is about. Everything else about a message is in its
+Kept between messages: the last things said, what the talk is about, and whose talk it is. Everything else about a message is in its
 Turn, which is never stored. Nothing waits inside the graph: an open question is a draft in the database.
 """
+import hashlib
 import logging
 import time
 from dataclasses import dataclass, field
@@ -10,7 +11,7 @@ from typing import Annotated, Any, Protocol, TypedDict
 
 from langchain_core.messages import AIMessage, AnyMessage, HumanMessage, RemoveMessage, SystemMessage
 from langgraph.graph import END, START, StateGraph
-from langgraph.graph.message import add_messages
+from langgraph.graph.message import REMOVE_ALL_MESSAGES, add_messages
 from langgraph.runtime import Runtime
 
 from agentkit.agent import Agent, AgentFailed, Answer, status
@@ -19,12 +20,15 @@ from agentkit.messages import Inbound, Outbound
 
 KEEP = 20
 HAND_ON_WITHIN = 20          # seconds: after this no further agent is asked, so a person does not wait for ever
+FOCUS_LASTS = 60 * 60        # seconds: after this "it" is more likely something else
 log = logging.getLogger("agentkit")
 
 
 class State(TypedDict, total=False):
     messages: Annotated[list[AnyMessage], add_messages]
     focus: str
+    focus_at: float
+    whose: str
 
 
 @dataclass
@@ -49,6 +53,7 @@ class Turn:
     path: list[str] = field(default_factory=list)
     answers: list[Answer] = field(default_factory=list)      # one from each agent that was asked
     desks: list[str] = field(default_factory=list)          # the agents asked: none is asked twice
+    waiting: list[str] = field(default_factory=list)        # agents that were handed a part and are still to be asked
     failed: str = ""             # which agent could not answer, and why; never what anybody wrote
     blocked: str = ""            # which rule kept an agent's words back; never the words
     corrects: bool = False       # it says that the open draft is wrong
@@ -84,7 +89,9 @@ def build(steps: Steps, agents: dict[str, Agent], memory):
         turn = runtime.context
         turn.path.append("guard")
         turn.done = await steps.guard(turn)
-        return {}
+        if state.get("whose") == (whose := _whose(turn.me)):
+            return {}
+        return {"whose": whose, "focus": "", "messages": [RemoveMessage(id=REMOVE_ALL_MESSAGES)]}
 
     async def load(state: State, runtime: Runtime[Turn]) -> dict:
         runtime.context.path.append("load")
@@ -111,19 +118,23 @@ def build(steps: Steps, agents: dict[str, Agent], memory):
             past = list(state.get("messages", []))
             while past and not isinstance(past[0], HumanMessage):
                 past.pop(0)
-            header = SystemMessage(steps.header(turn, state.get("focus", "")))
-            done, turn.desks = tuple(turn.desks), [*turn.desks, name]
+            header = SystemMessage(steps.header(turn, state.get("focus", "") if time.time() - state.get("focus_at", 0) < FOCUS_LASTS else ""))
+            done, turn.desks = (*turn.desks, *turn.waiting), [*turn.desks, name]
+            answer = Answer()
             try:
                 answer = await agents[name].answer(turn.me, [header, *past, HumanMessage(turn.message.text)], done)
             except Exception as e:                       # its words may hold the person's: only the kind is logged
                 why = str(e) if isinstance(e, AgentFailed) else f"{type(e).__name__} {status(e) or ''}".strip()
                 log.warning("agent %s failed: %s", name, why)
-                turn.failed = f"{name}: {why}"
-                return {}
-            turn.answers.append(answer)
-            if answer.pass_to in agents and answer.pass_to not in turn.desks and time.monotonic() - turn.began < HAND_ON_WITHIN:
-                turn.next = answer.pass_to
-            return {"focus": answer.focus} if answer.focus else {}
+                _failed(turn, f"{name}: {why}")
+            else:
+                turn.answers.append(answer)
+            turn.waiting += [to for to in dict.fromkeys(answer.pass_to) if to in agents and to not in (*turn.desks, *turn.waiting)]
+            if turn.waiting and time.monotonic() - turn.began < HAND_ON_WITHIN:
+                turn.next = turn.waiting.pop(0)
+            elif turn.waiting:                           # the person must hear that a part was left out
+                _failed(turn, f"no time left for {', '.join(turn.waiting)}")
+            return {"focus": answer.focus, "focus_at": time.time()} if answer.focus else {}
         return ask
 
     async def reply(state: State, runtime: Runtime[Turn]) -> dict:
@@ -158,6 +169,15 @@ async def run(graph, thread: str, turn: Turn) -> list[Outbound]:
     """One message, from start to end. The state is saved once, when it is over."""
     await graph.ainvoke({"messages": []}, {"configurable": {"thread_id": thread}}, context=turn, durability="exit")
     return turn.out
+
+
+def _whose(me: Caller) -> str:
+    """An admin's talk holds what staff may not see, and a number may go to somebody else: then the talk starts afresh."""
+    return f"{me.role}:{hashlib.sha256(me.address.encode()).hexdigest()[:16]}"
+
+
+def _failed(turn: Turn, why: str) -> None:
+    turn.failed = f"{turn.failed}; {why}" if turn.failed else why
 
 
 def _remember(before: list[AnyMessage], turn: Turn) -> list:

@@ -22,7 +22,7 @@ class Broken(Exception):
     pass
 
 
-def registry() -> FastMCP:
+def registry(desks=None) -> FastMCP:
     from agentkit.module import Module
     toy, meta = FastMCP("toy", mask_error_details=True), {"roles": ["staff"], "kind": "read"}
 
@@ -45,7 +45,7 @@ def registry() -> FastMCP:
     @toy.tool(meta={"roles": ["manager"], "kind": "read"})
     def money() -> str:
         return "a lot"
-    return build([Module("toy", "/nowhere", tools=toy)], {"general": "questions"})
+    return build([Module("toy", "/nowhere", tools=toy)], desks or {"general": "questions"})
 
 
 class Says(ScriptedChat):
@@ -94,7 +94,7 @@ def test_a_tool_knows_who_asks_and_is_logged():
 def test_it_stops_right_after_a_tool_that_ends():
     model = says(AIMessage("I have saved it", tool_calls=[{"name": "toy_start", "args": {}, "id": "1"}]), "never said")
     got = ask(model)
-    assert got.ended and got.text == "" and got.pass_to is None and len(model.asked) == 1
+    assert got.ended and got.text == "" and got.pass_to == () and len(model.asked) == 1
 
 
 def test_a_hint_for_the_model_is_no_reason_to_speak():
@@ -116,7 +116,7 @@ def test_silence_after_a_look_up_is_asked_about_once():
 
 def test_it_can_pass_on():
     got = ask(ScriptedChat(rules=[(".", ("desk_pass_on", {"to": "general"}))]))
-    assert got.ended and got.pass_to == "general"
+    assert got.ended and got.pass_to == ("general",)
 
 
 def test_only_its_own_tools_and_only_for_the_role():
@@ -274,3 +274,11 @@ def test_a_backup_answers_when_the_first_is_busy_or_stuck(monkeypatch):
     second = says(busy(429), "At last.")                 # both are busy: the backup is asked again after a rest
     assert with_backup(says(busy(503)), second).text == "At last." and len(second.asked) == 2
     assert with_backup(says(ValueError("no such model")), says("From the other.")).text == "From the other."
+
+
+def test_two_desks_can_be_handed_a_part():
+    over = [{"name": "desk_pass_on", "args": {"to": to}, "id": to} for to in ("general", "records")]
+    for steps in ([AIMessage("", tool_calls=over)],                                                   # at once, or one after the other
+                  [AIMessage("", tool_calls=[{"name": "toy_look", "args": {"words": "T2"}, "id": "a"}, over[0]]), AIMessage("", tool_calls=over[1:]), "Done."]):
+        a = Agent(Manifest("toy", "toys", "Be brief.", ALL), registry({"general": "questions", "records": "new things"}), lambda name, m=says(*steps): m)
+        assert set(asyncio.run(a.answer(ME, [HumanMessage("three things")])).pass_to) == {"general", "records"}

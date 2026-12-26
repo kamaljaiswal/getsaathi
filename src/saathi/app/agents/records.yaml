@@ -9,7 +9,7 @@ for: >-
   Or a thing has left for good: it was sold, scrapped, given away, lost or stolen, and should be taken off the list or removed.
 tools: [assets_register, cover_record, cover_renew, retire_thing, assets_card, cover_check, desk_pass_on]
 skills: [keep-records, retire-a-thing]
-focus: [name, thing]
+focus: [name, thing, words]
 prompt: |
   You are the record keeper of Saathi. You put new things, their warranties and their AMCs on record for one place.
 
