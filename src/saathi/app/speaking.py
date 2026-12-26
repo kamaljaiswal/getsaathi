@@ -1,6 +1,6 @@
 """Each person hears us in the language and the letters they last wrote in. Records stay in English.
 
-A translation is only sent if every number and every name in it survived. If not, or if the translator fails, the English goes out."""
+A translation is only sent if every number and every name in it survived, and no weekday or time of day changed. If not, or if the translator fails, the English goes out."""
 import asyncio
 import logging
 import re
@@ -12,7 +12,7 @@ from agentkit.messages import Outbound
 from agentkit.storage import db
 from saathi.app import tongues
 from saathi.app.looks import look
-from saathi.modules import assets, people, vendors
+from saathi.modules import assets, complaints, people, vendors
 
 PLAIN = "console:"             # a terminal shows no bold
 SPOKEN = tuple(tongues.LETTERS)
@@ -55,8 +55,8 @@ class Speaker:
         except Exception as e:                           # its words may hold the message: only the kind is logged
             log.warning("not translated: %s", type(e).__name__)
             return message
-        if not kept(text, said):
-            log.warning("a translation lost a number or a name")
+        if not kept(text, said) or complaints.clash(text, said):
+            log.warning("a translation lost a number or a name, or changed a day")
             return message
         for i, q in enumerate(quotes):
             said = said.replace(HOLD.format(i), q)

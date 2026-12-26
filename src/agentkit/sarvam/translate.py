@@ -1,6 +1,7 @@
 """English into an Indian language: Sarvam Mayura, in everyday words, and Sarvam-Translate for the languages Mayura does not have.
 
-Hindi in its own letters is formal: the everyday style leaves too many English words in it."""
+Hindi in its own letters is formal. In English letters, and in Kannada, it is Mayura's classic style: the modern one
+leaves too many English words in ("Kya yah right hai?"). The others stay modern: in classic, Malayalam got a weekday wrong."""
 import asyncio
 import os
 import re
@@ -15,6 +16,7 @@ BUSY = (429, 503)
 WAITS = (1, 2, None)             # seconds before another try
 EVERYDAY = frozenset("bn gu hi kn ml mr od pa ta te".split())      # what Mayura has; the others are formal and in their own letters
 FORMAL = frozenset({"hi"})       # asked of Mayura, when written in their own letters
+CLASSIC = frozenset({"hi", "kn"})     # whole sentences in their language
 
 
 class Translator:
@@ -34,7 +36,7 @@ class Translator:
             for i, name in sorted(enumerate(held), key=lambda x: -len(x[1])):      # "Pump 3" before "Pump"
                 text = re.sub(rf"\b{re.escape(name)}\b", f"{{{i}}}", text)
             if language in EVERYDAY:
-                body |= {"model": "mayura:v1", "mode": "formal" if formal else "modern-colloquial"} | ({} if own_letters else {"output_script": "roman"})
+                body |= {"model": "mayura:v1", "mode": "formal" if formal else "classic-colloquial" if language in CLASSIC else "modern-colloquial"} | ({} if own_letters else {"output_script": "roman"})
             else:
                 body |= {"model": "sarvam-translate:v1"}
             body["input"] = text

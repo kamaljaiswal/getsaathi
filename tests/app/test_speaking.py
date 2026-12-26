@@ -24,6 +24,29 @@ def test_what_must_survive(text, said, ok):
     assert kept(text, said) is ok
 
 
+VISIT = "You will come on Tuesday, 29 December at 4 pm. Is that right?"
+
+
+@pytest.mark.parametrize("text, said, sent", [       # what Mayura wrote, or nearly
+    (VISIT, "Aap Mangalvar, 29 December ko shaam 4 baje aayenge. Kya ye sahi hai?", True),
+    (VISIT, "Neevu Mangalavaara, 29 December, saayankaala 4 gantege bartteeri. Adu sari taane?", True),
+    (VISIT, "Aap Somvaar, 29 December ko shaam 4 baje aayenge. Kya ye sahi hai?", False),        # Monday
+    (VISIT, "Neevu Somavaara, 29 December, saayankaala 4 gantege bartteeri. Adu sari taane?", False),
+    (VISIT, "ನೀವು ಸೋಮವಾರ, 29 ಡಿಸೆಂಬರ್, ಸಾಯಂಕಾಲ 4 ಗಂಟೆಗೆ ಬರ್ತೀರಿ. ಅದು ಸರಿ ತಾನೇ?", False),
+    (VISIT, "Aap Mangalvar, 29 December ko subah 4 baje aayenge. Kya ye sahi hai?", False),      # in the morning
+    (VISIT.replace("4 pm", "11 am"), "Aap Mangalvar, 29 December ko shaam 11 baje aayenge.", False),
+    (VISIT.replace("4 pm", "12 pm"), "Aap Mangalvar, 29 December ko dopahar 12 baje aayenge.", True),
+    ("I have heard you.", "Maine sun liya.", True)])        # "sun" is no Sunday
+def test_a_day_that_changed_is_never_sent(gym, run, text, said, sent):
+    async def mayura(*_):
+        return said
+
+    async def work():
+        await language(gym, "FitWorld", "hi", False, "vendor")
+        assert (await Speaker(mayura)(gym, Outbound("console:fitworld", text), False)).text == (said if sent else text)
+    run(work())
+
+
 def fake(log=None, fails=False, slow=0):
     async def translate(text, language, own_letters, names=()):
         if log is not None:
@@ -128,8 +151,9 @@ def test_the_languages_mayura_lacks_keep_names_as_written(run, monkeypatch):
         await say("Tell FitWorld", "kn", names=("FitWorld",))
         await say("Tell FitWorld", "hi", names=("FitWorld",))             # formal: it would write the name in Hindi letters
         await say("Tell FitWorld", "hi", False, names=("FitWorld",))
+        await say("Tell FitWorld", "ml", names=("FitWorld",))
         assert [(a["model"], a.get("mode"), a["input"]) for a in asked] == [
-            ("sarvam-translate:v1", None, "Tell {0}"), ("mayura:v1", "modern-colloquial", "Tell FitWorld"),
-            ("mayura:v1", "formal", "Tell {0}"), ("mayura:v1", "modern-colloquial", "Tell FitWorld")]
+            ("sarvam-translate:v1", None, "Tell {0}"), ("mayura:v1", "classic-colloquial", "Tell FitWorld"),
+            ("mayura:v1", "formal", "Tell {0}"), ("mayura:v1", "classic-colloquial", "Tell FitWorld"), ("mayura:v1", "modern-colloquial", "Tell FitWorld")]
         assert {a["numerals_format"] for a in asked} == {"international"}
     run(work())

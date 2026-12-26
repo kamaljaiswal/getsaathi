@@ -10,7 +10,7 @@ MONDAY = date(2026, 12, 28)
 @pytest.mark.parametrize("text, ahead", [
     ("tomorrow", 1), ("kal aaunga", 1), ("Mangalwar ko", 1), ("naale bartini", 1), ("Tuesday 11 am", 1), ("on the 29th", 1), ("29 December", 1),
     ("dec 30", 2), ("30/12", 2), ("day after tomorrow", 2), ("parso", 2), ("2 din baad", 2), ("nadiddu", 2), ("in 3 days", 3), ("monday", 7),
-    ("Tuesday the 29th", 1), ("मंगलवार को", 1), ("ನಾಳೆ ಬರ್ತೀನಿ", 1), ("today", 0), ("kal 10.30", 1), ("come tomorrow 4.30 pm", 1), ("29.12.2026", 1), ("1st january", 4)])
+    ("Tuesday the 29th", 1), ("Mangalavaara", 1), ("मंगलवार को", 1), ("ನಾಳೆ ಬರ್ತೀನಿ", 1), ("today", 0), ("kal 10.30", 1), ("come tomorrow 4.30 pm", 1), ("29.12.2026", 1), ("1st january", 4)])
 def test_a_day(text, ahead):
     assert days.find(text, MONDAY) == MONDAY + timedelta(days=ahead)
 

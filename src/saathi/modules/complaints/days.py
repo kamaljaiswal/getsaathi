@@ -7,11 +7,11 @@ from agentkit.drafts import split
 FAR = 60                         # days ahead that we accept
 AHEAD = {0: "today aaj ivattu indu आज ಇವತ್ತು ಇಂದು", 1: "tomorrow tmrw tomorow kal naale nale naaley कल ನಾಳೆ",
          2: "parso parson parsoon nadiddu naadiddu परसों ನಾಡಿದ್ದು"}
-WEEK = ("monday mon somvar somwar somavara somvaar सोमवार ಸೋಮವಾರ", "tuesday tue tues mangalvar mangalwar mangalavara mangalvaar मंगलवार ಮಂಗಳವಾರ",
-        "wednesday wed budhvar budhwar budhavara budhvaar बुधवार ಬುಧವಾರ",
-        "thursday thu thurs guruvar guruwar guruvara guruvaar brihaspativar veervar गुरुवार ಗುರುವಾರ",
-        "friday fri shukravar shukrawar shukravara shukravaar शुक्रवार ಶುಕ್ರವಾರ", "saturday sat shanivar shaniwar shanivara shanivaar शनिवार ಶನಿವಾರ",
-        "sunday sun ravivar raviwar itwar itvar bhanuvara bhanuvaara रविवार इतवार ಭಾನುವಾರ")
+WEEK = ("monday mon somvar somwar somavara somvaar somavaara सोमवार ಸೋಮವಾರ", "tuesday tue tues mangalvar mangalwar mangalavara mangalvaar mangalavaara मंगलवार ಮಂಗಳವಾರ",
+        "wednesday wed budhvar budhwar budhavara budhvaar budhavaara बुधवार ಬುಧವಾರ",
+        "thursday thu thurs guruvar guruwar guruvara guruvaar guruvaara brihaspativar veervar गुरुवार ಗುರುವಾರ",
+        "friday fri shukravar shukrawar shukravara shukravaar shukravaara शुक्रवार ಶುಕ್ರವಾರ", "saturday sat shanivar shaniwar shanivara shanivaar shanivaara शनिवार ಶನಿವಾರ",
+        "sunday sun ravivar ravivaar raviwar itwar itvar bhanuvara bhanuvaara रविवार इतवार ಭಾನುವಾರ")
 MONTHS = "jan feb mar apr may jun jul aug sep oct nov dec".split()
 NATIVE_MONTHS = {"जनवरी": 1, "फरवरी": 2, "दिसंबर": 12, "ಜನವರಿ": 1, "ಫೆಬ್ರವರಿ": 2, "ಡಿಸೆಂಬರ್": 12}
 AFTER = re.compile(r"\b(?:in|after)\s+(\d{1,2}|one|two|three|four|five)\s+days?\b|(?<!\d )\b(\d{1,2}|ek|do|teen|chaar)\s+din\s+(?:ke\s+)?(?:baad|bad|mein|me)\b"
@@ -82,7 +82,7 @@ CLOCK = re.compile(r"(?<![\d/.:-])(\d{1,2})(?:[:.](\d{2}))?\s*(a\.?m\b|p\.?m\b|o
 NEXT = r"(?=\s*(?:$|[.,!?]|on\b|tomorrow|today|sharp|only|for\b|mon|tue|wed|thu|fri|sat|sun))"
 AT = re.compile(r"\b(?:at|by|around)\s+(\d{1,2})" + NEXT, re.IGNORECASE)      # "tomorrow at 11": the hour, with no word after it
 MORNING = set("morning subah subha savere belagge beligge सुबह ಬೆಳಗ್ಗೆ ಬೆಳಿಗ್ಗೆ".split())
-LATE = set("afternoon evening shaam sham dopahar madhyahna sanje शाम दोपहर ಮಧ್ಯಾಹ್ನ ಸಂಜೆ".split())
+LATE = set("afternoon evening shaam sham dopahar madhyahna madhyaahna sanje saayankaala sayankala शाम दोपहर ಮಧ್ಯಾಹ್ನ ಸಂಜೆ".split())
 
 
 def find_time(text: str) -> time | None:
@@ -98,6 +98,14 @@ def find_time(text: str) -> time | None:
         late = mark == "pm" or mark != "am" and (bool(words & LATE) or not words & MORNING and h < 8)
         found.add(time(h % 12 + 12 if late and h <= 12 else 0 if mark == "am" and h == 12 else h, m))
     return found.pop() if len(found) == 1 else None
+
+
+def clash(text: str, said: str) -> bool:
+    """Does a translation name another weekday, or morning for evening? The numbers alone would not show it."""
+    was, now = set(split(text)), set(split(said))
+    days = [{i for i, names in enumerate(WEEK) if {n for n in names.split() if len(n) > 3} & w} for w in (was, now)]      # "sun" is also "listen"
+    halves = {mark.lower() for *_, mark in CLOCK.findall(text)} & {"am", "pm"}
+    return bool(days[0] and days[1] - days[0]) or halves == {"pm"} and bool(MORNING & now) or halves == {"am"} and bool(LATE & now)
 
 
 def hour(at: time) -> str:
