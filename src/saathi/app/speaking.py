@@ -82,11 +82,17 @@ async def _things(tenant: int | None, to: str) -> set[str]:
 
 
 async def _on_record(tenant: int, text: str) -> set[str]:
-    """The things, places, people and vendors that this message names, whole: "Pump 3" is not three o'clock."""
+    """The things, tags, places, people and vendors that this message names, whole: "Pump 3" is not three o'clock."""
     async with db.tx(tenant) as c:
         things = await assets.everything(c, retired=True)
-        known = {n for a in things for n in (a.name, a.place)} | {p.name for p in await people.everyone(c)} | {v.name for v in await vendors.everyone(c)}
-    return {n for n in known if n and len(n) > 2 and n in text}
+        known = {a.name for a in things} | {a.place for a in things if _is_a_name(a.place)} | {p.name for p in await people.everyone(c)} | {v.name for v in await vendors.everyone(c)}
+    tags = {a.tag for a in things if re.search("[A-Za-z]", a.tag) and re.search(rf"\b{re.escape(a.tag)}\b", text)}      # as on its label
+    return tags | {n for n in known if n and len(n) > 2 and n in text}
+
+
+def _is_a_name(place: str | None) -> bool:
+    """"Block C" and "room 2" stay as they are. "Near the door" in small letters is plain words, and is translated."""
+    return bool(place) and (not place[0].islower() or bool(NUMBER.search(place)))
 
 
 def names(text: str) -> set[str]:

@@ -32,8 +32,7 @@ def where(a: Asset, assets: list[Asset]) -> str:
     """"It is near the door." To see before a yes that it is the right one. The tag too, if another of its kind stands there."""
     place = label(a, [a]).removeprefix(a.name).strip()
     alike = any(b.id != a.id and b.place == a.place and _kind(b) == _kind(a) for b in assets)
-    said = ", ".join(x for x in (place, f"tag {a.tag}" if alike else "") if x)
-    return f"It is {said}." if said else ""
+    return " ".join(x for x in (f"It is {place}." if place else "", f"Its tag is {a.tag}." if alike else "") if x)
 
 
 def _kind(a: Asset) -> str:

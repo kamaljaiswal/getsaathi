@@ -83,7 +83,7 @@ def test_we_fixed_it_ourselves_for_200(gym, run):
     run(work())
 
 
-def test_whole_names_and_places_stay_as_written(gym, run):
+def test_whole_names_stay_as_written_and_plain_places_do_not(gym, run):
     seen = {}
 
     async def translate(text, language, own_letters, names=()):
@@ -96,7 +96,7 @@ def test_whole_names_and_places_stay_as_written(gym, run):
         await language(gym, "Suresh", "hi")
         await Speaker(translate)(gym, Outbound("console:suresh", "FitWorld will come for Treadmill 3, near the door, on Thursday, 31 December."), False)
     run(work())
-    assert {"Treadmill 3", "near the door", "FitWorld"} <= set(seen["names"])
+    assert {"Treadmill 3", "FitWorld"} <= set(seen["names"]) and "near the door" not in seen["names"]
 
 
 def test_the_preview_of_a_message_is_one_quote(gym, run):

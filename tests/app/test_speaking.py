@@ -63,6 +63,24 @@ async def language(tenant, who, code, own=True, table="person"):
         await c.execute(f"update {table} set language = %s, own_letters = %s where name = %s", (code, own, who))
 
 
+@pytest.mark.parametrize("place, held", [("near the door", False), ("with Farhan", False), ("Block C", True), ("room 2", True), ("", False), (None, False)])
+def test_which_places_are_names(place, held):
+    assert speaking._is_a_name(place) is held
+
+
+def test_a_place_in_plain_words_is_translated_and_a_tag_is_not(gym, run):
+    """"यह near the door है", and CB2 written as सी.बी.2, which is on no label."""
+    async def work():
+        async with db.tx(gym) as c:
+            await c.execute("update asset set place = 'Block C' where tag = 'W1'")
+        near = await speaking._on_record(gym, "Treadmill 3: noisy. It is near the door. Shall I tell FitWorld?")
+        assert near == {"Treadmill 3", "FitWorld"}
+        assert await speaking._on_record(gym, "Exercise bike 2: noisy. It is at cardio corner. Its tag is CB2.") == {"Exercise bike 2", "CB2"}
+        assert await speaking._on_record(gym, "Water purifier: leaking. It is at Block C.") == {"Water purifier", "Block C"}
+        assert "T1" not in await speaking._on_record(gym, "The part is T10.")
+    run(work())
+
+
 def test_each_in_their_own(gym, run):
     async def work():
         log = []

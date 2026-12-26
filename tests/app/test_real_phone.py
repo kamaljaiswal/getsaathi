@@ -56,9 +56,9 @@ def test_no_bike_1_at_the_approval(gym, run):
     async def work():
         t = Talk(await wiring.build(lambda: ScriptedChat(rules=[(r"noisy", ("complaints_report", {"machine": "Exercise bike 2", "problem": "noisy"})), (r".", "Okay.")]),
                                     ScriptedRouter([("noisy|bike", "service"), *ROUTES[1:]])))
-        assert "Exercise bike 2: noisy. It is at cardio corner, tag CB2." in (await t.say("Exercise bike 2 is noisy"))[-1]
+        assert "Exercise bike 2: noisy. It is at cardio corner. Its tag is CB2." in (await t.say("Exercise bike 2 is noisy"))[-1]
         got = await t.say("no, bike 1")
-        assert steps.CHANGED in got and got[-1].startswith("Exercise bike 1: noisy. It is at cardio corner, tag CB1.")
+        assert steps.CHANGED in got and got[-1].startswith("Exercise bike 1: noisy. It is at cardio corner. Its tag is CB1.")
         assert await saved(gym) == []
         await t.say("yes")
         [one] = await saved(gym)
@@ -71,8 +71,8 @@ def test_the_question_shows_where_it_is():
     """"Bike 2" heard as "bike 1" fits one thing well: only the place or the tag shows that it is the wrong one."""
     here = [Asset(1, "CB1", "Exercise bike 1", "cardio corner"), Asset(2, "CB2", "Exercise bike 2", "cardio corner"), Asset(3, "F1", "Fan 1", "near the door"),
             Asset(4, "F2", "Fan 2", "hall"), Asset(5, "R1", "Router"), Asset(6, "P1", "Pump 1"), Asset(7, "P2", "Pump 2")]
-    assert [assets.where(a, here) for a in here] == ["It is at cardio corner, tag CB1.", "It is at cardio corner, tag CB2.", "It is near the door.", "It is at hall.", "",
-                                                     "It is tag P1.", "It is tag P2."]
+    assert [assets.where(a, here) for a in here] == ["It is at cardio corner. Its tag is CB1.", "It is at cardio corner. Its tag is CB2.", "It is near the door.", "It is at hall.", "",
+                                                     "Its tag is P1.", "Its tag is P2."]
 
 
 def test_what_names_no_other_one(gym, run):
