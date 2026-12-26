@@ -117,7 +117,7 @@ def test_a_vendor_names_a_day(voice, run):
             assert (await post("visit_day", day="soon")).json() == {"done": False, "say": "Which day can you come?"}
             assert (await post("visit_day", day="tomorrow", machine="bench press")).json()["done"] is False
             booked = (await post("visit_day", day="Mangalwar", at="11 am")).json()
-            assert booked["done"] is True and booked["say"].startswith("Noted for Tuesday ")
+            assert booked["done"] is True and booked["say"].startswith("Noted for Tuesday ") and " at 11 am. " in booked["say"]
             async with db.tx(t) as c:
                 got = await db.one(c, "select status, extract(isodow from visit_day) as weekday, visit_time from complaint")
             assert (got["status"], got["weekday"], got["visit_time"].hour) == ("visit", 2, 11)
