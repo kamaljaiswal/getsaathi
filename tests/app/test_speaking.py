@@ -81,6 +81,22 @@ def test_a_place_in_plain_words_is_translated_and_a_tag_is_not(gym, run):
     run(work())
 
 
+def test_a_name_that_got_lost_is_tried_once_more_with_the_places_as_written(gym, run):
+    ask, tries = "Which one: Treadmill 1 by the window, Treadmill 2 in the middle or Treadmill 3 near the door?", []
+
+    async def mayura(text, language, own_letters, names):
+        tries.append(names)
+        return text if "near the door" in names else "कौन सा: खिड़की से Treadmill 1, बीच में या दरवाजे के पास Treadmill 2?"
+
+    async def work():
+        await language(gym, "Ravi", "hi")
+        assert (await Speaker(mayura).words(gym, Outbound("console:ravi", ask), False)).text == ask
+        assert len(tries) == 2 and "near the door" not in tries[0]
+        await Speaker(mayura).words(gym, Outbound("console:ravi", "I have told FitWorld."), False)
+        assert len(tries) == 4                               # lost both times: the English goes out
+    run(work())
+
+
 def test_each_in_their_own(gym, run):
     async def work():
         log = []

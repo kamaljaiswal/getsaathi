@@ -1,6 +1,10 @@
 """A voice note in the simulation goes the way of a typed message, and only from somebody in the visitor's own copy."""
 import io
+import re
+import shutil
+import subprocess
 import wave
+from pathlib import Path
 
 import pytest
 from test_web import heard, ready, site, visitor, work_off  # noqa: F401
@@ -115,3 +119,14 @@ def test_sarvam_is_told_what_kind_of_sound_it_is(run, monkeypatch):
         assert [await say(sound()), await say(b"OggS made up")] == ["hello"] * 2
         assert b"audio/wav" in asked[0] and b"audio/ogg" in asked[1]
     run(work())
+
+
+def test_the_page_never_writes_false():
+    """"falseYes": a typed message is no voice note, and the page drew that "false" as a word."""
+    script = (Path(__file__).parents[2] / "src/saathi/app/page/app.js").read_text()
+    [draw] = re.findall(r"^(?:const el = .*?^};|function el\(.*?^})", script, re.S | re.M)
+    page = "const document = { createElement: () => ({ kids: [], append(...k) { this.kids.push(...k); } }) };\n"
+    ask = "\nconst got = el('div', { className: 'msg' }, false, null, undefined, 'Yes', 0).kids; process.stdout.write(JSON.stringify(got));"
+    if not shutil.which("node"):
+        pytest.skip("needs node")
+    assert subprocess.run(["node", "-e", page + draw + ask], capture_output=True, text=True, check=True).stdout == '["Yes",0]'
