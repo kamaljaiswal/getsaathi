@@ -15,6 +15,7 @@ from agentkit.channels.whatsapp import NAME
 from agentkit.identity import Caller
 from agentkit.module import Ask, Gone
 from agentkit.storage import db, outbox
+from saathi.app import voice_figures
 from saathi.app.hello import PLAIN, greeting
 from saathi.app.names import in_english
 from saathi.app.settings import settings
@@ -158,12 +159,15 @@ async def _send(c, me: Caller, out: list) -> None:
 
 @router.post("/things")
 async def things(said: Said) -> dict:
-    """For staff and managers: how many things there are, or how one of them stands. Never a price."""
+    """For staff and managers: how many things there are, or how one of them stands. Money only for managers."""
     who = passes.read(pass_key(), said.token)
     if not who or who["r"] == "vendor":
         raise HTTPException(403, NOT_NOW)
     said = await named(said)
     async with db.tx(who["t"]) as c:
+        me = await people.get(c, who["i"])
+        if (asked := voice_figures.asked(said.machine)) is not None:       # "costs, this year": the agent has this one field
+            return {"say": await voice_figures.told(c, me, asked)}
         everything, broken = await assets.everything(c), await complaints.broken(c)
         down = {i for i, status in broken.items() if status != "fixed"}
         if not said.machine:
@@ -175,8 +179,8 @@ async def things(said: Said) -> dict:
         if len(found) != 1:
             return {"say": f"Which one: {' or '.join(a.name for a in found[:3])}?" if found else "I do not find that one in the records."}
         a = found[0]
-        stands = cover.phrase(await cover.decide(c, a.id, None), None)
-    return {"say": f"{a.name}, {a.place or 'place not noted'}. {'It is reported broken. ' if a.id in down else ''}{stands}"}
+        stands, since = cover.phrase(await cover.decide(c, a.id, None), None), await voice_figures.who_told(c, me, a.id)
+    return {"say": f"{a.name}, {a.place or 'place not noted'}. {f'It is reported broken. {since} ' if since else ''}{stands}"}
 
 
 @router.post("/visit_day")

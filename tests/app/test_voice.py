@@ -1,12 +1,14 @@
 """The voice agent's side: who is calling, and what a vendor can do on the line. No call is made."""
 import re
+from decimal import Decimal
 
 import pytest
 
 from agentkit import passes
 from agentkit.identity import Caller
 from agentkit.storage import db
-from saathi.app import calls, names, tongues, voice as voice_side
+from saathi.app import calls, names, tongues, voice as voice_side, web
+from saathi.modules import complaints, people
 
 from tests_panel import begin, browser, last_to, make, site, work_off  # noqa: F401
 
@@ -57,6 +59,52 @@ def test_what_we_have(voice, run):
             one = (await ask(token, machine="treadmill 1")).json()["say"]
             assert one.startswith("Treadmill 1, ") and "ended" in one and "₹" not in one
             assert (await ask((await ring(b, t, VENDOR))["pass"])).status_code == 403
+    run(work())
+
+
+def test_an_admin_hears_costs_and_nobody_else(voice, run, monkeypatch):
+    """"How much did we spend on repairs this year?", asked by the admin, was sent to WhatsApp."""
+    monkeypatch.setattr(web, "HISTORY", True)
+
+    async def work():
+        async with browser() as b:
+            t = await begin(b)
+            async with db.tx(t) as c:
+                boss = next(p for p in await people.managers(c) if p.name == "Suresh")
+                year = (await db.today(c)).year
+                paid = (await db.one(c, "select coalesce(sum(amount), 0) as n from complaint where status = 'closed' and extract(year from closed_at) = %s", year))["n"]
+            admin = passes.make(voice_side.pass_key(), 60, t=t, i=boss.id, r="manager")
+            staff = (await ring(b, t, STAFF))["pass"]
+
+            async def ask(token, **said):
+                return (await b.post("/voice/things", json={"pass": token} | said, headers=KEY)).json()["say"]
+
+            this_year = await ask(admin, machine="costs, this year")
+            home = (await b.get("/api/home")).json()["figures"]
+            assert this_year.startswith(f"{complaints.rupees(paid)} is on record for ") and float(paid) == home["spent"] and f"this year ({year})" in this_year
+            in_all = await ask(admin, machine="Costs, all time")
+            assert await ask(admin, machine="costs") == in_all
+            assert in_all.startswith(f"Total on record: {complaints.rupees(Decimal(str(home['total'])))}. Purchase ")
+            assert (await ask(admin, machine="costs, all time, treadmill 1")).startswith("Total on record of Treadmill 1: ")
+            assert " of Treadmill 1 this year" in await ask(admin, machine="costs, treadmill 1, this year")
+            assert "Which month or year" in await ask(admin, machine="costs, since the monsoon")
+            assert await ask(admin, machine="costs, this year, grind mill 3") == "I do not find grind mill 3 in the records."
+            assert (await ask(admin, machine="costs, this year, treadmill")).startswith("Which one: Treadmill 1 or ")
+            assert "nothing was spent" in await ask(admin, machine="costs, 2020")
+            for said in ("costs", "costs, this year", "cost, all time, treadmill 1"):
+                assert await ask(staff, machine=said) == "Costs and figures are told to admins only."
+            for heard in (this_year, in_all):
+                assert len(heard.split()) < 60
+    run(work())
+
+
+def test_who_reported_it(voice, run):
+    async def work():
+        async with browser() as b:
+            t = await begin(b)
+            token = (await ring(b, t, STAFF))["pass"]
+            say = (await b.post("/voice/things", json={"pass": token, "machine": "treadmill 3"}, headers=KEY)).json()["say"]
+            assert "It is reported broken. Ravi reported it on " in say and "Now: FitWorld was told, no day given yet." in say and "₹" not in say
     run(work())
 
 
