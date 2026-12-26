@@ -3,10 +3,12 @@ import re
 from datetime import date, time, timedelta
 
 from agentkit.drafts import split
+from saathi.modules.complaints.clockwords import digits
+from saathi.modules.complaints.daywords import simple
 
 FAR = 60                         # days ahead that we accept
-AHEAD = {0: "today aaj ivattu indu आज ಇವತ್ತು ಇಂದು", 1: "tomorrow tmrw tomorow kal naale nale naaley कल ನಾಳೆ",
-         2: "parso parson parsoon nadiddu naadiddu परसों ನಾಡಿದ್ದು"}
+AHEAD = {0: "today aaj ivattu indu आज ಇವತ್ತು ಇಂದು", 1: "tomorrow tmrw tomorow kal kalke agamikal udya udyaa naalai nalai naalaikku nalaikku repu bholi naale nale naaley कल ನಾಳೆ",
+         2: "parso parson parsoon porshu parshu poroshu ellundi mattannal nadiddu naadiddu परसों ನಾಡಿದ್ದು"}
 WEEK = ("monday mon somvar somwar somavara somvaar somavaara सोमवार ಸೋಮವಾರ", "tuesday tue tues mangalvar mangalwar mangalavara mangalvaar mangalavaara मंगलवार ಮಂಗಳವಾರ",
         "wednesday wed budhvar budhwar budhavara budhvaar budhavaara बुधवार ಬುಧವಾರ",
         "thursday thu thurs guruvar guruwar guruvara guruvaar guruvaara brihaspativar veervar गुरुवार ಗುರುವಾರ",
@@ -27,6 +29,7 @@ NOT_DATES = set("floor time machine one unit visit".split())      # "on the 3rd 
 
 def find(text: str, today: date) -> date | None:
     """The one day they name, today or later. None: no day, two days, or "not tomorrow"."""
+    text = simple(text)
     words = split(text)
     if NEGATED & set(words):
         return None
@@ -82,11 +85,12 @@ CLOCK = re.compile(r"(?<![\d/.:-])(\d{1,2})(?:[:.](\d{2}))?\s*(a\.?m\b|p\.?m\b|o
 NEXT = r"(?=\s*(?:$|[.,!?]|on\b|tomorrow|today|sharp|only|for\b|mon|tue|wed|thu|fri|sat|sun))"
 AT = re.compile(r"\b(?:at|by|around)\s+(\d{1,2})" + NEXT, re.IGNORECASE)      # "tomorrow at 11": the hour, with no word after it
 MORNING = set("morning subah subha savere belagge beligge सुबह ಬೆಳಗ್ಗೆ ಬೆಳಿಗ್ಗೆ".split())
-LATE = set("afternoon evening shaam sham dopahar madhyahna madhyaahna sanje saayankaala sayankala शाम दोपहर ಮಧ್ಯಾಹ್ನ ಸಂಜೆ".split())
+LATE = set("afternoon evening night raat रात ರಾತ್ರಿ raatri shaam sham dopahar madhyahna madhyaahna sanje saayankaala sayankala शाम दोपहर ಮಧ್ಯಾಹ್ನ ಸಂಜೆ".split())
 
 
 def find_time(text: str) -> time | None:
     """The one hour they name: "11 baje", "4.30 pm". Without am or pm it is a working hour, 8 to 7. In doubt None. They see it before their yes."""
+    text = digits(simple(text))
     found, words = set(), set(split(text))
     text = AT.sub(r" \1 baje ", text)
     for hour, minute, mark in CLOCK.findall(text):

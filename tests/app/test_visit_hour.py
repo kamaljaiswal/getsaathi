@@ -82,3 +82,16 @@ def test_the_clock_is_the_one_of_the_place(gym, run, monkeypatch):
             assert (here - utc).total_seconds() == 5.5 * 3600 and here.date() == await db.today(c)
             assert not visit._passed({"day": here.date().isoformat()}, here)
     run(work())
+
+
+def test_tomorrow_at_4_in_bengali(gym, run, clock):
+    """The day was not read, and then their yes was a yes to nothing: "Which day can you come?" came three times."""
+    async def work():
+        t = await told(gym)
+        clock("17:32")
+        [asked] = await t.say("কালকে 4টায় যাবো।", who="fitworld")
+        assert "You will come on Tuesday, 29 December at 4 pm. Is that right?" in asked
+        await t.say("হ্যাঁ।", who="fitworld")
+        [x] = await saved(gym)
+        assert (x["status"], x["visit_day"].day, x["visit_time"]) == ("visit", 29, time(16))
+    run(work())
