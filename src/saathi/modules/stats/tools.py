@@ -58,17 +58,17 @@ async def count_assets(
     lines = [f"{len(found)} assets{f' ({asked})' if asked else ' on record'}."]
     if not only and found:
         lines.append(f"With a warranty or AMC in force: {sum(x.covered for x in found)}. Without: {sum(not x.covered for x in found)}, of which {sum(x.ended for x in found)} had one that ended. Broken now: {sum(x.broken for x in found)}.")
-    if not category and len(found) > 1:
+    if not only and not category and len(found) > 1:
         kinds = Counter(x.category or "no category" for x in found)
         lines.append("By category: " + ", ".join(f"{k}: {n}" for k, n in kinds.most_common()) + ".")
-    if me.role == "manager" and found:
+    if me.role == "manager" and found and not only:                   # a list of what has no cover is not about money
         total = lambda k: sum((x.cost[k] or Decimal(0) for x in found), Decimal(0))  # noqa: E731
         unknown = sum(x.cost["price"] is None for x in found)
         lines.append(f"Money on record: purchase {complaints.rupees(total('price'))}, warranty and AMC {complaints.rupees(total('cover_cost'))}, repairs {complaints.rupees(total('repair_cost'))}, "
                      f"total {complaints.rupees(total('total'))}.{f' The price of {unknown} is not recorded.' if unknown else ''} This is what was paid, not what they are worth today.")
         top = sorted(found, key=lambda x: (-x.cost["total"], x.name))[:3]
         lines.append("Cost most in all: " + ", ".join(f"{x.name} {complaints.rupees(x.cost['total'])}" for x in top) + ".")
-    if me.role != "manager":
+    if me.role != "manager" and not only:
         lines.append("What they cost is shown to admins only.")
     names = [f"{x.name} ({x.tag})" for x in found]
     lines.append("They are: " + ", ".join(names[:MANY]) + (f", and {len(names) - MANY} more on the Assets page" if len(names) > MANY else "") + ".") if names else None
@@ -98,6 +98,8 @@ async def count_repairs(
     came, closed = [x for x in found if start <= x.reported <= end], [x for x in found if x.closed and start <= x.closed <= end]
     still = [x for x in found if x.status != "closed"]
     paid = sum((x.amount or Decimal(0) for x in closed), Decimal(0))
+    if not came and not closed and not still:
+        return f"No complaint or repair{of} is on record {said}, so nothing was spent on repairs."
     lines = [f"Complaints{of} reported {said}: {len(came)}. Repairs closed {said}: {len(closed)}, and {complaints.rupees(paid)} was paid for them.", f"Open now: {len(still)}."]
     if unknown := sum(x.amount is None for x in closed):
         lines.append(f"What {unknown} of the closed ones cost is not recorded.")

@@ -171,6 +171,11 @@ function draw() {
   $("left").textContent = `${state.left} messages left in this copy.`;
 }
 
+// As WhatsApp shows it: *bold*, and a point for "- ". Built as text, never as HTML.
+function shown(text) {
+  return text.replace(/^- /gm, "\u2022 ").split(/(?<![\p{L}\p{N}*])\*([^*\n]+)\*(?![\p{L}\p{N}*])/u).map((part, i) => i % 2 ? el("b", { textContent: part }) : part);
+}
+
 function drawChat(role, part) {
   const me = state.people.find((p) => p.key === part.key);
   if (!me) return;
@@ -180,7 +185,7 @@ function drawChat(role, part) {
   const rows = [];
   for (const m of talk) {
     if (m.photo) rows.push(el("img", { className: "msg mine photo", src: `/demo/photo/${encodeURIComponent(m.photo)}`, alt: "A photo that was sent" }));
-    if (m.text) rows.push(el("div", { className: m.mine ? "msg mine" : "msg", dir: "auto", textContent: m.text }));
+    if (m.text) rows.push(el("div", { className: m.mine ? "msg mine" : "msg", dir: "auto" }, ...shown(m.text)));
     if (m.english && !m.text.endsWith(m.english)) rows.push(el("div", { className: "english", textContent: `In English: ${m.english}` }));
     if (m.did) rows.push(el("div", { className: "did", textContent: did(m.did) }));
   }

@@ -1,4 +1,5 @@
 """WhatsApp without Meta: its messages are made here, and what we send is caught before it leaves. No number here is real."""
+import asyncio
 import hashlib
 import hmac
 import json
@@ -7,8 +8,9 @@ import httpx
 import pytest
 
 from agentkit.channels import whatsapp
-from agentkit.messages import Button, Outbound, Receipt
+from agentkit.messages import Button, Inbound, Outbound, Receipt
 from agentkit.storage import db, inbox, outbox
+from saathi.app import hearing
 from saathi.app.main import app
 from saathi.app.settings import settings
 
@@ -169,6 +171,26 @@ def test_connecting_a_place(gym, run):
         assert (await people.at("whatsapp:911111111111")).name == "Suresh"
         async with db.tx(tenant) as c:
             assert all(v.address is None and not v.messages_ok for v in await vendors.everyone(c))
+    run(work())
+
+
+def test_they_see_that_we_are_writing(run):
+    asked = []
+
+    def meta(request):
+        asked.append(json.loads(request.content))
+        return httpx.Response(500 if len(asked) > 1 else 200, json={"success": True})
+
+    async def work():
+        out = whatsapp.WhatsApp("t", OUR, frozenset({RAVI}), httpx.MockTransport(meta))
+        mine = Inbound("wamid.1", f"whatsapp:{RAVI}", "text", "hello")
+        hearing.shows_work({"whatsapp": out}, mine, None)                    # a stranger
+        hearing.shows_work({"web": object()}, Inbound("w", "web:x:ravi", "text", "hello"), True)
+        hearing.shows_work({"whatsapp": out}, mine, True)
+        await asyncio.sleep(0.05)
+        await out.working(Inbound("wamid.2", "whatsapp:0000000000", "text", "hello"))         # not approved
+        await out.working(mine)                                              # Meta fails: nothing happens
+        assert asked == [{"messaging_product": "whatsapp", "status": "read", "message_id": "wamid.1", "typing_indicator": {"type": "text"}}] * 2
     run(work())
 
 

@@ -7,7 +7,7 @@ from saathi.modules import assets, cover, vendors
 from saathi.modules.complaints import queries, rules
 
 
-ASKING = set("ping ask tell call message contact inform please kindly them they to about for the it this that and repair repairs fix check come see look a is".split())
+ASKING = set("vendor ping ask tell call message contact inform please kindly them they to about for the it this that and repair repairs fix check come see look a is remind reminder again still yet him her ko bolo bol batao bata do karo kar".split())
 
 
 class AskVendor:
@@ -38,7 +38,8 @@ class AskVendor:
         covered = d.answer == "covered" and d.vendor and d.vendor.id == firm.id
         machine = f"{asset.name}, {asset.place}," if asset.place else asset.name
         text = rules.to_vendor(firm.name, await queries.place(c), machine, x.problem, again=x.told_at is not None)
-        if _says_more(data.get("note", ""), f"{asset.name} {asset.tag} {firm.name}"):
+        known = f"{asset.name} {asset.tag} {asset.place or ''} {firm.name} {x.problem}"         # they added nothing: no note is made up for them
+        if _says_more(data.get("note", ""), known) and _says_more(data.get("said", data.get("note", "")), known):
             text += f" {me.name} adds: \"{rules.tidy(data['note'])}\"."
         cost = "" if covered else f" It is not under {firm.name}'s warranty or AMC, so they may charge."
         return Ready(f"{asset.name}: {x.problem}.{cost} {firm.name} will get this message: \"{text.replace('"', "'")}\" Shall I send it?",

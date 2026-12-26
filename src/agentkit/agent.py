@@ -19,6 +19,7 @@ from agentkit.identity import Caller, current_caller
 MODEL_CALLS = 4
 SECONDS = 25
 BUSY = (429, 503)                # the only failures worth another try
+WAITS = (1, 3, 5)                # seconds before each: the key is shared by all who write at the same time
 PLAIN_CALL = re.compile(r"</?\s*(function|tool_call|tool_response|parameter)\b", re.IGNORECASE)
 THINKING = re.compile(r"<think>.*?(</think>|\Z)", re.DOTALL)
 USE_TOOLS = "Call a tool only through the tool interface. Never write a tool call as words."
@@ -154,7 +155,7 @@ class _Run(AgentMiddleware):
         return {"jump_to": "end"} if self.over else None
 
     async def awrap_model_call(self, request, handler):
-        waited = False
+        waits = iter(WAITS)
         if self.again:
             request = request.override(tools=[])
         while True:
@@ -164,10 +165,11 @@ class _Run(AgentMiddleware):
             try:
                 response = await handler(request)
             except Exception as e:
-                if waited or _status(e) not in BUSY:
+                wait = next(waits, None) if status(e) in BUSY else None
+                if wait is None:
                     raise
-                waited = True
-                await asyncio.sleep(1)
+                self.calls -= 1                          # it was not answered, so it does not count
+                await asyncio.sleep(wait)
                 continue
             said = response.result[-1]
             text = THINKING.sub("", said.text).strip()
@@ -191,10 +193,10 @@ class _Run(AgentMiddleware):
         return " ".join(p for p in parts if not any(name in p for name in self.manifest.tools))
 
 
-def _status(e: BaseException | None) -> int | None:
+def status(e: BaseException | None) -> int | None:
     """The HTTP status, which may be on the error that caused this one."""
     while e is not None:
-        if status := getattr(e, "status_code", None):
-            return status
+        if code := getattr(e, "status_code", None):
+            return code
         e = e.__cause__
     return None

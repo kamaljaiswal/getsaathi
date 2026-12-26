@@ -17,7 +17,8 @@ SAYS = {
     "later": "Says that they cannot come today or this week, or are busy now, and names no day on which they will come. They do not refuse the repair.",
     "repaired": "Says that the repair is finished: done, fixed, kaam ho gaya, kelsa aytu.",
     "thanks": "Only a greeting, thanks or okay, with no day or time in it.",
-    "other": "Anything else: a price, a question, not sure yet, will tell later, needs a part or a photo."}
+    "asks": "Asks only which machine it is, where it is, what is wrong with it, or who is writing.",
+    "other": "Anything else: a price, another question, not sure yet, will tell later, needs a part or a photo."}
 ACTIONS = {"day": "complaints.visit", "refused": "complaints.refuse", "repaired": "complaints.repaired"}
 HOUR = set("am pm baje bje gante ghante o clock oclock at subah shaam sham dopahar morning evening afternoon belagge sanje".split())
 NEXT = set("next agle agla agli week hafte hafta munde mundina din day dina parso baad month mahine अगले हफ्ते ಮುಂದಿನ ವಾರ".split())     # another day, which we could not read
@@ -87,6 +88,8 @@ async def _reply(c, me: Caller, m: Inbound, draft, says: str, unclear: bool) -> 
             await drafts.replace_with_new(c, me, draft)
         now = await drafts.current(c, me)
         return note + [drafts.show(now, me.address) if now else Outbound(me.address, THANKS)]
+    if says == "asks" and (known := await complaints.facts(c, me)):
+        return known + ([drafts.show(draft, me.address)] if draft else [])
     if says == "thanks":
         return [drafts.show(draft, me.address)] if draft else [Outbound(me.address, THANKS)]
     return await complaints.pass_on(c, me, m.text) + ([drafts.show(draft, me.address)] if draft else [])

@@ -174,10 +174,23 @@ def test_a_manager_asks_a_vendor_without_cover(gym, run):
         for text in ("T1 is noisy", "yes"):
             await t.say(text)
         assert (await saved(gym))[0]["status"] == "open"
-        [question] = await t.say("ping the fitworld", who="suresh")
+        [question] = await t.say("ping the fitworld, we would renew the AMC", who="suresh")
         assert "they may charge" in question and "we would renew the AMC" in question and question.endswith("Shall I send it?")
         assert (await saved(gym))[0]["status"] == "open"                    # nothing before the yes
         got = await everyone(t, "yes", "suresh")
         assert "Treadmill 1" in got["fitworld"][0] and got["suresh"] == ["Done. I have written to FitWorld."]
         assert (await saved(gym))[0]["status"] == "told"
+    run(work())
+
+
+@pytest.mark.parametrize("said, kept", [("remind the vendor about treadmill 1", False), ("ask FitWorld to repair treadmill 1, we would take an AMC", True)])
+def test_no_note_is_made_up_for_an_admin_who_added_nothing(gym, run, said, kept):
+    async def work():
+        asks = [(r"treadmill 1 is", ("complaints_report", {"machine": "T1", "problem": "noisy"})),
+                (r"treadmill 1", ("complaints_ask", {"machine": "T1", "vendor": "FitWorld", "note": "we would take an AMC" if kept else "nobody has come yet"}))]
+        t = Talk(await wiring.build(lambda: ScriptedChat(rules=asks), ScriptedRouter([(r".", "service")])))
+        await t.say("treadmill 1 is noisy", "suresh")
+        await t.say("yes", "suresh")
+        got = (await t.say(said, "suresh"))[-1]
+        assert "Shall I send it?" in got and ("Suresh adds" in got) is kept
     run(work())

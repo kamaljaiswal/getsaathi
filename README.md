@@ -203,7 +203,7 @@ tests/                automated tests, no key needed
 docs/                 how the parts fit together, and progress
 ```
 
-The rules between these parts are in [docs/CONTRACT.md](docs/CONTRACT.md).
+The rules between these parts are in [docs/CONTRACT.md](docs/CONTRACT.md). Fifteen real talks, who answered each message, and what is still missing are in [docs/SCENARIOS.md](docs/SCENARIOS.md).
 
 ## Setting up the rest
 

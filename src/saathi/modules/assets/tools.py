@@ -52,7 +52,11 @@ async def every(me: Caller = Depends(caller)) -> str:
     """List every thing that this place has on record. For "show all", "list the items" or "what do we have?"."""
     async with tx(me.tenant) as c:
         found = await queries.everything(c)
-    lines = [f"{a.name} ({a.tag}){f', {a.place}' if a.place else ''}" for a in found[:MOST]]
+        kinds = {id: p.category or "Other" for id, p in (await profile.profiles(c)).items()}
+    line = lambda a: f"{a.name} ({a.tag}){f', {a.place}' if a.place else ''}"  # noqa: E731
+    shown = found[:MOST]
+    groups = list(dict.fromkeys(kinds[a.id] for a in shown))
+    lines = [x for g in groups for x in (f"{g}:", *(line(a) for a in shown if kinds[a.id] == g))] if len(groups) > 1 else [line(a) for a in shown]
     more = f"\nAnd {len(found) - MOST} more: the panel's Assets page shows all." if len(found) > MOST else ""
     return f"{len(found)} on record:\n" + "\n".join(lines) + more if found else "Nothing is on record yet."
 

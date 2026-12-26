@@ -1,4 +1,5 @@
 """Taking in what somebody sends: a voice note becomes words, and we note which language they use."""
+import asyncio
 import logging
 from dataclasses import replace
 
@@ -13,6 +14,15 @@ from saathi.modules import people
 SHORT = 2                        # words in a voice note that may not change their language
 MOST = 2000                      # letters; a note of 30 seconds is far shorter
 log = logging.getLogger("saathi")
+_telling: set[asyncio.Task] = set()
+
+
+def shows_work(channels: dict, m: Inbound, known) -> None:
+    """Let them see that an answer is being written, where the channel can show it. Never to a stranger. The answer does not wait for this."""
+    if known and (tell := getattr(channels.get(m.sender.split(":", 1)[0]), "working", None)):
+        job = asyncio.create_task(tell(m))
+        _telling.add(job)                                # else it may be cleared away before it is done
+        job.add_done_callback(_telling.discard)
 
 
 async def as_words(ear, channels: dict, m: Inbound) -> Inbound | None:

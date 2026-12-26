@@ -47,7 +47,7 @@ def person(gym, run, who) -> Caller:
 def test_no_real_tool_shows_the_caller_and_each_names_its_roles(gym, run):
     from saathi.app.wiring import MODULES
     tools = run(server.build(MODULES, {"general": "", "service": ""}).list_tools(run_middleware=False))
-    assert {t.name for t in tools} == TOOLS | {"desk_pass_on", "complaints_cost", "assets_list", "guidance_search", "complaints_fix", "complaints_ask", "assets_register", "cover_record", "cover_renew", "complaints_cancel", "retire_thing", "stats_assets", "stats_repairs", "stats_life"}
+    assert {t.name for t in tools} == TOOLS | {"desk_pass_on", "complaints_cost", "assets_list", "guidance_search", "complaints_fix", "complaints_ask", "assets_register", "cover_record", "cover_renew", "cover_vendors", "complaints_cancel", "retire_thing", "stats_assets", "stats_repairs", "stats_life"}
     for t in tools:
         assert "me" not in t.parameters["properties"] and t.meta["roles"] and t.description
 
@@ -79,6 +79,8 @@ def test_check(ask):
 def test_due(ask):
     assert ask("ravi", "cover_due") == "Hall AC: CoolCare's AMC ends on 4 January 2027."
     assert "Treadmill 3: FitWorld's warranty ends on 30 June 2027." in ask("ravi", "cover_due", days=365)
+    firms = ask("ravi", "cover_vendors", extra={"cover_vendors"})
+    assert "CoolCare: covers Hall AC (AMC until 4 January 2027)" in firms and "Gets messages from Saathi." in firms and "FitWorld: covers " in firms
     assert ask("ravi", "cover_due", days=2) == "No warranty or AMC ends in the next 2 days."
 
 

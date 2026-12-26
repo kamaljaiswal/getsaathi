@@ -8,17 +8,20 @@ from saathi.app import tongues, words
 from saathi.app.phrases import NOT_CLOSED, NOT_DONE, NOT_SAFE, WARNING
 from saathi.modules import complaints
 
+LOOKS = ("complaints_mine", "complaints_cost", "stats_")          # they tell of what was done before
 
-def from_agents(turn: Turn, draft, looked_up: bool) -> None:
+
+def from_agents(turn: Turn, draft, tools: list[str]) -> None:
     """Every agent that was asked may have a part to say. With a draft, its own question tells the truth and is enough."""
+    looked_up, counted = any(t.startswith(LOOKS) for t in tools), any(t.startswith("stats_") for t in tools)
     for answer in turn.answers:
         text = answer.text
         if not text or words.calls_it_safe(text) and WARNING in turn.told:       # they are warned already: once is enough
             continue
         if words.calls_it_safe(text):
-            own = Outbound(turn.me.address, NOT_SAFE)
-        elif words.claims_done(text, looked_up):
-            own = None if draft else Outbound(turn.me.address, NOT_DONE)
+            own, turn.blocked = Outbound(turn.me.address, NOT_SAFE), "calls it safe"
+        elif words.claims_done(text, looked_up, counted):
+            own, turn.blocked = None if draft else Outbound(turn.me.address, NOT_DONE), "claims it is done"
         elif not draft and not looked_up and turn.facts and not text.endswith("?") and complaints.works(turn.me.said):
             own = Outbound(turn.me.address, NOT_CLOSED)          # "it works" and nothing was started: never just agree
         else:

@@ -28,7 +28,10 @@ def test_a_no_with_more_to_say_is_not_plain():
 @pytest.mark.parametrize("text, code", [
     ("the machine is not starting", "en"), ("near the door", "en"), ("the third", "en"), ("T3 chalu nahi ho raha hai", "hi"), ("haan kar do", "hi"),
     ("machine start agtilla", "kn"), ("mooru", "kn"), ("haudu", "kn"), ("मशीन चालू नहीं है", "hi"), ("ಮಶೀನ್ ಸ್ಟಾರ್ಟ್ ಆಗ್ತಿಲ್ಲ", "kn"),
-    ("ok", None), ("T3", None), ("👍", None), ("", None), ("Hall AC", None), ("hall AC ge AMC ideya?", None)])
+    ("ok", None), ("T3", None), ("👍", None), ("", None), ("Hall AC", None), ("hall AC ge AMC ideya?", "kn"), ("naale bartini", "kn"),
+    ("is saal kis vendor ne sabse zyada repair kiya?", "hi"), ("is mahine ka total?", "hi"), ("is machine pe kitna laga", "hi"), ("pichle hafte T3", "hi"),
+    ("ee varsha yaava vendor hechu repair madidru?", "kn"), ("bench press elli?", "kn"), ("is the hall AC under AMC?", "en"), ("is it ok", "en"),
+    ("which vendor did the most repairs this year?", "en"), ("is Ravi here", "en"), ("list all the items we have", "en"), ("total repair spend", "en"), ("spend on treadmill 1 repairs", "en"), ("total kitna spend hua", "hi")])
 def test_language(text, code):
     assert words.language(text) == code
 
@@ -76,3 +79,16 @@ def test_the_model_may_not_claim_to_have_done_it():
         assert not words.claims_done(text, looked_up=False), text
     assert not words.claims_done("T3 has been reported on Monday.", looked_up=True)
     assert words.claims_done("I have reported it again.", looked_up=True)
+
+
+@pytest.mark.parametrize("text, claims", [
+    ("We reported 0 complaints this year, closed 0 repairs, and paid Rs 0 for them.", False), ("We have recorded Rs 8,050 for repairs.", False),
+    ("Humne is saal 6 complaint report ki, Rs 8,050 diya.", False), ("I have told FitWorld about 2 repairs.", True), ("We have sent 1 message to FitWorld.", True),
+    ("We spent Rs 500. I have saved it.", True), ("We will report 2 of them.", True), ("Maine 2 complaint report kar di.", True), ("मैंने 2 शिकायत दर्ज कर दी", True)])
+def test_statistics_are_no_claim(text, claims):
+    assert words.claims_done(text, True, counted=True) is claims
+
+
+def test_nothing_recorded_claims_nothing():
+    assert not words.claims_done("No price has been recorded for it.", False) and words.claims_done("Your complaint has been recorded.", False)
+    assert words.claims_done("We reported 2 complaints.", True)            # no statistics were asked for

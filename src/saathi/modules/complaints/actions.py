@@ -67,7 +67,7 @@ class ReportFault:
         else:
             if vendor:
                 says += f" {vendor.name} has not agreed to get messages from me, so please call them."
-            ask = f"Shall I save it and tell {told}?" if told else "Shall I save it?"
+            ask = f"Shall I note this fault and tell {told}?" if told else "Shall I note this fault?"
         also = f" This is apart from what is already reported: {before.problem}." if before else ""
         return Ready(f"{name}: {base['problem']}.{also} {says} {ask}", base | {
             "do": "report", "part": part, "name": name, "says": says, "tell": tell, "vendor": vendor.id if vendor else None,
@@ -112,12 +112,26 @@ class ReportFault:
             out.append(await to_vendor(c, vendor, data["asset"], data["problem"], about))
             done = result = f"I have told {vendor.name}."
         else:
-            done = f"I have saved it{' and told ' + rules.names([m.name for m in others]) if others else ''}."
+            done = f"I have noted the fault{' and told ' + rules.names([m.name for m in others]) if others else ''}."
             result = data["says"]
-            if vendor:
-                done += f" Please call {vendor.name}."
+            step = f"Please call {vendor.name}." if vendor else await next_step(c, data["asset"])
+            if me.role == "manager" or vendor:
+                done += f" {step}"
+            if not vendor:                               # a vendor who gets no messages is named in `says` already
+                result += f" {step}"
         out.append(Outbound(me.address, f"Done. {done}", about=about))
         return out + [Outbound(m.address, f"{me.name} reported a fault. {name}: {data['problem']}. {result}", about=about) for m in others]
+
+
+async def next_step(c, asset: int) -> str:
+    """For an admin, when no warranty or AMC says who repairs it: nobody has been told, so what now?"""
+    firms = [v for v in await vendors.everyone(c) if v.messages_ok and v.address]
+    last = next((k.vendor for k in await cover.papers(c, asset)), None)
+    if before := next((v for v in firms if v.id == last), None):
+        return f"No vendor has been told yet. {before.name} covered it before: tell me to ask them, or name another vendor."
+    if firms:
+        return f"No vendor has been told yet. Name one, such as {' or '.join(v.name for v in firms[:2])}, and I will ask them to repair it."
+    return "No vendor has been told yet, and I cannot write to any. Please call one, and tell me when it is repaired."
 
 
 async def to_vendor(c, vendor, asset: int, problem: str, about: dict) -> Outbound:

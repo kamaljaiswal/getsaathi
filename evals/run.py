@@ -7,6 +7,7 @@ import os
 import sys
 import time
 from pathlib import Path
+from types import SimpleNamespace
 
 import yaml
 
@@ -36,11 +37,15 @@ async def main() -> int:
     from agentkit.sarvam.router import best
     from saathi.app import sample, steps, vendor, wiring, words
     from saathi.app.settings import settings
-    from saathi.modules import people
+    from saathi.modules import assets, people
     prefix = f"eval-{int(time.time())}"
     sample.load(settings().owner_url, ROOT / "sample" / "gym.yaml", prefix)
     await db.open_pool()
     app, slots, right = await wiring.build(), asyncio.Semaphore(AT_ONCE), 0
+
+    async def waiting(me, name: str) -> int:
+        async with db.tx(me.tenant) as c:
+            return next(a.id for a in await assets.everything(c) if a.name == name)
 
     async def one(case: dict) -> tuple[bool, str]:
         async with slots:
@@ -52,7 +57,10 @@ async def main() -> int:
                 return says == case["vendor"], f"{'ok  ' if says == case['vendor'] else 'MISS'} {time.time() - start:4.1f}s  {says:9} {score:<18.2f} {case['say']}"
             if "waiting" in case:                        # a report waits for a yes: is it wrong, or is this one more?
                 got = (await app.router.decide(case["say"], {"wants": app.labels, "danger": steps.DANGER, "answers": steps.ANSWERS}))["answers"]
-                about, score = steps.about_draft(got), max(got.values())
+                me = await people.at(f"{prefix}:suresh")
+                turn = SimpleNamespace(me=me, message=SimpleNamespace(text=case["say"]), likely={"answers": got}, out=[],
+                                       draft=SimpleNamespace(data={"asset": await waiting(me, case.get("about", "Hall AC"))}))
+                about, score = await steps.correcting.about(turn), max(got.values())      # the router and the code, as in the app
                 return about == case["waiting"], f"{'ok  ' if about == case['waiting'] else 'MISS'} {time.time() - start:4.1f}s  {about:9} {score:<18.2f} {case['say']}"
             got = await app.router.decide(case["say"], {"wants": app.labels, "danger": steps.DANGER})
             danger = words.danger(case["say"]) or got["danger"].get("danger", 0) >= steps.MAYBE_DANGER

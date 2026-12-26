@@ -11,8 +11,10 @@ from agentkit.identity import Caller
 from agentkit.messages import Outbound
 from agentkit.storage import db
 from saathi.app import tongues
+from saathi.app.looks import look
 from saathi.modules import assets, people, vendors
 
+PLAIN = "console:"             # a terminal shows no bold
 SPOKEN = tuple(tongues.LETTERS)
 ROMAN = {"hi": ("Haan", "Nahi"), "kn": ("Haudu", "Beda")}     # for those who write in English letters
 QUOTE = re.compile(r'"[^"]*"')     # what somebody wrote stays as they wrote it
@@ -30,7 +32,17 @@ class Speaker:
         self.translate = translate
 
     async def __call__(self, tenant: int | None, message: Outbound, urgent: bool) -> Outbound:
-        """The same message as this person should read it."""
+        """The same message as this person should read it: their language, and laid out for a small screen."""
+        said = await self.words(tenant, message, urgent)
+        if message.to.startswith(PLAIN):
+            return said
+        try:
+            return replace(said, text=look(said.text, await _things(tenant, message.to)))
+        except Exception as e:                           # how it looks must never stop it
+            log.warning("not laid out: %s", type(e).__name__)
+            return said
+
+    async def words(self, tenant: int | None, message: Outbound, urgent: bool) -> Outbound:
         who = await _who(tenant, message.to)
         if not message.english or not who or who.language not in SPOKEN:
             return message
@@ -57,6 +69,16 @@ class Speaker:
 async def _who(tenant: int | None, address: str) -> Caller | None:
     person = await people.at(address)
     return person or next((v for v in await vendors.at(address) if tenant in (None, v.tenant)), None)
+
+
+async def _things(tenant: int | None, to: str) -> set[str]:
+    """An answer to somebody comes without a place: it is theirs."""
+    if tenant is None and (who := await _who(None, to)):
+        tenant = who.tenant
+    if tenant is None:
+        return set()
+    async with db.tx(tenant) as c:
+        return {a.name for a in await assets.everything(c, retired=True) if len(a.name) > 2}
 
 
 async def _on_record(tenant: int, text: str) -> set[str]:

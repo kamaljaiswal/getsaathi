@@ -20,6 +20,7 @@ ALIKE = {w: first for first, others in {            # the model writes problems 
     "cool": "cool cooling cold"}.items() for w in others.split()}
 NOT_ON = re.compile(r"\bon (nahi|nahin|nai|aag\w*|hog\w*)\b|\bnot on\b|ऑन नहीं|ಆನ್ ಆಗ", re.IGNORECASE)   # small words that together do say it
 NOT_KNOWN = re.compile(r"\b(do\s?n.?t|do not|not) (know|sure)\b|\bno idea\b|\b(pata|maloom) nahi|\bnahi pata\b|\bgott?h?illa\b|पता नहीं|ಗೊತ್ತಿಲ್ಲ", re.IGNORECASE)
+STILL = re.compile(r"\b(still|yet|abhi\s+(bhi|tak)|ab\s+(bhi|tak)|innu|innoo)\b|अभी\s+(भी|तक)|अब\s+(भी|तक)|ಇನ್ನೂ", re.IGNORECASE)
 NOT_ANSWERS = set("yes no ok okay haan ha ji haudu beda nahi sari thanks thank you hello hi namaste namaskara हाँ नहीं ಹೌದು ಬೇಡ".split())
 
 

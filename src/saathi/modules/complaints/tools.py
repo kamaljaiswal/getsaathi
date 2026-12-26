@@ -13,7 +13,7 @@ from agentkit.mcp import policy
 from agentkit.mcp.server import DONE
 from agentkit.storage.db import one, tx
 from saathi.modules import assets, vendors
-from saathi.modules.complaints import cancel, days, money, queries, repair
+from saathi.modules.complaints import cancel, days, money, queries, repair, rules
 from saathi.modules.complaints.ownership import ownership
 
 router = FastMCP("complaints", mask_error_details=True)
@@ -38,10 +38,16 @@ async def report(
     Use the words the person used, in any language. Leave empty what they did not say. Never guess.
     Call it even if something is missing: the person is then asked for it. Do not ask them yourself.
     """
+    if not machine.strip() and not problem.strip() and drafts.asking(me.said):
+        return "Nothing is reported, for they asked a question. Look it up with complaints_mine and answer it."
     data = {"words": machine.strip(), "problem": problem.strip(), "part": part.strip(), "said": me.said}
     async with tx(me.tenant) as c:
         if gone := await assets.gone(c, machine):
             return f"Nothing was reported. {gone}"
+        if rules.STILL.search(me.said) and not assets.find(me.said, await assets.everything(c)):
+            theirs = [x for x in await queries.unfinished(c, me) if me.id in (x.raised_by, *x.also)]
+            if len(theirs) == 1:                         # "it is still not working": they have only one that it can be
+                data |= {"asset": theirs[0].asset, "problem": theirs[0].problem, "told": True}
         await drafts.start(c, me, "complaints.report", data, policy.nth.get())
     return DONE
 
@@ -95,7 +101,7 @@ async def ask(
     Also when there is no warranty or AMC. They see the whole message and agree before anything is sent.
     Not for a new fault, and not for asking the price of a renewal alone.
     """
-    data = {"words": machine.strip(), "vendor": vendor.strip(), "note": note.strip()[:200]}
+    data = {"words": machine.strip(), "vendor": vendor.strip(), "note": note.strip()[:200], "said": me.said[:400]}
     async with tx(me.tenant) as c:
         await drafts.start(c, me, "complaints.ask", {k: v for k, v in data.items() if v}, policy.nth.get())
     return DONE

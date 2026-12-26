@@ -36,14 +36,22 @@ anna akka ree ri eega
 # Only words that belong to one of the three: "hi", "me", "to", "main", "the" and "is" are left out where they mislead.
 COMMON = {
     "en": set("""the is are not it was has have near under what which when who please can does did and but with this there
-        third second first window door middle working broken leaking starting stopped making tell need any yesterday today list all show items machines our
+        third second first window door middle working broken leaking starting stopped making tell need any yesterday today list all show items machines repairs spend spent our
         send my your give want could would how why from for of i""".split()),
     "hi": set("""hai hain nahi nahin nahee ho raha rahi rahe gaya gayi kya kab kaun kaunsa kahan kharab chalu chal band karo kardo
         haan haanji theek thik wala wali paas ke ka ki mein aur mera hua hui tha bhai pani awaaz aawaz bata batao dusra teesra
-        pehla bilkul abhi kal aaj kyun mat""".split()),
+        pehla bilkul abhi kal aaj kyun mat
+        saal mahina mahine hafta hafte pichle pichla pichli agle agla agli kis kiska kiski kiske kisne kisko kisi kitna kitne kitni kaise kaisa kaunsi konsa konsi
+        ne se sabse zyada jyada kam ye yeh woh wo iska iski iske uska uski uske unka humne humara hamara hamare maine mujhe tum aap aapka chahiye bhi lekin magar
+        agar toh kuch koi kharch kharcha paisa paise karna karne karte karta karein karenge kiya kiye diya diye liya liye dikhao batao batana bolo hogi hoga honge
+        rakha rakhi rakhe rakhta naya naye nayi purana khatam toota tooti jaldi milega mila pata aaya aayi aaye aata aati aayega aayegi gaye khareeda kharida
+        bijli kyu kyon kaam jaunga aaunga""".split()),
     "kn": set("""illa ide idya haudu howdu houdu beda sari agtilla aagtilla agilla aagilla agta barta bartilla bartide yaavaga
         yavaga yaava yava yenu enu hegide aagide agide ondu eradu mooru muru naalku kelsa maadi madi maadu madu hattira
-        pakka neeru namma nimma eega ivattu nale hogide kettu kettide ninthu anna akka matte aytu saddu""".split()),
+        pakka neeru namma nimma eega ivattu nale hogide kettu kettide ninthu anna akka matte aytu saddu
+        varsha tingalu tingala elli eshtu yaaru yaru yaake yake hechu hechchu kharchu aagiddu jothe jote beku bekagide bekaagide heli helu tilisi thilisi hosa
+        haleya idu adu alli illi ella maadidru madidru maadiddu mugiyutte mugiyuttade barutte hogutte barthini hesaru yaavudu yavudu ivattina ninne
+        naale bartini kooda aagtide agtide ideya ideyaa""".split()),
 }
 
 DANGER = re.compile(r"""\b(
@@ -83,6 +91,11 @@ CLAIMS_I = re.compile(
     r"|(भेज|बता|दर्ज\s+कर|सेव\s+कर|रिपोर्ट\s+कर|सूचित\s+कर)\s*(दिया|दी|दूंगा|दूँगा)|ಕಳುಹಿಸಿದ್ದೇನೆ|ಕಳಿಸಿದ್ದೇನೆ|ತಿಳಿಸಿದ್ದೇನೆ|ಹೇಳಿದ್ದೇನೆ|ದಾಖಲಿಸಿದ್ದೇನೆ|ಮಾಡಿದ್ದೇನೆ", re.IGNORECASE)
 CLAIMS_IT = re.compile(rf"\b(has|have)\s+(now\s+)?been\s+{_DID}\b|\b(is|are)\s+(now\s+)?(saved|sent|reported|registered|logged|recorded)\b|^\W*(done|saved|sent|reported)\b"
                        r"|(दर्ज|रिपोर्ट|सेव)\s+(हो|कर)\s+(गई|गया|ली|दी)|ದಾಖಲಾಗಿದೆ|ಕಳುಹಿಸಲಾಗಿದೆ", re.IGNORECASE)
+
+FIGURE = re.compile(r"(?<!\w)(\d|(no|zero|koi|yaav\w*)\s)", re.IGNORECASE)
+TELLS = re.compile(r"\bi\b|\bmaine\b|\b(told|sent|informed|notified|asked|contacted|messaged|forwarded|passed|will|going\s+to|bhej\w*|bata\w*|kalis\w*|tilis\w*|hel(id|i)\w*)\b|'ll\b"
+                   r"|मैंने|भेज|बता|सूचित|ಕಳ|ತಿಳಿಸ|ಹೇಳಿ|ನಾನು", re.IGNORECASE)
+NOTHING = re.compile(r"\b(no|nobody|nothing|none)\b", re.IGNORECASE)
 
 
 def split(text: str) -> list[str]:
@@ -166,6 +179,13 @@ def calls_it_safe(text: str) -> bool:
     return bool(NO_DANGER.search(text)) or any(CALLS_SAFE.search(s) and not NOT_SAFE.search(s) for s in re.split(r"[.!,;\n।]", text))
 
 
-def claims_done(text: str, looked_up: bool) -> bool:
-    """The model says that it saved or sent something. Agents never do. After a look-up, "has been reported" may be a fact."""
-    return bool(CLAIMS_I.search(text) or (not looked_up and CLAIMS_IT.search(text)))
+def claims_done(text: str, looked_up: bool, counted: bool = False) -> bool:
+    """The model says that it saved or sent something. Agents never do. After a look-up, "has been reported" may be a fact.
+    counted: it was just given statistics, so "we reported 4 complaints" tells what this place did."""
+    for said in re.split(r"(?<=[.!?।;])\s+|\n", text):
+        if counted and FIGURE.search(said) and not TELLS.search(said):
+            continue
+        it = None if looked_up else CLAIMS_IT.search(said)
+        if CLAIMS_I.search(said) or it and not NOTHING.search(said[:it.start()]):      # "no price has been recorded" claims nothing
+            return True
+    return False

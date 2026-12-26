@@ -8,7 +8,7 @@ from agentkit.mcp import policy
 from agentkit.messages import Inbound, Outbound, Receipt
 from agentkit.sarvam.scripted import ScriptedChat, ScriptedRouter
 from agentkit.storage import db, inbox, outbox
-from saathi.app import answers, steps, wiring
+from saathi.app import answers, questions, steps, wiring
 from saathi.app.settings import settings
 from saathi.modules import complaints
 
@@ -412,9 +412,9 @@ def test_two_machines_in_one_message_are_two_reports(gym, run):
 
 
 def test_in_doubt_an_open_report_is_kept():
-    assert steps.about_draft({"correction": 0.45, "another": 0.43, "other": 0.12}) == "another"
-    assert steps.about_draft({"correction": 0.47, "another": 0.12, "other": 0.41}) == "correction"
-    assert steps.about_draft({"correction": 0.1, "another": 0.1, "other": 0.8}) == "other"
+    assert questions.about_draft({"correction": 0.45, "another": 0.43, "other": 0.12}) == "another"
+    assert questions.about_draft({"correction": 0.47, "another": 0.12, "other": 0.41}) == "correction"
+    assert questions.about_draft({"correction": 0.1, "another": 0.1, "other": 0.8}) == "other"
 
 
 def test_a_warning_is_in_the_letters_they_write_in(gym, run):
@@ -436,6 +436,19 @@ def test_a_short_correction_that_the_router_misses(gym, run, words):
         await t.say("T3 is not starting")
         got = await t.say(words)
         assert steps.CHANGED in got and "Treadmill 2" in got[-1] and "Treadmill 3" not in " ".join(got)
+    run(work())
+
+
+@pytest.mark.parametrize("words", ["T2, not T3", "T3 nahi, T2"])
+def test_a_correction_of_something_else_drops_nothing(gym, run, words):
+    async def work():
+        chat = [(r"T2", ("complaints_report", {"machine": "T2", "problem": ""})), *CHAT]
+        t = Talk(await wiring.build(lambda: ScriptedChat(rules=chat), ScriptedRouter(ROUTES[1:])))
+        await t.say("the hall ac is not cooling")
+        got = await t.say(words)
+        assert "asking about Hall AC, not Treadmill 3" in got[0] and got[-1].startswith("Hall AC") and steps.CHANGED not in got
+        await t.say("yes")
+        assert [c["problem"] for c in await saved(gym)] == ["not cooling"]
     run(work())
 
 

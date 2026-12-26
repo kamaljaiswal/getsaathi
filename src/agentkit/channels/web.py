@@ -1,7 +1,10 @@
 """The chat on a web page. The row in `outbound` is the message: the page collects it."""
+import re
+
 from agentkit.messages import Outbound, Receipt
 from agentkit.storage import db
 
+WORD = re.compile(r"\w+")         # bold and line breaks alone are no translation
 STEPS = {"guard", "load", "settle", "route", "reply"}
 
 
@@ -31,7 +34,7 @@ async def talk(c, addresses: list[str]) -> list[dict]:
             "text": r["text"].partition(":")[0].capitalize() if r["kind"] == "tap" else r["text"],
             "photo": r["id"] if r["kind"] == "photo" else None} for r in said]
     out += [{"id": f"out-{r['id']}", "who": r["who"], "mine": False, "at": r["at"], "text": r["body"]["text"],
-             "buttons": r["body"]["buttons"], "english": r["english"] if r["said"] else None} for r in heard]
+             "buttons": r["body"]["buttons"], "english": r["english"] if r["said"] and WORD.findall(r["body"]["text"]) != WORD.findall(r["english"]) else None} for r in heard]
     return [m | {"at": m["at"].isoformat()} for m in sorted(out, key=lambda m: m["at"])]
 
 

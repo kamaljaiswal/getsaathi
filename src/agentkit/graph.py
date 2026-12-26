@@ -13,7 +13,7 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.graph.message import add_messages
 from langgraph.runtime import Runtime
 
-from agentkit.agent import Agent, AgentFailed, Answer
+from agentkit.agent import Agent, AgentFailed, Answer, status
 from agentkit.identity import Caller
 from agentkit.messages import Inbound, Outbound
 
@@ -48,6 +48,7 @@ class Turn:
     answers: list[Answer] = field(default_factory=list)      # one from each agent that was asked
     desks: list[str] = field(default_factory=list)          # the agents asked: none is asked twice
     failed: str = ""             # which agent could not answer, and why; never what anybody wrote
+    blocked: str = ""            # which rule kept an agent's words back; never the words
     corrects: bool = False       # it says that the open draft is wrong
     next: str | None = None      # the agent to ask now
     began: float = field(default_factory=time.monotonic)
@@ -113,7 +114,7 @@ def build(steps: Steps, agents: dict[str, Agent], memory):
             try:
                 answer = await agents[name].answer(turn.me, [header, *past, HumanMessage(turn.message.text)], done)
             except Exception as e:                       # its words may hold the person's: only the kind is logged
-                why = str(e) if isinstance(e, AgentFailed) else type(e).__name__
+                why = str(e) if isinstance(e, AgentFailed) else f"{type(e).__name__} {status(e) or ''}".strip()
                 log.warning("agent %s failed: %s", name, why)
                 turn.failed = f"{name}: {why}"
                 return {}

@@ -15,7 +15,7 @@ from agentkit.storage import db, inbox, outbox
 from saathi.app import answers, correcting, hearing, morning, papers, replies, tongues, vendor, words
 from saathi.app.phrases import (CHANGED, FAILED, NEXT, NOT_CLOSED, NOT_DONE, NOT_HEARD, NOT_SAFE, NOTHING, OFF_TOPIC, PARTLY, RESEND,  # noqa: F401
                                 STRANGER, UNCLEAR, WARNING)
-from saathi.app.questions import ANSWERS, DANGER, DETAILS, about_draft
+from saathi.app.questions import ANSWERS, DANGER, DETAILS
 from saathi.modules import assets, complaints, guidance, people, vendors
 
 SURE = 0.7                       # to answer without an agent
@@ -44,6 +44,7 @@ class Conversation:
     async def handle(self, m: Inbound) -> list[Outbound]:
         me = await people.at(m.sender)
         known = [] if me else await vendors.at(m.sender)
+        hearing.shows_work(self.channels, m, me or known)
         if m.kind == "voice" and (me or known):              # a stranger's voice is never sent anywhere
             m = await hearing.as_words(self.ear, self.channels, m) or m
             if m.kind == "voice":
@@ -58,7 +59,7 @@ class Conversation:
         await kept.prune(self.memory, thread)
         async with db.tx(me.tenant) as c:
             await db.log(c, me, "turn", intent=turn.label, score=turn.score, path=turn.path, message=m.id, tools=list(seen),
-                         **({"failed": turn.failed} if turn.failed else {}),
+                         **{k: v for k, v in (("failed", turn.failed), ("blocked", turn.blocked)) if v},
                          ms=round((time.perf_counter() - start) * 1000))
         return out + await morning.while_here(turn.me)
 
@@ -151,8 +152,9 @@ class Conversation:
             say(turn, written)                           # the admin's own words, and no model's
             turn.written = written
             return None
-        about = about_draft(turn.likely["answers"]) if turn.draft else ""
-        about = "correction" if turn.draft and await correcting.read_by_code(turn) else about
+        about = await correcting.about(turn) if turn.draft else ""
+        if about == "unclear":
+            return None
         if about in ("correction", "details"):
             turn.corrects = about == "correction"
             return self._owner(turn.draft)
@@ -234,8 +236,7 @@ class Conversation:
             say(turn, CHANGED)
         elif later:
             say(turn, NEXT)
-        looked_up = any(call["tool"].startswith(("complaints_mine", "complaints_cost", "stats_")) for call in policy.calls.get() or [])
-        replies.from_agents(turn, draft, looked_up)
+        replies.from_agents(turn, draft, [call["tool"] for call in policy.calls.get() or []])
         if turn.failed:                                  # if this message got as far as a draft, say that, not that all failed
             begun = changed or later or draft and draft.turn == turn.message.id
             say(turn, PARTLY if begun else RESEND if draft else FAILED)

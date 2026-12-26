@@ -35,7 +35,8 @@
 - {say: "T1 is not starting", waiting: another}
 - {say: "हॉल एसी ठंडा नहीं कर रहा", waiting: another}
 - {say: "sorry, I meant treadmill 1", waiting: correction}
-- {say: "T2, not T3", waiting: correction}
+- {say: "T2, not T3", about: Treadmill 3, waiting: correction}
+- {say: "T2, not T3", waiting: unclear}
 - {say: "ಟ್ರೆಡ್‌ಮಿಲ್ 3 ಡಿಸ್ಪ್ಲೇ ಆಫ್ ಆಗಿದೆ", agent: service, tool: complaints_report}
 - {say: "T1 and T3 both stopped", agent: service, tool: complaints_report}
 # Something new to keep on record.
@@ -80,6 +81,9 @@
 - {say: "send me a photo of the panel", vendor: other}
 - {say: "will let you know", vendor: other}
 - {say: "ok thank you", vendor: thanks}
+- {say: "where is it?", vendor: asks}
+- {say: "kya problem hai?", vendor: asks}
+- {say: "can you send the technician's old bill?", vendor: other}
 - {say: "ask CoolCare to renew the hall AC AMC", agent: records, tool: cover_renew}
 - {say: "hall AC ka AMC renew karne ka price poocho CoolCare se", agent: records, tool: cover_renew}
 # Faults found by playing the scenarios.
@@ -101,6 +105,9 @@
 - {say: "what does Ravi keep?", agent: general, tool: stats_assets}
 - {say: "how many complaints did we get this month?", agent: general, tool: stats_repairs}
 - {say: "is saal repair pe kitna kharcha hua?", agent: general, tool: stats_repairs}
+- {say: "who are our vendors?", agent: general, tool: cover_vendors}
+- {say: "who should I call for the CCTV camera?", agent: general, tool: [cover_check, cover_vendors]}
+- {say: "what did you save?", agent: [service, general], tool: complaints_mine}
 - {say: "which vendor has the most open repairs?", agent: general, tool: stats_repairs}
 - {say: "which vendor did the most repairs this year?", agent: general, tool: stats_repairs}
 - {say: "what is the serial number of treadmill 3?", agent: general, tool: [stats_life, assets_card]}

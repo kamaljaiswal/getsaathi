@@ -43,7 +43,13 @@
 - A repair the place did by itself can be closed with its cost.
 - "Tomorrow at 11" keeps the hour.
 - Costs are added up over every asset, not only the first twenty.
+- Hindi and Kannada in English letters get an answer in the same letters.
+- Statistics are answered where nothing has been repaired yet. A safety rule used to hold some of these answers back; what it holds back is now logged.
+- Messages are laid out for a phone: the asset in bold, the question apart, lists with points and headings.
+- After a fault is noted, the admin is told who can be asked to repair it, and can remind that vendor.
+- WhatsApp shows "typing" while an answer is written. Tested without WhatsApp so far.
 - Names and places stay as written in Hindi and other languages.
 
 ### Checked
-- 904 automated tests passed. The real models chose rightly in 96 of 98 messages.
+- 949 automated tests passed. The real models chose rightly in 104 of 105 messages.
+- Fifteen talks were played with the real models. [Every question and reply, and the gaps](SCENARIOS.md)

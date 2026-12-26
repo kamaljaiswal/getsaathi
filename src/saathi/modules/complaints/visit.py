@@ -108,6 +108,19 @@ class Repaired(_VendorAnswer):
         return [Outbound(me.address, "Thank you. I am asking them to check it.", about=about), *asked]
 
 
+async def facts(c, me: Caller) -> list[Outbound]:
+    """They ask which one, where it is or what is wrong: we know that, so nobody has to be asked."""
+    waiting, place = await queries.waiting(c, me.id), await queries.place(c)
+    plates, lines = await assets.all_bought(c), []
+    for x in waiting:
+        a, model = await assets.get(c, x.asset), plates[x.asset]["model"]
+        lines.append(f"{a.name}: {x.problem}. It is at {place}{f', {a.place}' if a.place else ''}.{f' Model: {model}.' if model else ''}")
+    if not lines:
+        return []
+    ask = f" {WHEN}" if any(x.status == "told" for x in waiting) else ""
+    return [Outbound(me.address, "\n".join(lines) + ask, about={"complaint": waiting[-1].id})]
+
+
 async def everybody(c, all_: list[queries.Complaint]) -> list[Caller]:
     """Those who should hear about it and are still here."""
     raised = {id for x in all_ for id in (x.raised_by, *x.also)}

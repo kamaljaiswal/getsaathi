@@ -59,6 +59,19 @@ async def due(
     return "\n".join(lines) or f"No warranty or AMC ends in the next {days} days."
 
 
+@router.tool(name="vendors", meta={"roles": ["staff", "manager"], "kind": "read"})
+async def firms(me: Caller = Depends(caller)) -> str:
+    """List the vendors, what each one covers now, and whether Saathi can write to them. For "who are our vendors?", "who repairs the AC?", "whom can I ask?" or a vendor's phone number."""
+    async with tx(me.tenant) as c:
+        everything = {a.id: a.name for a in await assets.everything(c)}
+        now, lines = await queries.ending(c, 3650), []
+        for v in await vendors.everyone(c):
+            has = "; ".join(f"{everything[k.asset]} ({rules.KINDS[k.kind]} until {rules.day(k.ends, None)})" for k in now if k.vendor == v.id and k.asset in everything)
+            lines.append(f"{v.name}: {f'covers {has}' if has else 'covers nothing now'}. {'Gets messages from Saathi.' if v.messages_ok and v.address else 'Has to be called: Saathi cannot write to them.'}")
+    lines += ["Saathi never shows a phone number, to anybody" + (": the People page shows only its last four digits." if me.role == "manager" else ".")] if lines else []
+    return "\n".join(lines) or "No vendor is on record yet."
+
+
 @router.tool(meta={"roles": ["manager"], "kind": "draft"})
 async def renew(
     words: Annotated[str, Field(description="The person's own words for the machine, such as 'T3' or 'the hall one', in English letters.")],

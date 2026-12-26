@@ -93,6 +93,17 @@ class WhatsApp:
         got = await self._post(code_for(to, code, template, language))
         return await self._post(code_for(to, code, "", "")) if template and got.state == "failed" else got
 
+    async def working(self, m: Inbound) -> None:
+        """Blue ticks and "typing", until we answer or 25 seconds have passed. Only a courtesy: a failure changes nothing."""
+        if m.sender.split(":", 1)[1] not in self.allowed:
+            return
+        try:
+            r = await self.http.post(self.url, json={"messaging_product": "whatsapp", "status": "read", "message_id": m.id, "typing_indicator": {"type": "text"}})
+            if not r.is_success:
+                log.warning("WhatsApp showed no typing: %s", r.status_code)
+        except httpx.HTTPError as e:
+            log.warning("WhatsApp showed no typing: %s", type(e).__name__)
+
     async def media(self, id: str) -> bytes:
         """A photo that somebody sent. Meta gives an address for it that works for a few minutes."""
         if not id.isalnum():

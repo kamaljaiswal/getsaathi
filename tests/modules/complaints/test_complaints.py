@@ -99,9 +99,10 @@ def test_a_vague_answer_is_taken_the_second_time(gym, run, play):
 def test_no_cover(gym, run, play):
     async def work():
         assert await play.report("water purifier", "leaking") == (
-            "Water purifier: leaking. I found no warranty or AMC for it. Shall I save it and tell Suresh?")
-        assert await play.yes() == {"ravi": "Done. I have saved it and told Suresh.",
-                                    "suresh": "Ravi reported a fault. Water purifier: leaking. I found no warranty or AMC for it."}
+            "Water purifier: leaking. I found no warranty or AMC for it. Shall I note this fault and tell Suresh?")
+        assert await play.yes() == {"ravi": "Done. I have noted the fault and told Suresh.",
+                                    "suresh": "Ravi reported a fault. Water purifier: leaking. I found no warranty or AMC for it. "
+                                              "No vendor has been told yet. Name one, such as FitWorld or CoolCare, and I will ask them to repair it."}
         [row] = await saved(gym)
         assert (row["status"], row["vendor"], row["covered"], row["told_at"]) == ("open", None, False, None)
     run(work())
@@ -130,7 +131,7 @@ def test_a_vendor_who_did_not_agree_gets_nothing(gym, run, play):
     async def work():
         await sql(gym, "update vendor set messages_ok_at = null")
         text = await play.report("T3", "not starting")
-        assert "please call them" in text and text.endswith("Shall I save it and tell Suresh?")
+        assert "please call them" in text and text.endswith("Shall I note this fault and tell Suresh?")
         told = await play.yes()
         assert set(told) == {"ravi", "suresh"} and "Please call FitWorld" in told["ravi"]
         [row] = await saved(gym)
@@ -195,11 +196,43 @@ def test_two_people_say_yes_to_the_same_fault_at_once(gym, run, play):
     run(work())
 
 
+def test_after_noting_a_fault_an_admin_hears_what_to_do_next(gym, run, play):
+    async def work():
+        boss = Play(gym, "suresh")
+        await boss.report("T1", "noisy")                 # its warranty has ended
+        assert "FitWorld covered it before: tell me to ask them" in (await boss.yes())["suresh"]
+        await sql(gym, "update vendor set messages_ok_at = null")
+        await boss.report("water purifier", "leaking")
+        assert "I cannot write to any. Please call one" in (await boss.yes())["suresh"]
+    run(work())
+
+
+def test_still_not_working_is_about_their_only_report(gym, run, play):
+    from agentkit.identity import current_caller
+    from dataclasses import replace
+    from fastmcp import Client
+    from saathi.app import wiring
+    from agentkit.mcp import server
+
+    async def work():
+        await play.report("water purifier", "leaking")
+        await play.yes()
+        token = current_caller.set(replace(play.me, tools=frozenset({"complaints_report"}), said="it is still not repaired", turn="later"))
+        try:
+            async with Client(server.build(wiring.MODULES, {"service": "x"})) as client:
+                await client.call_tool("complaints_report", {})
+        finally:
+            current_caller.reset(token)
+        async with db.tx(gym) as c:
+            assert (await drafts.current(c, play.me)).summary == "You already reported this (Water purifier: leaking). Shall I remind Suresh?"
+    run(work())
+
+
 def test_recent_shows_staff_only_their_own(gym, run, play):
     async def work():
         boss = Play(gym, "suresh")
-        assert (await boss.report("water purifier", "leaking")).endswith("Shall I save it?")
-        assert await boss.yes() == {"suresh": "Done. I have saved it."}
+        assert (await boss.report("water purifier", "leaking")).endswith("Shall I note this fault?")
+        assert await boss.yes() == {"suresh": "Done. I have noted the fault. No vendor has been told yet. Name one, such as FitWorld or CoolCare, and I will ask them to repair it."}
         async with db.tx(gym) as c:
             assert not await complaints.recent(c, await people.at("console:ravi")) and len(await complaints.recent(c, boss.me)) == 1
     run(work())

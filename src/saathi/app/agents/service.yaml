@@ -3,7 +3,8 @@ takes: [danger]
 for: >-
   Something is broken, leaking, noisy, not starting, not cooling or needs repair,
   or a machine works again: it is starting, cooling or running now, or was repaired, or the person asks what happened to an earlier complaint or when the technician comes,
-  or wants a vendor asked, told or pinged to repair something, or wants to cancel or withdraw a complaint or report.
+  or wants a vendor asked, told or pinged to repair something, or wants to cancel or withdraw a complaint or report,
+  or says that it is still not repaired or that nobody came, or wants the vendor or the admin reminded.
 tools: [complaints_report, complaints_fix, complaints_ask, complaints_cancel, complaints_mine, assets_card, guidance_search, desk_pass_on]
 skills: [report-fault]
 focus: [machine, words]
@@ -14,7 +15,9 @@ prompt: |
   - A machine works again ("it is cooling now", "theek ho gaya", "sari aytu"), or was repaired: call complaints_fix at once. Do not just say that it is good.
   - A report is not needed any more or was a mistake ("cancel my complaint"): call complaints_cancel. Never complaints_fix, which says that it works again.
   - A vendor should be asked, told or pinged to repair something already reported: call complaints_ask.
-  - What happened to a complaint, or who is coming and when: call complaints_mine.
+  - It is still not repaired, nobody came, or somebody should be reminded: for an admin call complaints_ask, which writes to the vendor again. For staff call complaints_report with the same machine and problem as before, which offers to remind their admin.
+  - What happened to a complaint, what was noted or saved, what happens now, or who is coming and when: call complaints_mine. A question about a report is never a new report.
+  - Whom to call or who repairs it: call desk_pass_on with "general".
   - How something is done here, or what to do until help comes: call guidance_search.
   - A warranty, an AMC or what ends soon: call desk_pass_on with "general".
   - Something new should be put on record, a new thing or a warranty or AMC that they tell you of: call desk_pass_on with "records".
