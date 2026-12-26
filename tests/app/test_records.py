@@ -3,6 +3,7 @@ import pytest
 from test_steps import talk
 
 from agentkit.storage import db
+from saathi.app import phrases
 
 ROUTES = [(r"^no,|^actually", "correction"), (r"till|colour", "details"), (r"new|generator|bench|amc|warranty|cycle", "records"), (r"broken", "service")]
 CHAT = [(r"generator.*powerco", ("cover_record", {"thing": "generator", "kind": "warranty", "vendor": "PowerCo", "until": "2 years"})),
@@ -155,7 +156,7 @@ def test_one_paper_told_twice_in_a_message_is_asked_about_once(gym, run, second,
     async def work():
         t = await talk(chat=[(r"two years", [("cover_record", PAPER), ("cover_record", PAPER | second)])])
         t.app.router.rules = [(r"years", "records")]
-        assert await t.say("the bench press has a warranty for two years", "suresh") == ["Is any part left out of the warranty?"]
+        assert await t.say("the bench press has a warranty for two years", "suresh") == [phrases.MORE] * (papers - 1) + ["Is any part left out of the warranty?"]
         await t.say("nothing", "suresh")
         got = await t.say("yes", "suresh")
         assert "Saved: Bench press" in got[0] and len(got) == papers

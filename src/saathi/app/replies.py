@@ -11,10 +11,10 @@ from saathi.modules import complaints
 LOOKS = ("complaints_mine", "complaints_cost", "stats_")          # they tell of what was done before
 
 
-def from_agents(turn: Turn, draft, tools: list[str]) -> None:
+def from_agents(turn: Turn, draft) -> None:
     """Every agent that was asked may have a part to say. With a draft, its own question tells the truth and is enough."""
-    looked_up, counted = any(t.startswith(LOOKS) for t in tools), any(t.startswith("stats_") for t in tools)
     for answer in turn.answers:
+        looked_up, counted = any(t.startswith(LOOKS) for t in answer.tools), any(t.startswith("stats_") for t in answer.tools)
         text = answer.text
         if not text or words.calls_it_safe(text) and WARNING in turn.told:       # they are warned already: once is enough
             continue

@@ -10,7 +10,8 @@ from agentkit.agent import _Run
 from agentkit.identity import Caller, current_caller
 from agentkit.mcp import server
 from agentkit.sarvam.scripted import ScriptedChat, ScriptedRouter
-from saathi.app import wiring
+from agentkit.storage import db
+from saathi.app import phrases, wiring
 
 
 async def built():
@@ -149,3 +150,48 @@ def test_a_wish_is_not_a_place(said):
 def test_a_place_is_still_a_place(said):
     from saathi.modules.assets.register import NOT_A_PLACE
     assert bool(NOT_A_PLACE.search(said)) == ("order" in said)
+
+
+REST = [("complaints_report", {"machine": "T3", "problem": "noisy"}), ("desk_pass_on", {"to": "records"})]
+
+
+def test_the_second_request_of_a_message_is_not_kept_silent(gym, run):
+    """"We sold the leg press, and T3 is noisy": they hear that both were understood, right before the first question."""
+    async def work():
+        app = await built()
+        app.agents["service"].model = lambda name: ScriptedChat(rules=[("only", REST[0]), (".", REST)])
+        app.agents["records"].model = lambda name: ScriptedChat(rules=[(".", ("retire_thing", {"words": "leg press", "how": "sold"}))])
+        t = Talk(app)
+        got = await t.say("T3 is broken, noisy, and we sold the leg press", "suresh")
+        assert got[:-1] == [phrases.MORE] and got[-1].startswith("Treadmill 3: noisy.")
+        got = await t.say("yes", "suresh")
+        assert "Leg press" in got[-1] and phrases.MORE not in got                  # and it does come next
+        t = Talk(app)
+        t.ids = iter(range(50, 60))
+        assert phrases.MORE not in await t.say("only T3 is broken, noisy", "ravi")
+    run(work())
+
+
+def test_the_answer_comes_before_first(gym, run):
+    """"First:" is followed by the question, never by an answer to something else."""
+    async def work():
+        app = await built()
+        app.agents["service"].model = lambda name: ScriptedChat(rules=[(".", [*REST, ("desk_pass_on", {"to": "general"})])])
+        app.agents["records"].model = lambda name: ScriptedChat(rules=[(".", ("retire_thing", {"words": "leg press", "how": "sold"}))])
+        app.agents["general"].model = lambda name: ScriptedChat(rules=[(".", ("cover_check", {"words": "hall ac"}))])
+        got = await Talk(app).say("T3 is broken, noisy, we sold the leg press, and the hall ac amc?", "suresh")
+        assert "Hall AC" in got[0] and got[1] == phrases.MORE and got[2].startswith("Treadmill 3") and len(got) == 3
+    run(work())
+
+
+def test_a_look_up_of_one_desk_does_not_vouch_for_another(gym, run):
+    async def work():
+        app = await built()
+        app.agents["service"].model = lambda name: ScriptedChat(rules=[(".", [("complaints_mine", {}), REST[1]])])
+        app.agents["records"].model = lambda name: ScriptedChat(rules=[(".", "The new generator has been saved.")])
+        got = await Talk(app).say("what is broken, and we got a generator", "suresh")
+        assert got == ["There are no fault reports to show.", phrases.NOT_DONE]
+        async with db.tx(gym) as c:
+            [r] = await db.rows(c, "select detail from activity where kind = 'turn'")
+        assert r["detail"]["blocked"] == "claims it is done"
+    run(work())

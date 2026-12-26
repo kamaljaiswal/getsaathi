@@ -11,5 +11,6 @@ NOT_CLOSED = "I have not changed any repair yet. Tell me the name of the one tha
 NOTHING = "Okay. Tell me if something needs repair."
 CHANGED = "Okay, I have changed it."
 NEXT = "I will ask you about that one next. First:"
+MORE = "I will ask you about the rest of your message next. First:"
 STRANGER = "I don't know this number. Please ask your manager to add you."
 NOT_HEARD = "I could not hear this voice note. Please send one shorter than 30 seconds, or type it."

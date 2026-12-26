@@ -8,7 +8,7 @@ from PIL import Image, ImageDraw, ImageFilter
 from agentkit import drafts
 from agentkit.sarvam.documents import Unreadable
 from agentkit.storage import db, files
-from saathi.app import papers
+from saathi.app import papers, phrases
 from saathi.modules import assets, cover, people
 
 from test_steps import talk
@@ -196,6 +196,15 @@ def test_a_fault_under_a_photo_is_a_fault(gym, run):
         t, stand = await begin()
         assert "Treadmill 1" in (await t.say("T1 belt is torn", "ravi", "photo"))[-1] and stand.sent == 0
         assert (await t.say("smoke from T1", "ravi", "photo"))[0].startswith("Please stop using it")
+    run(work())
+
+
+def test_a_photo_while_a_question_waits_is_said_to_come_next(gym, run):
+    async def work():
+        t, _ = await begin()
+        [fault] = await t.say("T1 belt is torn", "suresh")
+        got = await t.say("", "suresh", "photo")
+        assert got[-2:] == [phrases.NEXT, fault] and phrases.MORE not in got
     run(work())
 
 

@@ -56,6 +56,7 @@ class Answer:
     ended: bool = False          # a tool finished the work: the code speaks next, not the model
     pass_to: tuple[str, ...] = ()        # the other agents that should answer too
     focus: str = ""              # what the talk is about now, if a tool was asked about something
+    tools: tuple[str, ...] = ()  # what this agent itself used: another's look-up proves nothing that this one says
 
 
 class Agent:
@@ -91,9 +92,9 @@ class Agent:
         finally:
             current_caller.reset(token)
         if run.over:
-            return Answer("", True, tuple(run.pass_to), run.focus)
+            return Answer("", True, tuple(run.pass_to), run.focus, tuple(run.used))
         last = done["messages"][-1]
-        return Answer(last.text.strip() if isinstance(last, AIMessage) else "", pass_to=tuple(run.pass_to), focus=run.focus)
+        return Answer(last.text.strip() if isinstance(last, AIMessage) else "", pass_to=tuple(run.pass_to), focus=run.focus, tools=tuple(run.used))
 
 
 class _Run(AgentMiddleware):
@@ -105,6 +106,7 @@ class _Run(AgentMiddleware):
         self.manifest, self.taken = manifest, taken          # taken: desks that are not to be asked (again)
         self.calls, self.wrote_plain, self.silent = 0, False, False
         self.ended, self.looked, self.pass_to, self.focus = False, False, [], ""
+        self.used: list[str] = []
         self.passed, self.again, self.seen = set(), False, set()   # desks handed to; asked the same twice; look-ups made
 
     @property
@@ -127,6 +129,7 @@ class _Run(AgentMiddleware):
                 if text.startswith("Error calling tool"):
                     raise AgentFailed(f"{tool.name} broke")      # ours to mend: the model must not talk around it
                 return f"That did not work: {text}"
+            self.used.append(tool.name)
             if (tool.meta or {}).get("topic", True):          # a search's words are a question, not a thing
                 self.focus = next((str(inputs[f]) for f in self.manifest.focus if inputs.get(f)), self.focus)
             return self._note(tool.name, text, asked)

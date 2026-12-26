@@ -13,7 +13,7 @@ from agentkit.sarvam.router import best
 from agentkit.sarvam.speech import Saaras
 from agentkit.storage import db, inbox, outbox
 from saathi.app import answers, correcting, header, hearing, manner, morning, numbers, papers, replies, vendor, words
-from saathi.app.phrases import (CHANGED, FAILED, NEXT, NOT_CLOSED, NOT_DONE, NOT_HEARD, NOT_SAFE, NOTHING, OFF_TOPIC, PARTLY, RESEND,  # noqa: F401
+from saathi.app.phrases import (CHANGED, FAILED, MORE, NEXT, NOT_CLOSED, NOT_DONE, NOT_HEARD, NOT_SAFE, NOTHING, OFF_TOPIC, PARTLY, RESEND,  # noqa: F401
                                 STRANGER, UNCLEAR, WARNING)
 from saathi.app.questions import ANSWERS, DANGER, DETAILS, NONE, fits, named
 from saathi.modules import assets, complaints, guidance, people, vendors
@@ -219,13 +219,12 @@ class Conversation:
         async with db.tx(me.tenant) as c:
             changed = turn.corrects and turn.draft and (await drafts.replace_with_new(c, me, turn.draft) or await correcting.by_itself(c, turn))
             draft = await drafts.current(c, me)
-            later = turn.draft and not changed and await drafts.waits(c, me)
+            waits = await drafts.waits(c, me)            # this message began one that is not asked about yet
+            later = turn.draft and not changed and waits
             nothing = await drafts.reasons(c, me)
         if changed and not nothing:
             say(turn, CHANGED)
-        elif later:
-            say(turn, NEXT)
-        replies.from_agents(turn, draft, [call["tool"] for call in policy.calls.get() or []])
+        replies.from_agents(turn, draft)
         for why in nothing:
             if all(o.text != why for o in turn.out):
                 say(turn, why)
@@ -233,6 +232,8 @@ class Conversation:
             begun = turn.out or changed or later or draft and draft.turn == turn.message.id      # or a part was answered
             say(turn, PARTLY if begun else RESEND if draft else FAILED)
         if draft and (later or not replies.already_asked(turn, draft)):     # "First:" needs its question
+            if later or waits and turn.message.kind == "text":       # one paper on a photo may begin two: that is no news to them
+                say(turn, NEXT if later else MORE)
             replies.ask_again(turn, drafts.show(draft, me.address))
         if not turn.out and not turn.told:
             say(turn, UNCLEAR)

@@ -112,7 +112,7 @@ class Decisions: ...                                        # Sarvam Prism, then
 # sarvam/scripted.py
 class ScriptedRouter; class ScriptedChat(BaseChatModel)     # rules given by the test: regex -> label, regex -> tool call or words
 # agent.py
-Manifest.load(path) ; Agent(manifest, registry, model) ; await agent.check() ; await agent.answer(me, messages) -> Answer(text, ended, pass_to, focus)      # pass_to: all the desks it handed a part to; each is asked in turn
+Manifest.load(path) ; Agent(manifest, registry, model) ; await agent.check() ; await agent.answer(me, messages) -> Answer(text, ended, pass_to, focus, tools)      # pass_to: all the desks it handed a part to; each is asked in turn
 # memory.py
 def setup(owner_url: str) -> None;  def saver(app_url: str)   # async context manager -> AsyncPostgresSaver
 # graph.py
