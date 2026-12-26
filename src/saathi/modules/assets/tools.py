@@ -10,7 +10,8 @@ from agentkit.identity import Caller, caller
 from agentkit.mcp import policy
 from agentkit.mcp.server import DONE
 from agentkit.storage.db import tx
-from saathi.modules.assets import queries, rules
+from saathi.modules import people
+from saathi.modules.assets import profile, queries, rules
 from saathi.modules.assets.register import tidy
 
 router = FastMCP("assets", mask_error_details=True)
@@ -22,12 +23,14 @@ async def card(
     words: Annotated[str, Field(description="The person's own words for the machine, such as 'T3' or 'the hall one', in English letters.")],
     me: Caller = Depends(caller),
 ) -> str:
-    """Say which machine this is: its full name, tag, place and other names. For "where is it?" or "what is T3?".
+    """Say which machine this is: its full name, tag, place, kind, keeper and other names. For "where is it?", "who keeps it?" or "what is T3?".
 
     Use the words the person used, in any language. Never guess a machine they did not name.
     """
     async with tx(me.tenant) as c:
         found = rules.find(words, await queries.everything(c)) if words.strip() else []
+        kept = (await profile.profiles(c))[found[0].id] if len(found) == 1 else None
+        keeper = next((p.name for p in await people.everyone(c) if kept and p.id == kept.keeper), None)
     if not words.strip():
         return "No machine was named."
     if not found:
@@ -37,7 +40,8 @@ async def card(
     [a] = found
     place = f" Place: {a.place}." if a.place else ""
     names = f" Also called: {', '.join(a.also_called)}." if a.also_called else ""
-    return f"{a.name}, tag {a.tag}.{place}{names}"
+    kind = f" Kind: {kept.category}." if kept.category else ""
+    return f"{a.name}, tag {a.tag}.{place}{kind}{f' Kept by: {keeper}.' if keeper else ''}{names}"
 
 
 @router.tool(name="list", meta={"roles": ["staff", "manager"], "kind": "read"})

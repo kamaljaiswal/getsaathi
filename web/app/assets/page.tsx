@@ -27,12 +27,12 @@ export default function AssetsPage() {
     <Shell on={on} title="Assets">{() => {
       const all = on.page!.assets, money = on.me!.rank !== "staff";
       const typed = words.toLowerCase().split(/\s+/).filter(Boolean);
-      const rows = all.filter(FILTERS[pick][1]).filter((a) => typed.every((w) => `${a.tag} ${a.name} ${a.place} ${a.call ?? ""} ${a.find}`.toLowerCase().includes(w)));
+      const rows = all.filter(FILTERS[pick][1]).filter((a) => typed.every((w) => `${a.tag} ${a.name} ${a.place} ${a.call ?? ""} ${a.category} ${a.keeper} ${a.find}`.toLowerCase().includes(w)));
       return <>
         <PageHead title="Assets" sub={`${all.length} things to look after, and who to call first for each.`} action={<Button disabled={on.waiting} onClick={() => on.act(api.add)}>Add an asset</Button>} />
         <div className="flex flex-wrap items-center gap-3">
-          <label htmlFor="find" className="sr-only">Find by name, place, vendor, model, serial or bill number</label>
-          <Input id="find" type="search" className="flex-1 basis-60" value={words} placeholder="Name, place, vendor, model, serial or bill number" onChange={(e) => setWords(e.target.value)} />
+          <label htmlFor="find" className="sr-only">Find by name, place, category, keeper, vendor, model, serial or bill number</label>
+          <Input id="find" type="search" className="flex-1 basis-60" value={words} placeholder="Name, place, category, keeper, vendor or serial number" onChange={(e) => setWords(e.target.value)} />
           <ToggleGroup variant="outline" className="flex-wrap" aria-label="Show" value={[String(pick)]} onValueChange={(v) => v.length && setPick(Number(v[0]))}>
             {FILTERS.map(([name, test], i) => <ToggleGroupItem key={name} value={String(i)} className="h-11 bg-card px-3 aria-pressed:bg-primary aria-pressed:text-primary-foreground md:h-10">{name} ({all.filter(test).length})</ToggleGroupItem>)}
           </ToggleGroup>
@@ -49,7 +49,7 @@ export default function AssetsPage() {
                   <div className="flex items-center gap-3">
                     {a.photo && <img className="h-12 w-16 shrink-0 rounded-md object-cover" src={`/api/pictures/${a.photo}`} alt="" loading="lazy" />}
                     <div><Link href={`/asset?id=${a.id}`} className="font-semibold after:absolute after:inset-0 hover:text-primary hover:underline">{a.name}</Link>
-                      <div className="text-sm text-muted-foreground">{a.tag}{a.place && `, ${a.place}`}</div>
+                      <div className="text-sm text-muted-foreground">{[a.tag, a.place, a.category].filter(Boolean).join(", ")}</div>
                       <div className="mt-1 flex flex-wrap items-center gap-2 text-sm sm:hidden">{a.cover ?? <span className="text-muted-foreground">{a.ended ?? "No cover"}</span>}{a.ending && <Tone tone="warn">Ends soon</Tone>}</div></div>
                   </div>
                 </TableCell>

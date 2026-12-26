@@ -1,10 +1,10 @@
-"""The panel's things: who to call first for each, what its papers cover, and what happened to it. Read only."""
+"""The panel's things: who to call first for each, what its papers cover, when it was last seen and what happened to it. Read only."""
 from datetime import date
 
 from agentkit.identity import Caller
 from agentkit.storage import db
 from saathi.app import repairs
-from saathi.modules import assets, complaints, cover, vendors
+from saathi.modules import assets, checks, complaints, cover, people, vendors
 
 SOON = 30                        # days
 STATES = {"open": ("Reported", "bad"), "refused": ("Refused", "bad"), "told": ("With vendor", "warn"), "visit": ("Visit booked", "warn"),
@@ -15,9 +15,20 @@ def _day(d: date) -> str:
     return f"{d.day} {d:%b %Y}"
 
 
-def _state(status: str | None) -> dict:
-    text, tone = STATES[status] if status else ("Working", "grey")
+def _state(status: str | None, lost: bool = False) -> dict:
+    text, tone = ("Not found", "bad") if lost else STATES[status] if status else ("Working", "grey")
     return {"state": text, "tone": tone}
+
+
+def _lost(x: checks.Line | None) -> bool:
+    return bool(x and x.found == "missing" and not x.settled_at)
+
+
+def _last(x: checks.Line, names: dict[int, str], where) -> dict:
+    """What somebody saw, on which day, for its page."""
+    says = {"here": "Here", "moved": f"Moved: {x.note}", "missing": "Found again" if x.settled_at else "Not found", "damaged": f"Damaged: {x.note}"}
+    return {"says": says[x.found], "tone": {"here": "good", "missing": "grey" if x.settled_at else "bad"}.get(x.found, "warn"),
+            "by": names.get(x.seen_by, "somebody who has left"), "on": _day(x.seen_at.astimezone(where).date())}
 
 
 def _in_force(k: cover.Contract, today: date) -> bool:
@@ -36,7 +47,8 @@ async def everything(c, me: Caller) -> list[dict]:
     firms = {v.id: v for v in await vendors.everyone(c)}
     papers, spent = await cover.papers(c), await complaints.spent(c, me)
     owned, pictures = await complaints.ownership(c, me), await assets.pictures(c)
-    bought = await assets.all_bought(c)
+    bought, kept, looked = await assets.all_bought(c), await assets.profiles(c), await checks.latest(c)
+    names = {p.id: p.name for p in await people.everyone(c)}
     out = []
     for a in await assets.everything(c):
         own = [k for k in papers if k.asset == a.id]
@@ -45,7 +57,8 @@ async def everything(c, me: Caller) -> list[dict]:
         line = {"id": a.id, "tag": a.tag, "name": a.name, "place": a.place or "", "photo": pictures.get(a.id), "broken": broken.get(a.id, "fixed") != "fixed", "call": _call(d),
                 "cover": f"{cover.KINDS[k.kind].capitalize() if k.kind != 'amc' else 'AMC'} to {_day(k.ends)}" if k else None,
                 "ended": f"{cover.KINDS[last.kind].capitalize() if last.kind != 'amc' else 'AMC'} ended {_day(last.ends)}" if last else None,
-                "ending": bool(k and (k.ends - today).days <= SOON)} | _state(broken.get(a.id))
+                "ending": bool(k and (k.ends - today).days <= SOON)} | _state(broken.get(a.id), _lost(looked.get(a.id)))
+        line |= {"category": kept[a.id].category or "", "keeper": names.get(kept[a.id].keeper, "")}
         line["find"] = " ".join(x for x in (bought[a.id]["model"], bought[a.id]["serial"], me.role == "manager" and bought[a.id]["invoice"]) if x)     # bills: admins only
         out.append(line | ({"spent": float(spent.get(a.id, 0)), "total": float(owned[a.id]["total"])} if me.role == "manager" else {}))
     return out
@@ -71,7 +84,13 @@ async def one(c, me: Caller, id: int) -> dict | None:
                         "invoice": m["invoice"] or "", "model": m["model"] or "", "serial": m["serial"] or "", "bill": m["invoice_file"], "cover": float(m["cover_cost"]), "repairs": float(m["repair_cost"]),
                         "total": float(m["total"]), "papers": [{"id": k.id, "title": f"{firms[k.vendor].name}, {cover.KINDS[k.kind]} to {_day(k.ends)}",
                                                                 "cost": paid[k.id]["cost"] and float(paid[k.id]["cost"])} for k in papers if not _inside(k, papers)]}
-    return out | _state((await complaints.broken(c)).get(id))
+    kept, names, seen = (await assets.profiles(c))[id], {p.id: p.name for p in await people.everyone(c)}, await checks.of(c, id)
+    where = await repairs.zone(c, me)
+    out |= {"category": kept.category or "", "keeper": names.get(kept.keeper, ""), "checks": [_last(x, names, where) for x in seen]}
+    if me.role == "manager":
+        out |= {"keeper_id": kept.keeper, "people": [{"id": i, "name": n} for i, n in names.items()],
+                "categories": sorted({p.category for p in (await assets.profiles(c)).values() if p.category})}
+    return out | _state((await complaints.broken(c)).get(id), _lost(seen[0] if seen else None))
 
 
 def _own(k: cover.Contract, papers: list[cover.Contract]) -> dict[str, date]:

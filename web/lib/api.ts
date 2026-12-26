@@ -17,7 +17,7 @@ export type Repair = {
 };
 export type State = { state: string; tone: string };
 export type AssetLine = State & {
-  id: number; tag: string; name: string; place: string; photo: string | null; broken: boolean; find: string; call: string | null; cover: string | null; ended: string | null; ending: boolean; spent?: number; total?: number;
+  id: number; tag: string; name: string; place: string; category: string; keeper: string; photo: string | null; broken: boolean; find: string; call: string | null; cover: string | null; ended: string | null; ending: boolean; spent?: number; total?: number;
 };
 export type Paper = { title: string; stands: string; from: string | null; to: string; file: number | null; soon: boolean; lines: { k: string; v: string }[] };
 export type Read = { bought?: string; price?: string; seller?: string; invoice?: string; model?: string; serial?: string };
@@ -27,7 +27,13 @@ export type Money = {
 };
 export type Asset = State & {
   id: number; tag: string; name: string; place: string; photo: string | null; call: string | null; why: string; papers: Paper[]; open: Repair[]; closed: Repair[]; spent?: number; money?: Money;
+  category: string; keeper: string; checks: Seen[]; keeper_id?: number | null; people?: { id: number; name: string }[]; categories?: string[];      // the last three: for admins
 };
+export type Seen = { says: string; tone: string; by: string; on: string };
+export type Finding = "here" | "moved" | "missing" | "damaged";
+export type CheckLine = { asset: number; tag: string; name: string; place: string; category: string; keeper: string; found: Finding | null; says: string; note: string; by: string; at: string; settled: string };
+export type Check = { id: number; scope: string; started: string; by: string; ended: string; counts: Partial<Record<Finding | "waiting", number>>; total: number; lines: CheckLine[] };
+export type Checks = { now: Check | null; before: Check[]; places: string[]; categories: string[] };
 export type Repairs = { open: Repair[]; closed: Repair[] };
 export type Guidance = { answers: { id: number; question: string; answer: string }[]; documents: { id: number; title: string; parts: number; added: string }[] };
 export type Found = { answers: Guidance["answers"]; passages: { title: string; body: string }[] };
@@ -73,6 +79,12 @@ export const api = {
   purchase: (id: number, given: { bought: string | null; price: string | null; seller: string; invoice: string; model: string; serial: string }) => call<Told>(`/api/assets/${id}/purchase`, given),
   paperCost: (id: number, cost: string | null) => call<Told>(`/api/contracts/${id}/cost`, { cost }),
   bill: (id: number, file: File) => call<Told & { read: Read }>(`/api/assets/${id}/invoice`, file),
+  checks: () => call<Checks & { question: Question | null }>("/api/checks"),
+  startCheck: (given: { place: string | null; category: string | null }) => call<Told>("/api/checks", given),
+  mark: (check: number, asset: number, found: Finding, note = "") => call<Told>(`/api/checks/${check}/lines/${asset}`, { found, note }),
+  settle: (check: number, asset: number) => call<Told>(`/api/checks/${check}/lines/${asset}/settle`, {}),
+  endCheck: (check: number) => call<Told>(`/api/checks/${check}/end`, {}),
+  about: (id: number, given: { name: string; place: string; category: string; keeper: number | null }) => call<Told>(`/api/assets/${id}/about`, given),
   sendCode: (number: string) => call("/api/signin/code", { number }),
   signIn: (number: string, code: string) => call("/api/signin", { number, code }),
   signOut: () => call("/api/signout", {}),

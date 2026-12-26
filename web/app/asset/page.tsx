@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback } from "react";
 import { Cost } from "@/components/Cost";
+import { Details } from "@/components/Details";
 import { Nothing, PageHead, Row, Rows, Section, Tone } from "@/components/page";
 import { RepairCard } from "@/components/RepairCard";
 import { Shell } from "@/components/Shell";
@@ -52,6 +53,7 @@ function One() {
             </Rows>
           </Section>
         </div>
+        <Details key={a.id} asset={a} on={on} />
         {a.money && <Cost asset={a.id} money={a.money} on={on} />}
       </>;
     }}</Shell>

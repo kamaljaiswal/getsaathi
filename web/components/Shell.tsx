@@ -1,5 +1,5 @@
 "use client";
-import { BookOpen, Box, House, type LucideIcon, Users, Wrench } from "lucide-react";
+import { BookOpen, Box, ClipboardCheck, House, type LucideIcon, Users, Wrench } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { type ReactNode, useEffect } from "react";
@@ -16,6 +16,7 @@ import { cn } from "@/lib/utils";
 const PAGES: { href: string; also?: string; label: string; icon: LucideIcon; admin?: boolean }[] = [      // each new page adds its line. `also`: pages below it
   { href: "/", label: "Home", icon: House },
   { href: "/assets", also: "/asset", label: "Assets", icon: Box },
+  { href: "/checks", label: "Checks", icon: ClipboardCheck },
   { href: "/repairs", label: "Repairs", icon: Wrench },
   { href: "/people", label: "People", icon: Users, admin: true },
   { href: "/guidance", label: "Guidance", icon: BookOpen },

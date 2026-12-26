@@ -115,11 +115,11 @@ flowchart LR
 
 The numbers are kept in a Postgres column and compared in the app; there is no vector database.
 
-The code is in modules, one folder for each subject: `people`, `vendors`, `assets`, `cover`, `complaints`. The reusable part is `src/agentkit`. See [docs/CONTRACT.md](docs/CONTRACT.md).
+The code is in modules, one folder for each subject: `people`, `vendors`, `assets`, `cover`, `complaints`, `checks`, `guidance`. The reusable part is `src/agentkit`. See [docs/CONTRACT.md](docs/CONTRACT.md).
 
 ## Sample data
 
-Each made-up place is one file in `sample/`. Its things can be written there, or in a CSV beside it named as `assets: file.csv`; [sample/gym-assets.csv](sample/gym-assets.csv) is one, and another kind of thing needs only another file with the same columns. One row is one thing with its warranty or AMC, if it has one. The `..._days` columns count from the day the place is loaded (-400 is 400 days ago), so the story stays true on any day. Lists are split with `;`. `cover_vendor` is a `key` under `vendors`.
+Each made-up place is one file in `sample/`. Its things can be written there, or in a CSV beside it named as `assets: file.csv`; [sample/gym-assets.csv](sample/gym-assets.csv) is one, and another kind of thing needs only another file with the same columns. One row is one thing with its warranty or AMC, if it has one. The `..._days` columns count from the day the place is loaded (-400 is 400 days ago), so the story stays true on any day. Lists are split with `;`. `cover_vendor` is a `key` under `vendors`, and `keeper` a `key` under `people`. `category` is any word the place uses.
 
 ## Adding an agent or a module
 - **An agent** is one file in `src/saathi/app/agents`: its name, what it is for, its tools, its skills and its prompt. The router and the other agents learn of it from that file. One agent says `takes: [unsure]` and one `takes: [danger]`.
@@ -155,16 +155,18 @@ On a thing's page, a manager can add its bill as a PDF or a photo. With `SARVAM_
 - **Cover:** warranty, then AMC. A manager can also ask a vendor about something with neither, and is told it may be charged.
 - **Renewals:** 30, 7 and 1 days before a warranty or AMC ends, a manager is asked whether to ask the vendor.
 - **Adding things:** by telling it in a chat or the panel, or by a photo of the warranty card or AMC paper, with a manager's yes.
+- **Asset checks:** an admin starts a check of everything, one category or one place. Anyone signed in marks each thing as here, moved, not found or damaged. Damaged opens the usual repair question; a new place is saved only when an admin says so. The result can be downloaded as a CSV.
 - **Guidance:** written answers (one at a time or from a CSV file) and documents (PDF, text or Markdown) added on the panel's Guidance page.
 - **Voice:** reporting a fault and naming a visit day by talking.
 - **WhatsApp:** text works with a real number.
-- **Admin panel:** sign-in, with Home, Assets, Repairs, People and Guidance pages. On Guidance an admin can drop in a document and try a question to see what would be found.
+- **Admin panel:** sign-in, with Home, Assets, Checks, Repairs, People and Guidance pages. An admin can correct a thing's name, place, category and keeper. On Guidance an admin can drop in a document and try a question to see what would be found.
 
 ## What does not work yet
 
 - WhatsApp voice notes are built but not yet tried on WhatsApp.
 - There is no telephone number for calls in or out.
 - People and vendors can be changed in the panel, not yet added or removed there. There are no report pages.
+- Asset checks are done in the panel, not yet by chat. There are no QR labels, and a thing cannot be marked as sold or scrapped.
 - The fine print of a warranty paper is not searched: its dates, parts and exclusions are kept.
 
 ## Progress

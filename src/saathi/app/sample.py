@@ -28,7 +28,7 @@ def _list(typed: str) -> list[str]:
 
 
 def _thing(r: dict) -> dict:
-    words = {k: r[k] for k in ("tag", "name", "place", "seller", "invoice", "model", "serial", "photo") if k in r}
+    words = {k: r[k] for k in ("tag", "name", "place", "seller", "invoice", "model", "serial", "photo", "category", "keeper") if k in r}
     return words | {"also_called": _list(r.get("also_called", "")), "bought": int(r["bought_days"]) if "bought_days" in r else None,
                     "price": float(r["price"]) if "price" in r else None}
 
@@ -55,16 +55,17 @@ def load(owner_url: str, path: Path, prefix: str = "console", visitor: str | Non
         day = today or c.execute("select (now() at time zone timezone)::date from tenant where id = %s", (t,)).fetchone()[0]
         after = lambda n: None if n is None else day + timedelta(days=n)  # noqa: E731
         first = next((p["key"] for p in place["people"] if p["role"] == "manager"), None)
+        staff = {}
         for p in place["people"]:
-            new("insert into person (tenant, name, role, owner, address, language) values (%s,%s,%s,%s,%s,%s)",
+            staff[p["key"]] = new("insert into person (tenant, name, role, owner, address, language) values (%s,%s,%s,%s,%s,%s)",
                 t, p["name"], p["role"], p["key"] == first, address(p["key"]), p.get("language", "en"))
         vendors = {v["key"]: new(
             "insert into vendor (tenant, name, address, language, messages_ok_at, calls_ok_at) values (%s,%s,%s,%s,"
             " case when %s then now() end, case when %s then now() end)", t, v["name"], address(v["key"]),
             v.get("language", "en"), v.get("messages_ok", False) and bool(address(v["key"])), v.get("calls_ok", False)) for v in place["vendors"]}
-        assets = {a["tag"]: new("insert into asset (tenant, tag, name, place, also_called, bought, price, seller, invoice, model, serial, photo) values (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+        assets = {a["tag"]: new("insert into asset (tenant, tag, name, place, also_called, bought, price, seller, invoice, model, serial, photo, category, keeper) values (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
                                 t, a["tag"], a["name"], a.get("place"), a.get("also_called", []), after(a.get("bought")), a.get("price"), a.get("seller"),
-                                a.get("invoice"), a.get("model"), a.get("serial"), a.get("photo")) for a in place["assets"]}
+                                a.get("invoice"), a.get("model"), a.get("serial"), a.get("photo"), a.get("category"), staff.get(a.get("keeper"))) for a in place["assets"]}
         for k in place["contracts"]:
             new("insert into contract (tenant, asset, vendor, kind, starts, ends, parts, covers_rest, exclusions, cost)"
                 " values (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)", t, assets[k["asset"]], vendors[k["vendor"]], k["kind"],

@@ -59,7 +59,7 @@ def test_the_skill_is_served(gym, run):
 
 
 def test_card(ask):
-    assert ask("ravi", "assets_card", words="T3") == "Treadmill 3, tag T3. Place: near the door."
+    assert ask("ravi", "assets_card", words="T3") == "Treadmill 3, tag T3. Place: near the door. Kind: Cardio. Kept by: Ravi."
     several = ask("ravi", "assets_card", words="treadmill")
     assert "Treadmill 1" in several and "Treadmill 3" in several
     assert ask("ravi", "assets_card", words="helicopter") == "I found no machine called helicopter."
