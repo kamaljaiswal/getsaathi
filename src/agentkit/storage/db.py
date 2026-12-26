@@ -1,6 +1,6 @@
 """The database: one pool, one transaction at a time, and only the rows of the tenant it was opened for."""
 from contextlib import asynccontextmanager
-from datetime import date
+from datetime import date, datetime, time
 
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
@@ -67,6 +67,17 @@ async def today(c) -> date:
     if not found:
         raise RuntimeError("today() needs a transaction opened for a tenant")
     return found["day"]
+
+
+async def now(c) -> datetime:
+    """The time on the clock where the tenant is. On a fixed day it is always midnight, so that no hour has passed."""
+    if _fixed_today:
+        return datetime.combine(_fixed_today, time())
+    found = await one(c, "select now() at time zone timezone as at from tenant"
+                         " where id = nullif(current_setting('app.tenant', true), '')::int")
+    if not found:
+        raise RuntimeError("now() needs a transaction opened for a tenant")
+    return found["at"]
 
 
 async def log(c, me: Caller | None, kind: str, **detail) -> None:

@@ -1,5 +1,5 @@
 """What a vendor can answer: a day, that they cannot do it, or that it is repaired. Each needs their own yes, like everybody's."""
-from datetime import date, time
+from datetime import date, datetime, time
 
 from agentkit import drafts
 from agentkit.identity import Caller
@@ -11,6 +11,7 @@ from saathi.modules.complaints import days, queries, rules
 
 NONE = "Thank you. There is no repair waiting for you now."
 WHEN = "Which day can you come?"
+WHEN_NOW = "Which day and time can you come?"
 
 
 class _VendorAnswer:
@@ -39,6 +40,8 @@ class _VendorAnswer:
         if field == "day":
             day = days.find(text, await db.today(c))
             at = days.find_time(text)
+            if _passed(data, await db.now(c)):               # "tomorrow" does not mean the hour that was too late today
+                data = {k: v for k, v in data.items() if k != "at"}
             return {**data, "day": day.isoformat()} | ({"at": at.isoformat()} if at else {}) if day else None
         waiting = await queries.waiting(c, me.id)
         ids = {x.asset for x in waiting}
@@ -55,6 +58,11 @@ def _hour(data: dict) -> time | None:
     return time.fromisoformat(data["at"]) if data.get("at") else None
 
 
+def _passed(data: dict, now: datetime) -> bool:
+    """Is it an hour that is over? Without an hour, today is still a good day."""
+    return bool(data.get("day") and data.get("at")) and datetime.combine(date.fromisoformat(data["day"]), _hour(data)) <= now
+
+
 class Visit(_VendorAnswer):
     name = "complaints.visit"
 
@@ -65,6 +73,8 @@ class Visit(_VendorAnswer):
             return Ask("day", f"{WHEN} It is for {what}.")
         if not 0 <= (day - today).days <= days.FAR:
             return Ask("day", f"I cannot note {days.say(day)}. {WHEN} It is for {what}.")
+        if _passed(data, await db.now(c)):               # also when it passed before they said yes
+            return Ask("day", f"{days.say(day, _hour(data))} has already passed. {WHEN_NOW} It is for {what}.")
         return Ready(f"{', '.join(what.rsplit(' at ', 1))}. You will come on {days.say(day, _hour(data))}. Is that right?", data)
 
     async def done(self, c, me, all_, name, data, about) -> list[Outbound]:

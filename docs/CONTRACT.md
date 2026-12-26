@@ -19,6 +19,7 @@ async def open_pool() -> None;  async def close_pool() -> None
 def tx(tenant: int | None = None)          # async context manager -> connection; rows are dicts; sets app.tenant
 async def one(c, sql, *args) -> dict | None;  async def rows(c, sql, *args) -> list[dict]
 async def today(c) -> date                 # in the tenant's time zone, or fixed_today
+async def now(c) -> datetime               # the clock there; midnight on a fixed day
 async def log(c, me: Caller | None, kind: str, **detail) -> None     # activity; never what people wrote
 # schema.py (sync, as the owner)
 def apply(owner_url: str, app_password: str, modules: Iterable[Module]) -> None   # role, kit files, then modules in_order; each file once
