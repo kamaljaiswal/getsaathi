@@ -212,6 +212,26 @@ def test_yes_and_then_but_the_other_one(voice, run):
     run(work())
 
 
+def test_an_unknown_machine_is_never_taken_as_saved(voice, run):
+    """Misheard as "grind mill 3": we only asked "Which one is it?", and the caller was told that it was reported."""
+    async def work():
+        async with browser() as b:
+            t = await begin(b)
+            token = (await ring(b, t, STAFF))["pass"]
+
+            async def tell(**said):
+                return (await b.post("/voice/report", json={"pass": token} | said, headers=KEY)).json()
+
+            for more in ({"problem": "not starting"}, {"yes": "yes"}):
+                got = await tell(machine="grind mill 3", **more)
+                assert got["done"] is False and got["draft"] == "" and got["say"].startswith("Nothing is saved yet. I do not find grind mill 3. ")
+                assert got["say"].endswith("?")
+            assert (await tell(machine="treadmill", yes="yes"))["say"].startswith("Nothing is saved yet. Which")      # known, but not which
+            assert (await tell(machine="treadmill", problem="belt is torn"))["say"].startswith("Which")               # a plain first question stays short
+            assert await told(t) == []
+    run(work())
+
+
 def test_too_late_to_take_back(voice, run):
     """Once one of the messages has gone, the report stands and the other machine is a new one."""
     async def work():

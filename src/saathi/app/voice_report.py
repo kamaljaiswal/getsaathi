@@ -65,7 +65,10 @@ async def _report(said: Fault) -> dict:
             if chosen:
                 data, ready = chosen, await REPORT.prepare(c, me, chosen)
         if not isinstance(ready, Ready):
-            return {"done": False, "say": _instead(wrong, spoken(ready)), "draft": ""}
+            unknown = bool(said.machine) and not data.get("asset") and not assets.find(said.machine, await assets.everything(c))
+            say = f"I do not find {said.machine}. {spoken(ready)}" if unknown and isinstance(ready, Ask) else spoken(ready)
+            # the agent reads only these words: after a yes, or a name we do not know, it must hear that nothing is done
+            return {"done": False, "say": _instead(wrong, f"Nothing is saved yet. {say}" if unknown or agreed else say), "draft": ""}
         if not slip or slip["asked"] != _mark(ready.summary):       # not asked yet, or things have changed since
             token = passes.make(_slip_key(), ASKS, t=who["t"], i=who["i"], data=data, asked=_mark(ready.summary))
             return {"done": False, "say": _instead(wrong, ready.summary), "draft": token}
