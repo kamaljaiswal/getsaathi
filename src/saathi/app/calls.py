@@ -33,7 +33,7 @@ async def on() -> dict:
     return {"on": settings().web_calls}
 
 
-async def connect(who: str, language: str, heard, said, ended):
+async def connect(who: str, language: str, greeting: str, heard, said, ended):
     """The only place that knows Sarvam's SDK. heard(sound, rate), said(role, words), ended() are ours."""
     from sarvam_conv_ai_sdk import AsyncSamvaadAgent
     from sarvam_conv_ai_sdk.messages import InteractionConfig, ServerMsgType
@@ -59,7 +59,7 @@ async def connect(who: str, language: str, heard, said, ended):
         # It is new each time, so no call remembers another
         user_identifier=who, user_identifier_type=UserIdentifierType.CUSTOM,
         initial_language_name=SarvamToolLanguageName(SPEAKS[language]) if language in SPEAKS else None,
-        interaction_type=InteractionType.CALL, sample_rate=RATE, agent_variables={"user_number": who})
+        interaction_type=InteractionType.CALL, sample_rate=RATE, agent_variables={"user_number": who, "greeting": greeting})      # with us from the start, so it needs no lookup
     agent = AsyncSamvaadAgent(api_key=SecretStr(cfg.samvaad_key), config=config,
                               audio_callback=audio, transcript_callback=words, event_callback=event)
     await agent.start()
@@ -107,7 +107,8 @@ async def _talk(ws: WebSocket, me: dict) -> None:
     out: asyncio.Queue = asyncio.Queue()       # to the browser: sound as bytes, the rest as small messages
     token = passes.make(voice.pass_key(), voice.LIVES, **{k: me[k] for k in ("t", "i", "r")})
     try:
-        agent = await connect(f"web:{token}", (me.get("language") or "")[:2],
+        first = (await voice.on_the_web(token))["greeting"]
+        agent = await connect(f"web:{token}", (me.get("language") or "")[:2], first,
                               heard=lambda sound, rate: out.put_nowait((rate, sound)),
                               said=lambda role, words: out.put_nowait({"role": role, "text": words}),
                               ended=lambda: out.put_nowait(None))

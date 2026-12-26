@@ -42,7 +42,7 @@ def _stands(x: complaints.Complaint, firm: vendors.Vendor | None, today: date) -
 
 def sent(got: dict | None, vendor: str, here: ZoneInfo, now: datetime) -> dict | None:
     """What became of our last message to the vendor about this one. Only a real phone tells us that it was delivered or read."""
-    if not got:
+    if not got or got["error"] == "taken back":         # never meant to arrive
         return None
     at = got["changed_at"].astimezone(here)
     when = f"at {complaints.hour(at.time().replace(second=0, microsecond=0))}" if at.date() == now.astimezone(here).date() else f"on {day(at.date())}"

@@ -28,8 +28,8 @@ where id = (select id from outbound o where state = 'queued' and next_try_at <= 
 returning id, tenant, recipient, body, about, attempts, urgent"""
 
 
-async def put(c, tenant: int | None, source: str, messages: list[Outbound], urgent: bool = False) -> None:
-    """Numbers follow what `source` already has."""
+async def put(c, tenant: int | None, source: str, messages: list[Outbound], urgent: bool = False, after: int = 0) -> None:
+    """Numbers follow what `source` already has. `after`: seconds to wait first, in which it can be taken back."""
     if not messages:
         return
     if urgent:                       # still sent, only no longer ahead of everybody else's
@@ -39,8 +39,18 @@ async def put(c, tenant: int | None, source: str, messages: list[Outbound], urge
     last = (await db.one(c, "select coalesce(max(n), 0) as n from outbound where source = %s", source))["n"]
     for n, m in enumerate(messages, last + 1):
         body = {"text": m.text, "english": m.english, "buttons": [{"id": b.id, "title": b.title} for b in m.buttons]}
-        await c.execute("insert into outbound (tenant, source, n, recipient, body, about, urgent) values (%s, %s, %s, %s, %s, %s, %s)",
-                        (tenant, source, n, m.to, Jsonb(body), Jsonb(m.about), urgent))
+        await c.execute("insert into outbound (tenant, source, n, recipient, body, about, urgent, next_try_at)"
+                        " values (%s, %s, %s, %s, %s, %s, %s, now() + make_interval(secs => %s))",
+                        (tenant, source, n, m.to, Jsonb(body), Jsonb(m.about), urgent, after))
+
+
+async def take_back(c, tenant: int, source: str) -> bool:
+    """These will never go out, if not one of them has yet. Else nothing is changed. The rows stay, as proof."""
+    found = await db.rows(c, "select id, state, attempts from outbound where tenant = %s and source = %s for update", tenant, source)
+    if not found or any(r["state"] != "queued" or r["attempts"] for r in found):
+        return False
+    await c.execute("update outbound set state = 'failed', error = 'taken back', changed_at = now() where id = any(%s)", ([r["id"] for r in found],))
+    return True
 
 
 async def last_about(c, to: str) -> dict:

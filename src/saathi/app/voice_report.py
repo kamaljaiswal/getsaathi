@@ -2,6 +2,8 @@
 
 Two steps, held by the server and not by the agent: the first says what would be done and hands back a
 slip for it; only that slip and a yes save it. The rules are the chat's own.
+On a call "yes ... but bike 1" comes as two sentences, and the yes is acted on before the rest is heard. So what is
+saved waits a little before anybody is told, and another machine named in that time takes it back.
 """
 import hashlib
 
@@ -16,10 +18,11 @@ from agentkit.storage import db, outbox
 from saathi.app import words
 from saathi.app.phrases import WARNING
 from saathi.app.voice import ACTS, NOT_NOW, Said, ours, pass_key, spoken
-from saathi.modules import assets, people
+from saathi.modules import assets, complaints, people
 
 ASKS = 5 * 60                    # how long a yes may take
-REPORT = ACTS["complaints.report"]
+HOLD = 15                        # seconds before the others are told
+REPORT, CANCEL = ACTS["complaints.report"], ACTS["complaints.cancel"]
 router = APIRouter(prefix="/voice", dependencies=[Depends(ours)])
 
 
@@ -50,6 +53,9 @@ async def _report(said: Fault) -> dict:
         if words.danger(said.problem):
             await _alarm(c, me, said.problem)
         data = slip["data"] if slip else {"words": said.machine, "said": "", "problem": said.problem}
+        wrong = await _not_that_one(c, me, said, slip)
+        if wrong:
+            slip, data = None, {"words": said.machine, "said": "", "problem": said.problem, "instead_of": wrong}
         ready = await REPORT.prepare(c, me, data)
         if slip and said.machine and isinstance(ready, Ready) and _another(said.machine, ready.data["asset"], await assets.everything(c)):
             slip, data = None, {"words": said.machine, "said": "", "problem": said.problem or data["problem"]}       # "yes, but bike 1": asked again, about that one
@@ -59,14 +65,38 @@ async def _report(said: Fault) -> dict:
             if chosen:
                 data, ready = chosen, await REPORT.prepare(c, me, chosen)
         if not isinstance(ready, Ready):
-            return {"done": False, "say": spoken(ready), "draft": ""}
+            return {"done": False, "say": _instead(wrong, spoken(ready)), "draft": ""}
         if not slip or slip["asked"] != _mark(ready.summary):       # not asked yet, or things have changed since
             token = passes.make(_slip_key(), ASKS, t=who["t"], i=who["i"], data=data, asked=_mark(ready.summary))
-            return {"done": False, "say": ready.summary, "draft": token}
+            return {"done": False, "say": _instead(wrong, ready.summary), "draft": token}
         out = await REPORT.apply(c, me, ready.data)
-        await outbox.put(c, me.tenant, f"voice:{slip['asked']}:{said.draft[-24:]}", out)
-        await db.log(c, me, REPORT.name, by="voice")
-    return {"done": True, "say": next((o.text for o in out if o.to == me.address), "Done."), "draft": ""}
+        source, new = f"voice:{slip['asked']}:{said.draft[-24:]}", ready.data["do"] == "report"
+        await outbox.put(c, me.tenant, source, out, after=HOLD if new else 0)
+        await db.log(c, me, REPORT.name, by="voice", **({"source": source, "complaint": out[0].about["complaint"]} if new else {}))
+    say = next((o.text for o in out if o.to == me.address), "Done.")
+    # the machine's name is said aloud, so a slip is heard while it can still be taken back
+    return {"done": True, "say": say.replace("Done.", f"Done. {ready.data['name']}:", 1) if new else say, "draft": ""}
+
+
+async def _not_that_one(c, me: Caller, said: Fault, slip: dict | None) -> dict | None:
+    """They name another machine right after a yes: what was saved is taken back, and nobody hears of it.
+    Not if they tell of a different fault, or say yes to a newer question: that is a second report."""
+    if not said.machine:
+        return None
+    last = await db.one(c, "select detail ->> 'source' as source, x.id, x.asset, x.problem, a.name from activity y join complaint x on x.id = (detail ->> 'complaint')::int"
+                           " join asset a on a.id = x.asset where y.person = %s and y.kind = %s and detail ? 'source' and x.status <> 'cancelled'"
+                           " order by y.id desc limit 1", me.id, REPORT.name)
+    if not last or (slip and f":{slip['asked']}:" not in last["source"]) or not _another(said.machine, last["asset"], await assets.everything(c)):
+        return None
+    if said.problem and not complaints.same(said.problem, last["problem"]) or not await outbox.take_back(c, me.tenant, last["source"]):
+        return None
+    await CANCEL.apply(c, me, {"complaint": last["id"], "tell": False})        # its messages are not sent: nobody had heard of it
+    await db.log(c, me, CANCEL.name, by="voice")
+    return {"asset": last["asset"], "problem": last["problem"], "name": last["name"]}
+
+
+def _instead(wrong: dict | None, say: str) -> str:
+    return f"I have dropped {wrong['name']}. {say}" if wrong else say
 
 
 def _another(machine: str, asked: int, everything: list) -> bool:

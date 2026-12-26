@@ -15,30 +15,12 @@ from agentkit.channels.whatsapp import NAME
 from agentkit.identity import Caller
 from agentkit.module import Ask, Gone
 from agentkit.storage import db, outbox
+from saathi.app.hello import PLAIN, greeting
 from saathi.app.settings import settings
 from saathi.modules import assets, complaints, cover, people, vendors
 
 LIVES = 30 * 60                  # one call, with room to spare
-PLAIN = "Namaste, main Saathi."        # when we cannot tell who it is
 NOBODY = {"role": "unknown", "say": "I do not know this number. Please ask your manager to add you.", "greeting": PLAIN}
-# the first words of a call, in their language: hello, then what waits (none, one by name, or how many)
-HELLO = {
-    "en": ("Hello {name}, Saathi here.",
-           ("How can I help?", "{thing} is still open. Is it about that, or something else?",
-            "{n} things are still open. Which one, or is it something new?"),
-           ("Nothing is waiting from your side.", "It is about {thing}. Which day can you come?",
-            "{n} repairs are waiting for you. Which one shall we fix a day for?")),
-    "hi": ("नमस्ते {name}, मैं साथी।",
-           ("बताइए, क्या मदद चाहिए?", "{thing} का काम अभी बाकी है। उसी के बारे में, या कुछ और?",
-            "{n} काम अभी बाकी हैं। किसके बारे में, या कुछ नया है?"),
-           ("आपकी तरफ़ से कोई काम बाकी नहीं है।", "{thing} के लिए आप किस दिन आ सकते हैं?",
-            "आपके {n} काम बाकी हैं। पहले किसका दिन तय करें?")),
-    "kn": ("ನಮಸ್ಕಾರ {name}, ನಾನು ಸಾಥಿ.",
-           ("ಹೇಳಿ, ಏನು ಸಹಾಯ ಬೇಕು?", "{thing} ಕೆಲಸ ಇನ್ನೂ ಬಾಕಿ ಇದೆ. ಅದರ ಬಗ್ಗೆಯೇ, ಅಥವಾ ಬೇರೆ ಏನಾದರೂ?",
-            "{n} ಕೆಲಸಗಳು ಇನ್ನೂ ಬಾಕಿ ಇವೆ. ಯಾವುದರ ಬಗ್ಗೆ, ಅಥವಾ ಹೊಸದೇನಾದರೂ?"),
-           ("ನಿಮ್ಮ ಕಡೆಯಿಂದ ಯಾವ ಕೆಲಸವೂ ಬಾಕಿ ಇಲ್ಲ.", "{thing} ಗಾಗಿ ನೀವು ಯಾವ ದಿನ ಬರಬಹುದು?",
-            "ನಿಮ್ಮ {n} ಕೆಲಸಗಳು ಬಾಕಿ ಇವೆ. ಮೊದಲು ಯಾವುದಕ್ಕೆ ದಿನ ನಿಗದಿ ಮಾಡೋಣ?")),
-}
 NOT_NOW = "I cannot do that on this call."
 ACTS = {a.name: a for a in complaints.MODULE.actions}
 
@@ -76,7 +58,7 @@ class Words(Said):
 async def caller(who: Ringing) -> dict:
     """Asked before the agent speaks: who is this, and what is open for them?"""
     if who.number.startswith("web:"):
-        return await _on_the_web(who.number[4:])
+        return await on_the_web(who.number[4:])
     number = "".join(ch for ch in who.number if ch.isascii() and ch.isdigit())
     if number not in settings().whatsapp_allowed:            # the same approved numbers as for chat
         return NOBODY
@@ -95,20 +77,13 @@ def pass_key() -> str:
     return f"{settings().voice_tool_key}:{settings().signin_key}"
 
 
-def greeting(me: Caller, jobs: list[str]) -> str:
-    """By name, and about their own open work. Each job starts with the thing's name."""
-    hello, team, vendor = HELLO.get(me.language[:2], HELLO["en"])
-    after = (vendor if me.role == "vendor" else team)[min(len(jobs), 2)]
-    return f"{hello} {after}".format(name=me.name, thing=jobs[0].split(":")[0] if jobs else "", n=len(jobs))
-
-
 def _known(me: Caller, jobs: list[str]) -> dict:
     token = passes.make(pass_key(), LIVES, t=me.tenant, i=me.id, r=me.role)
     return {"role": me.role, "name": me.name, "language": me.language, "open": "; ".join(jobs), "pass": token,
             "greeting": greeting(me, jobs)}
 
 
-async def _on_the_web(token: str) -> dict:
+async def on_the_web(token: str) -> dict:
     """From the call button: the pass was made by us, from the visitor's own copy."""
     who = passes.read(pass_key(), token)
     if not who:

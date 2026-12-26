@@ -1,10 +1,12 @@
 """The voice agent's side: who is calling, and what a vendor can do on the line. No call is made."""
+import re
+
 import pytest
 
 from agentkit import passes
 from agentkit.identity import Caller
 from agentkit.storage import db
-from saathi.app import voice as voice_side
+from saathi.app import calls, tongues, voice as voice_side
 
 from tests_panel import begin, browser, last_to, make, site, work_off  # noqa: F401
 
@@ -149,17 +151,80 @@ def test_off_without_a_key(site, run, monkeypatch):  # noqa: F811
     run(work())
 
 
-def test_the_greeting_is_by_name_and_about_their_work():
+def test_the_greeting_is_by_name_short_and_about_their_work():
     def who(role, language):
         return Caller(1, 1, "Asha", role, "", language)
 
-    assert voice_side.greeting(who("staff", "en"), []) == "Hello Asha, Saathi here. How can I help?"
-    assert "Pump 2 is still open" in voice_side.greeting(who("staff", "en"), ["Pump 2: leaking, told"])
-    assert "2 things are still open" in voice_side.greeting(who("manager", "en"), ["Pump 2: leaking", "Fan: noisy"])
-    assert "Which day can you come?" in voice_side.greeting(who("vendor", "en"), ["Pump 2: leaking"])
-    assert voice_side.greeting(who("staff", "hi"), ["Pump 2: leaking"]).startswith("नमस्ते Asha")
-    assert voice_side.greeting(who("vendor", "kn"), []).startswith("ನಮಸ್ಕಾರ Asha")
-    assert voice_side.greeting(who("staff", "ta"), []).startswith("Hello Asha")      # not written yet: English
+    two = ["Pump 2: leaking", "Fan: noisy"]
+    assert voice_side.greeting(who("staff", "en"), []) == "Hello Asha, Saathi here. What do you need?"
+    assert voice_side.greeting(who("staff", "en"), ["Pump 2: leaking, told"]) == "Hello Asha, Saathi here. Is it about Pump 2?"
+    assert voice_side.greeting(who("manager", "en"), two) == "Hello Asha, Saathi here. 2 repairs are open. What do you need?"
+    assert voice_side.greeting(who("vendor", "en"), two) == "Hello Asha, Saathi here. 2 repairs are waiting. Which day can you come for Pump 2?"
+    assert voice_side.greeting(who("staff", "ur"), []).startswith("Hello Asha")      # the agent does not speak it: English
+    for language in calls.SPEAKS:
+        for role in ("staff", "vendor"):
+            for jobs in ([], two[:1], two):
+                first = voice_side.greeting(who(role, language), jobs)
+                assert "Asha" in first and "{" not in first and len(first.split()) <= 16
+                assert jobs == [] or first.endswith("?")
+                assert language == "en" or tongues.LETTERS[language][0] and re.search(f"[{tongues.LETTERS[language][1]}]", first)
+
+
+async def told(tenant):
+    """What is on its way to the others because of a call."""
+    async with db.tx(tenant) as c:
+        return [r["t"] for r in await db.rows(c, "select body ->> 'text' as t from outbound where source like 'voice:%%' and source not like 'voice:danger%%' and state <> 'failed' order by id")]
+
+
+def test_yes_and_then_but_the_other_one(voice, run):
+    """Cut at the pause: "yes" alone was acted on, and FitWorld was told about bike 2 before "but bike 1" was heard."""
+    async def work():
+        async with browser() as b:
+            t = await begin(b)
+            token = (await ring(b, t, STAFF))["pass"]
+
+            async def tell(**said):
+                return (await b.post("/voice/report", json={"pass": token} | said, headers=KEY)).json()
+
+            async def faults():
+                async with db.tx(t) as c:
+                    return [(r["name"], r["status"]) for r in await db.rows(c, "select a.name, x.status from complaint x join asset a on a.id = x.asset where a.tag like 'CB%%' order by x.id")]
+
+            async def book(machine, problem):
+                asked = await tell(machine=machine, problem=problem)
+                return await tell(draft=asked["draft"], yes="yes")
+
+            saved = await book("exercise bike 2", "pedal is loose")
+            assert saved["done"] is True and saved["say"].startswith("Done. Exercise bike 2: ")
+            await work_off()                                                    # nobody is told yet
+            async with db.tx(t) as c:
+                assert {r["state"] for r in await db.rows(c, "select state from outbound where source like 'voice:%%'")} == {"queued"}
+            other = await tell(machine="exercise bike 1")
+            assert other["done"] is False and other["say"].startswith("I have dropped Exercise bike 2. Exercise bike 1: pedal is loose.") and other["draft"]
+            assert await told(t) == [] and await faults() == [("Exercise bike 2", "cancelled")]
+            assert (await tell(machine="exercise bike 1", draft=other["draft"], yes="yes"))["done"] is True
+            assert await faults() == [("Exercise bike 2", "cancelled"), ("Exercise bike 1", "told")]
+            assert (sent := await told(t)) and all("bike 2" not in x for x in sent)
+
+            again = await tell(machine="exercise bike 2", problem="seat is torn")      # another fault is a second report: both stay
+            assert "dropped" not in again["say"] and (await tell(machine="exercise bike 2", draft=again["draft"], yes="yes"))["done"] is True
+            assert (await faults())[1:] == [("Exercise bike 1", "told"), ("Exercise bike 2", "told")]
+    run(work())
+
+
+def test_too_late_to_take_back(voice, run):
+    """Once one of the messages has gone, the report stands and the other machine is a new one."""
+    async def work():
+        async with browser() as b:
+            t = await begin(b)
+            token = (await ring(b, t, STAFF))["pass"]
+            tell = lambda **said: b.post("/voice/report", json={"pass": token} | said, headers=KEY)  # noqa: E731
+            asked = (await tell(machine="exercise bike 2", problem="pedal is loose")).json()
+            await tell(draft=asked["draft"], yes="yes")
+            await make(t, "update outbound set state = 'accepted' where id = (select min(id) from outbound where source like %s)", "voice:%")
+            other = (await tell(machine="exercise bike 1", problem="pedal is loose")).json()
+            assert "dropped" not in other["say"] and other["say"].startswith("Exercise bike 1: ") and any("bike 2" in x for x in await told(t))
+    run(work())
 
 
 def test_a_yes_that_names_another_machine(voice, run):

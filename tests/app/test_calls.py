@@ -85,4 +85,5 @@ def test_a_call_starts_in_their_language(ready, monkeypatch):
             with client.websocket_connect("/demo/call?who=ravi", headers={"origin": "http://testserver"}) as ws:
                 assert "could not connect" in ws.receive_json()["sorry"]
     assert [c.initial_language_name and c.initial_language_name.value for c in began] == ["Kannada", "Bengali", None]
+    assert all(c.agent_variables["greeting"] for c in began)      # the opening goes with the call: no lookup can lose it
     assert "language" not in (passes.read(voice_side.pass_key(), began[0].user_identifier[4:]) or {"language": 1})
