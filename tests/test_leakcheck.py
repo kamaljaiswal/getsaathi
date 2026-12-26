@@ -24,3 +24,9 @@ def test_keys():
         assert leakcheck.KEY.search(f"k: {key}") and leakcheck.KEY.search(f"use {key} now")
     for line in ("key_of_the_first_module", "sk_or_something_long_here", "token-based"):
         assert not leakcheck.KEY.search(line)
+
+
+def test_an_address_is_let_through_for_one_commit_only():
+    [known] = leakcheck.AUTHOR_IS_FINE
+    assert len(known) == 40 and not leakcheck.authors([f"{known} me@example.com", f"{'a' * 40} 1+me@users.noreply.github.com"])
+    assert leakcheck.authors([f"{'a' * 40} me@example.com"]) == ["an earlier commit: author me@example.com"]

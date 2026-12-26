@@ -17,6 +17,7 @@ NUMBER = re.compile(r"(?<![\d.])\d(?:[\s./()-]{0,3}\d){9,}(?!\d)")
 DATE = re.compile(r"\b\d{4}-\d\d-\d\d([ T]\d\d:\d\d(:\d\d)?)?|\b0\.\d+")
 KEY = re.compile(r"\b(sk|pk|rk|key|token)[_-](?=\w*\d)\w{16,}|\bEAA[A-Za-z0-9]{40,}")
 SKIP = {"requirements.txt"}
+AUTHOR_IS_FINE = {"62fb71260b3019db0ad59adff4b0e0d9df537ab1"}     # its author chose to leave their address public. Only the author: all else in it is checked
 
 
 def git(*args: str) -> str:
@@ -39,6 +40,12 @@ def own_keys(root: Path) -> list[str]:
         return []
     values = [line.partition("=")[2].strip().strip("\"'") for line in (root / ".env").read_text().splitlines() if not line.startswith("#")]
     return [v for v in values if len(v) >= 12]
+
+
+def authors(commits: list[str]) -> list[str]:
+    """Commits that show somebody's own address. Each is "<commit> <address>"."""
+    return [f"an earlier commit: author {mail}" for commit, _, mail in (c.partition(" ") for c in commits)
+            if commit not in AUTHOR_IS_FINE and not mail.endswith("users.noreply.github.com")]
 
 
 def main() -> int:
@@ -69,7 +76,7 @@ def main() -> int:
         for line in git("log", "HEAD", "-p", "--format=%an %ae %cn%n%B").splitlines():
             found += ["an earlier commit: a private name"] if any(private in line.lower() for private in names) else []
             found += ["an earlier commit: a key"] if KEY.search(line) or any(key in line for key in keys) else []
-        found += [f"an earlier commit: author {mail}" for mail in set(git("log", "HEAD", "--format=%ae").split()) if not mail.endswith("users.noreply.github.com")]
+        found += authors(git("log", "HEAD", "--format=%H %ae").splitlines())
     if staged and not git("config", "user.email").strip().endswith("users.noreply.github.com"):
         found.append("commit author: use the GitHub no-reply address")
     print("\n".join(dict.fromkeys(found)) or "leakcheck: clean")
