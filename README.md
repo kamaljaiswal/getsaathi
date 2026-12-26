@@ -14,7 +14,8 @@
 
 <p align="center">
   <a href="https://getsaathi.azure.synergon.ai/simulation"><b>Open the live demo →</b></a> ·
-  <a href="https://github.com/kamaljaiswal/getsaathi/releases/download/day-1/Saathi-trailer.mp4">60-second trailer</a> ·
+  <a href="https://youtu.be/WiSCEqj4toI"><b>Watch it on WhatsApp (2:44)</b></a> ·
+  Full web demo (3:34): <a href="https://youtu.be/lA6TkGrjWRs">English</a>, <a href="https://youtu.be/hmHaWWqGoaA">हिन्दी</a> ·
   <a href="#try-it-in-two-minutes">Try it</a> ·
   <a href="#how-sarvam-is-used">How Sarvam is used</a> ·
   <a href="#how-it-works">How it works</a>
@@ -73,8 +74,8 @@ Then it follows the repair to the end, so nobody has to remember it.
 </table>
 
 <p align="center">
-  <img src="docs/images/whatsapp-hindi.png" width="860" alt="A frame of our demo video. On WhatsApp, a voice note says treadmill 3 is not working. Saathi answers in Hindi that it is under FitWorld's warranty until 27 June 2027, except the belt, and asks whether to tell FitWorld, with Yes and No buttons." /><br/>
-  <sub><b>The same thing on WhatsApp</b>, with a voice note, in Hindi (a frame of our demo video)</sub>
+  <a href="https://youtu.be/WiSCEqj4toI"><img src="docs/images/whatsapp-hindi.png" width="860" alt="A frame of our demo video. On WhatsApp, a voice note says treadmill 3 is not working. Saathi answers in Hindi that it is under FitWorld's warranty until 27 June 2027, except the belt, and asks whether to tell FitWorld, with Yes and No buttons." /></a><br/>
+  <sub><b>The same thing on WhatsApp</b>, with a voice note, in Hindi. <a href="https://youtu.be/WiSCEqj4toI">Watch the whole repair, on two phones (2:44)</a></sub>
 </p>
 
 ## Try it in two minutes
@@ -187,13 +188,13 @@ Saathi chats in English and **thirteen Indian languages**, and answers in the la
 | Assamese | অসমীয়া | Yes | Not yet | Not tried yet |
 | Nepali | नेपाली | Yes | Not yet | Not tried yet |
 
-"Tested" means with computer-made speech. On WhatsApp itself, voice notes have been tried in Hindi. Native speakers have not yet checked the yes, no and danger words of the languages other than Hindi and Kannada.
+"Tested" means with computer-made speech. On WhatsApp itself, voice notes have been tried in English and Hindi. Native speakers have not yet checked the yes, no and danger words of the languages other than Hindi and Kannada.
 
 </details>
 
 ## Limits, and what is not built yet
 
-- WhatsApp is open only to numbers on an approved list. Voice notes there have been tried in Hindi, not yet in the other languages.
+- WhatsApp is open only to numbers on an approved list. Voice notes there have been tried in English and Hindi, not yet in every language.
 - There is no telephone number for calls in or out.
 - People and vendors can be changed in the panel, not yet added or removed there. There are no report pages.
 - Asset checks are done in the panel, not yet by chat. There are no QR labels.
