@@ -15,13 +15,14 @@ from pydantic import SecretStr
 
 from agentkit import passes
 from agentkit.storage import db
-from saathi.app import voice, web
+from saathi.app import tongues, voice, web
 from saathi.app.settings import settings
 
 LONGEST = 185                    # seconds; the agent ends itself at 180
 AT_ONCE = 2                      # the workspace carries four
 BIGGEST = 64 * 1024              # one piece of sound from the browser
 RATE = 16000
+SPEAKS = {code: tongues.NAMES[code] for code in ("hi", "en", "kn", "bn", "mr", "ta", "te")}      # what the agent is set up for; others start in its own first language
 router = APIRouter()
 log = logging.getLogger(__name__)
 _now = 0
@@ -32,11 +33,12 @@ async def on() -> dict:
     return {"on": settings().web_calls}
 
 
-async def connect(who: str, heard, said, ended):
+async def connect(who: str, language: str, heard, said, ended):
     """The only place that knows Sarvam's SDK. heard(sound, rate), said(role, words), ended() are ours."""
     from sarvam_conv_ai_sdk import AsyncSamvaadAgent
     from sarvam_conv_ai_sdk.messages import InteractionConfig, ServerMsgType
     from sarvam_conv_ai_sdk.messages.types import InteractionType, UserIdentifierType
+    from sarvam_conv_ai_sdk.tool import SarvamToolLanguageName
 
     async def audio(m):
         heard(base64.b64decode(m.audio_base64), m.sample_rate or RATE)
@@ -56,6 +58,7 @@ async def connect(who: str, heard, said, ended):
         # the pass is sent as the identifier and as a variable, so either way of setting up the agent's lookup works.
         # It is new each time, so no call remembers another
         user_identifier=who, user_identifier_type=UserIdentifierType.CUSTOM,
+        initial_language_name=SarvamToolLanguageName(SPEAKS[language]) if language in SPEAKS else None,
         interaction_type=InteractionType.CALL, sample_rate=RATE, agent_variables={"user_number": who})
     agent = AsyncSamvaadAgent(api_key=SecretStr(cfg.samvaad_key), config=config,
                               audio_callback=audio, transcript_callback=words, event_callback=event)
@@ -76,8 +79,8 @@ async def _who(ws: WebSocket, name: str) -> dict | None:
         if not found:
             return None
         table = "vendor" if found["role"] == "vendor" else "person"
-        row = await db.one(c, f"select id from {table} where address = %s", found["address"])
-    return {"t": tenant, "i": row["id"], "r": found["role"]}
+        row = await db.one(c, f"select id, language from {table} where address = %s", found["address"])
+    return {"t": tenant, "i": row["id"], "r": found["role"], "language": row["language"]}
 
 
 @router.websocket("/demo/call")
@@ -102,9 +105,9 @@ async def call(ws: WebSocket, who: str = "") -> None:
 
 async def _talk(ws: WebSocket, me: dict) -> None:
     out: asyncio.Queue = asyncio.Queue()       # to the browser: sound as bytes, the rest as small messages
-    token = passes.make(voice.pass_key(), voice.LIVES, **me)
+    token = passes.make(voice.pass_key(), voice.LIVES, **{k: me[k] for k in ("t", "i", "r")})
     try:
-        agent = await connect(f"web:{token}",
+        agent = await connect(f"web:{token}", (me.get("language") or "")[:2],
                               heard=lambda sound, rate: out.put_nowait((rate, sound)),
                               said=lambda role, words: out.put_nowait({"role": role, "text": words}),
                               ended=lambda: out.put_nowait(None))

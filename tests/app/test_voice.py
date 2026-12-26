@@ -160,3 +160,39 @@ def test_the_greeting_is_by_name_and_about_their_work():
     assert voice_side.greeting(who("staff", "hi"), ["Pump 2: leaking"]).startswith("नमस्ते Asha")
     assert voice_side.greeting(who("vendor", "kn"), []).startswith("ನಮಸ್ಕಾರ Asha")
     assert voice_side.greeting(who("staff", "ta"), []).startswith("Hello Asha")      # not written yet: English
+
+
+def test_a_yes_that_names_another_machine(voice, run):
+    """"Yes, but bike 1", after a question about bike 2: bike 2 was saved."""
+    async def work():
+        async with browser() as b:
+            t = await begin(b)
+            token = (await ring(b, t, STAFF))["pass"]
+
+            async def tell(**said):
+                return (await b.post("/voice/report", json={"pass": token} | said, headers=KEY)).json()
+
+            async def faults():
+                async with db.tx(t) as c:
+                    return [r["name"] for r in await db.rows(c, "select a.name from complaint x join asset a on a.id = x.asset where a.tag like 'CB%%'")]
+
+            asked = await tell(machine="exercise bike 2", problem="pedal is loose")
+            other = await tell(machine="exercise bike 1", problem="pedal is loose", draft=asked["draft"], yes="yes")
+            assert other["done"] is False and other["say"].startswith("Exercise bike 1: pedal is loose.") and await faults() == []
+            assert (await tell(machine="exercise bike 1", draft=other["draft"], yes="Haan."))["done"] is True and await faults() == ["Exercise bike 1"]
+            asked = await tell(machine="exercise bike 2", problem="seat is torn")       # the same one, in other words, is still a yes
+            assert (await tell(machine="bike 2", draft=asked["draft"], yes="हाँ"))["done"] is True and len(await faults()) == 2
+            asked = await tell(machine="treadmill 1", problem="belt is torn")
+            assert (await tell(draft=asked["draft"], yes="yes, but bike 1"))["done"] is False
+    run(work())
+
+
+@pytest.mark.parametrize("day, at, hour", [("tomorrow at 4 pm", "", " at 4 pm"), ("tomorrow", "चार बजे", " at 4 pm"), ("tomorrow", "4", " at 4 pm"), ("Wednesday morning", "9", " at 9 am"),
+                                           ("tomorrow at 4 pm", "5 pm", " at 5 pm"), ("tomorrow", "in the evening", "")])
+def test_the_hour_is_not_lost(voice, run, day, at, hour):
+    async def work():
+        async with browser() as b:
+            token = (await ring(b, await begin(b), VENDOR))["pass"]
+            got = (await b.post("/voice/visit_day", json={"pass": token, "day": day, "at": at}, headers=KEY)).json()
+            assert got["done"] is True and f" December{hour}. I have" in got["say"]
+    run(work())

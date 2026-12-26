@@ -204,7 +204,8 @@ async def visit_day(said: Day) -> dict:
     day = complaints.find_day(said.day, today)
     if not day:
         return {"done": False, "say": "Which day can you come?"}
-    at = complaints.find_time(said.at) if said.at else None
+    asked = f"{said.at} baje" if said.at.strip().isdecimal() else said.at      # "4" alone, in the field for the hour
+    at = complaints.find_time(f"{said.day} {asked}") or complaints.find_time(asked)      # "tomorrow at 4 pm" may come as the day
     out = await _answer(said, "complaints.visit", {"said": said.day, "day": day.isoformat()} | ({"at": at.isoformat()} if at else {}))
     # the date and hour are worked out here, never by the agent, and said aloud so a slip is heard
     hour = f" at {complaints.hour(at)}" if at else ""

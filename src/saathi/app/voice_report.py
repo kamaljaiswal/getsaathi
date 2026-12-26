@@ -16,7 +16,7 @@ from agentkit.storage import db, outbox
 from saathi.app import words
 from saathi.app.phrases import WARNING
 from saathi.app.voice import ACTS, NOT_NOW, Said, ours, pass_key, spoken
-from saathi.modules import people
+from saathi.modules import assets, people
 
 ASKS = 5 * 60                    # how long a yes may take
 REPORT = ACTS["complaints.report"]
@@ -26,7 +26,7 @@ router = APIRouter(prefix="/voice", dependencies=[Depends(ours)])
 class Fault(Said):
     problem: str = Field("", max_length=200)
     vendor: str = Field("", max_length=80)       # only when asked which of them
-    yes: str = Field("", max_length=10)          # "yes" once they have agreed to the question
+    yes: str = Field("", max_length=100)          # "yes" once they have agreed to the question
     draft: str = Field("", max_length=2000)      # the slip from the first step
 
 
@@ -41,7 +41,7 @@ async def _report(said: Fault) -> dict:
     who = passes.read(pass_key(), said.token)
     if not who or who["r"] not in REPORT.roles:
         raise HTTPException(403, NOT_NOW)
-    agreed = said.yes.strip().lower() in ("yes", "true")
+    agreed = words.is_yes(said.yes) or said.yes.strip().lower() == "true"
     slip = passes.read(_slip_key(), said.draft) if agreed and said.draft else None
     if slip and (slip.get("t"), slip.get("i")) != (who["t"], who["i"]):
         slip = None
@@ -51,6 +51,9 @@ async def _report(said: Fault) -> dict:
             await _alarm(c, me, said.problem)
         data = slip["data"] if slip else {"words": said.machine, "said": "", "problem": said.problem}
         ready = await REPORT.prepare(c, me, data)
+        if slip and said.machine and isinstance(ready, Ready) and _another(said.machine, ready.data["asset"], await assets.everything(c)):
+            slip, data = None, {"words": said.machine, "said": "", "problem": said.problem or data["problem"]}       # "yes, but bike 1": asked again, about that one
+            ready = await REPORT.prepare(c, me, data)
         if said.vendor and isinstance(ready, Ask) and ready.field == "vendor":
             chosen = await REPORT.read(c, me, data, "vendor", said.vendor)
             if chosen:
@@ -64,6 +67,12 @@ async def _report(said: Fault) -> dict:
         await outbox.put(c, me.tenant, f"voice:{slip['asked']}:{said.draft[-24:]}", out)
         await db.log(c, me, REPORT.name, by="voice")
     return {"done": True, "say": next((o.text for o in out if o.to == me.address), "Done."), "draft": ""}
+
+
+def _another(machine: str, asked: int, everything: list) -> bool:
+    """Do they now name a thing that the question was not about?"""
+    named = {a.id for a in assets.find(machine, everything)}
+    return bool(named) and asked not in named
 
 
 async def _alarm(c, me: Caller, problem: str) -> None:

@@ -4,6 +4,7 @@ What to set up in Sarvam's voice agents. The server side is in `src/saathi/app/v
 
 - Name: Saathi
 - First language: Hindi. Also English, Kannada, Bengali, Marathi, Tamil and Telugu. Greetings are written in Hindi, English and Kannada; the others hear English first.
+  A call from the button starts in the language the caller last wrote in, if it is one of these.
 - Longest call: 3 minutes
 - Voicemail: "Hello, this is Saathi, an AI agent for repairs and maintenance. Nothing has been recorded on this call. Please send your answer on WhatsApp. Thank you."
 

@@ -62,3 +62,27 @@ def test_only_two_calls_at_once(ready, monkeypatch):
     with TestClient(app) as client:
         with client.websocket_connect("/demo/call?who=ravi", headers={"origin": "http://testserver"}) as ws:
             assert "on a call just now" in ws.receive_json()["sorry"]
+
+
+def test_a_call_starts_in_their_language(ready, monkeypatch):
+    """Ravi writes Kannada, and every call began in Hindi."""
+    began, who = [], {"t": 1, "i": 1, "r": "staff", "language": "kn"}
+
+    async def somebody(ws, name):
+        return who
+
+    class Agent:
+        def __init__(self, api_key, config, **_):
+            began.append(config)
+
+        async def start(self):
+            raise ConnectionError
+
+    monkeypatch.setattr(calls, "_who", somebody)
+    monkeypatch.setattr("sarvam_conv_ai_sdk.AsyncSamvaadAgent", Agent)
+    with TestClient(app) as client:
+        for who["language"] in ("kn", "bn", "ur"):          # the agent does not speak the last: it starts as it is set up
+            with client.websocket_connect("/demo/call?who=ravi", headers={"origin": "http://testserver"}) as ws:
+                assert "could not connect" in ws.receive_json()["sorry"]
+    assert [c.initial_language_name and c.initial_language_name.value for c in began] == ["Kannada", "Bengali", None]
+    assert "language" not in (passes.read(voice_side.pass_key(), began[0].user_identifier[4:]) or {"language": 1})
