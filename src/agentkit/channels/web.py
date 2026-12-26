@@ -23,7 +23,7 @@ async def mark(c, addresses: list[str]) -> str:
 
 async def talk(c, addresses: list[str]) -> list[dict]:
     """What these people said and heard, oldest first. `c` is open for their tenant."""
-    said = await db.rows(c, "select id, sender as who, payload ->> 'text' as text, payload ->> 'kind' as kind, created_at as at,"
+    said = await db.rows(c, "select id, sender as who, payload ->> 'text' as text, payload ->> 'kind' as kind, payload ->> 'heard' = 'true' as heard, created_at as at,"
                             " processed_at is null as waiting from inbound where sender = any(%s)", addresses)
     heard = await db.rows(c, "select id, recipient as who, coalesce(body -> 'said', body) as body, body ->> 'text' as english, body ? 'said' as said, sent_at as at"
                              " from outbound where recipient = any(%s) and sent_at is not null", addresses)
@@ -32,7 +32,7 @@ async def talk(c, addresses: list[str]) -> list[dict]:
            " from activity where kind = 'turn'")}
     out = [{"id": f"in-{r['id']}", "who": r["who"], "mine": True, "at": r["at"], "waiting": r["waiting"], "did": _did(turns.get(r["id"])),
             "text": r["text"].partition(":")[0].capitalize() if r["kind"] == "tap" else r["text"],
-            "photo": r["id"] if r["kind"] == "photo" else None} for r in said]
+            "heard": bool(r["heard"]), "photo": r["id"] if r["kind"] == "photo" else None} for r in said]
     out += [{"id": f"out-{r['id']}", "who": r["who"], "mine": False, "at": r["at"], "text": r["body"]["text"],
              "buttons": r["body"]["buttons"], "english": r["english"] if r["said"] and WORD.findall(r["body"]["text"]) != WORD.findall(r["english"]) else None} for r in heard]
     return [m | {"at": m["at"].isoformat()} for m in sorted(out, key=lambda m: m["at"])]

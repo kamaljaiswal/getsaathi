@@ -54,6 +54,16 @@ h2 { font-size: 17px; margin: 0 0 10px; }
 .chat input { flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: var(--card); }
 .chat form .attach:not([hidden]) { display: flex; }
 .chat form .clip { background: none; color: var(--brand); border: 1px solid currentColor; padding: 0 12px; }
+.chat form .mic { display: inline-grid; place-items: center; flex: none; width: 44px; min-height: 44px; padding: 0; }
+.mic svg, .spoken svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.spoken { display: flex; align-items: center; gap: 4px; font-size: 13px; color: var(--soft); }
+.spoken svg { width: 14px; height: 14px; }
+.chat form.recording > :not(.taping) { display: none; }
+.taping { --level: 0; flex: 1; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; }
+.taping button { min-height: 44px; }
+.taping span { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.taping span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--warn); margin-right: 8px;
+  box-shadow: 0 0 0 calc(var(--level) * 8px) color-mix(in srgb, var(--warn) 28%, transparent); }
 .msg.photo { flex: none; width: 220px; max-width: 70%; min-height: 120px; padding: 4px; }
 .chat form button { background: var(--brand); color: var(--on-brand); border: 0; border-radius: 10px; padding: 0 16px; font-weight: 600; }
 

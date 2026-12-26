@@ -71,7 +71,8 @@ function build() {
       pick: el("select", { hidden: true, onchange: () => { part.key = part.pick.value; part.input.value = ""; draw(); } }) };
     part.pick.setAttribute("aria-label", `Which ${title.toLowerCase()}`);
     input.dir = "auto";
-    const form = el("form", { onsubmit: (e) => { e.preventDefault(); send(role, input.value); } }, attach(role), input, el("button", { textContent: "Send" }));
+    const voice = noteButton(title, (sound) => sendNote(role, sound));
+    const form = el("form", { onsubmit: (e) => { e.preventDefault(); send(role, input.value); } }, attach(role), voice.button, input, el("button", { textContent: "Send" }), voice.bar);
     const phone = callButton(() => part.key, title);
     return part.box = el("section", { className: "chat" }, el("header", {}, part.title, part.pick, phone.button), phone.panel, log, part.tries, form);
   }));
@@ -107,6 +108,19 @@ async function sendPhoto(role, photo) {
   try {
     await call(`/demo/photo?${new URLSearchParams({ who: part.key, text: part.input.value.trim() })}`, await smaller(photo));
     part.input.value = "";
+    await look();
+  } catch (e) { note(e.message); }
+  part.busy = false;
+}
+
+async function sendNote(role, sound) {
+  const part = chats[role];
+  if (part.busy) return note("Please wait for the last message to go, then record again.");
+  part.busy = true;
+  note("Listening to your voice note");
+  try {
+    await call(`/demo/voice-note?${new URLSearchParams({ who: part.key })}`, sound);
+    note("");
     await look();
   } catch (e) { note(e.message); }
   part.busy = false;
@@ -185,7 +199,7 @@ function drawChat(role, part) {
   const rows = [];
   for (const m of talk) {
     if (m.photo) rows.push(el("img", { className: "msg mine photo", src: `/demo/photo/${encodeURIComponent(m.photo)}`, alt: "A photo that was sent" }));
-    if (m.text) rows.push(el("div", { className: m.mine ? "msg mine" : "msg", dir: "auto" }, ...shown(m.text)));
+    if (m.text) rows.push(el("div", { className: m.mine ? "msg mine" : "msg", dir: "auto" }, m.heard && el("small", { className: "spoken" }, micIcon(), "Voice note"), ...shown(m.text)));
     if (m.english && !m.text.endsWith(m.english)) rows.push(el("div", { className: "english", textContent: `In English: ${m.english}` }));
     if (m.did) rows.push(el("div", { className: "did", textContent: did(m.did) }));
   }
@@ -245,10 +259,10 @@ $("panel").onclick = () => call("/demo/panel", {}).then(() => { sessionStorage.s
 $("reset").onclick = async () => {
   if (!confirm("Start again? All chats and repairs in this copy are cleared.")) return;
   const same = (await call("/demo/places")).find((p) => p.name === state.place);
-  hangUp(); clearTimeout(timer); asked++; everyThing = false; picked = null; sessionStorage.removeItem("tour");
+  hangUp(); stopNote(false); clearTimeout(timer); asked++; everyThing = false; picked = null; sessionStorage.removeItem("tour");
   await start(same.id);
   look();
 };
-$("again").onclick = () => { hangUp(); clearTimeout(timer); asked++; welcome().catch((e) => note(e.message)); };
+$("again").onclick = () => { hangUp(); stopNote(false); clearTimeout(timer); asked++; welcome().catch((e) => note(e.message)); };
 document.addEventListener("visibilitychange", () => { if (!document.hidden && state) look(); });
 look();

@@ -21,7 +21,7 @@ class Saaras:
         try:
             async with httpx.AsyncClient(timeout=SECONDS, transport=self.transport) as http:
                 got = await http.post(URL, headers={"api-subscription-key": os.environ["SARVAM_API_KEY"]},
-                                      files={"file": ("note.ogg", sound, "audio/ogg")}, data={"model": "saaras:v4", "language_code": "unknown"})
+                                      files={"file": ("note.wav", sound, "audio/wav") if sound.startswith(b"RIFF") else ("note.ogg", sound, "audio/ogg")}, data={"model": "saaras:v4", "language_code": "unknown"})
             got.raise_for_status()
             said = " ".join(got.json()["transcript"].split())
         except (httpx.HTTPError, KeyError, ValueError, AttributeError) as e:

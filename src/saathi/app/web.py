@@ -90,7 +90,7 @@ async def page() -> FileResponse:
 
 @router.get("/page/{name}")
 async def part(name: str) -> FileResponse:
-    if name not in ("app.js", "app.css", "mark.svg", "call.js", "mic.js", "journey.js", "tour.js"):
+    if name not in ("app.js", "app.css", "mark.svg", "call.js", "mic.js", "note.js", "journey.js", "tour.js"):
         raise HTTPException(404)
     return FileResponse(PAGE / name, headers=SAFE)
 
@@ -147,7 +147,7 @@ async def send_photo(request: Request, who: str = Query(max_length=40), text: st
     return await _came(request, who, "photo", text.strip(), photo)
 
 
-async def _came(request: Request, who: str, kind: str, text: str, photo: bytes | None = None) -> dict:
+async def _came(request: Request, who: str, kind: str, text: str, photo: bytes | None = None, heard: bool = False) -> dict:
     """Keep what somebody in the copy wrote, if there is still room for it."""
     visitor, tenant = await _tenant(request)
     if not tenant:
@@ -169,7 +169,7 @@ async def _came(request: Request, who: str, kind: str, text: str, photo: bytes |
                 raise HTTPException(429, "The demo has had enough for today. Please come back tomorrow.")
             if photo:
                 await files.keep(c, tenant, id, photo)
-        await request.app.state.talk.receive(Inbound(id, sender, kind, text))
+        await request.app.state.talk.receive(Inbound(id, sender, kind, text, heard=heard))
     return {"left": MESSAGES - used["n"] - 1}
 
 
