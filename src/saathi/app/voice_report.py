@@ -6,6 +6,7 @@ On a call "yes ... but bike 1" comes as two sentences, and the yes is acted on b
 saved waits a little before anybody is told, and another machine named in that time takes it back.
 """
 import hashlib
+import re
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import Field
@@ -83,7 +84,7 @@ async def _report(said: Fault) -> dict:
             return {"done": False, "say": _instead(wrong, f"Nothing is saved yet. {say}" if unknown or agreed else say), "draft": ""}
         if not slip or slip["asked"] != _mark(ready.summary):       # not asked yet, or things have changed since
             token = passes.make(_slip_key(), ASKS, t=who["t"], i=who["i"], data=data, asked=_mark(ready.summary))
-            return {"done": False, "say": _instead(wrong, ready.summary), "draft": token}
+            return {"done": False, "say": _instead(wrong, _short(ready, await assets.everything(c))), "draft": token}
         out = await REPORT.apply(c, me, ready.data)
         source, new = f"voice:{slip['asked']}:{said.draft[-24:]}", ready.data["do"] == "report"
         await outbox.put(c, me.tenant, source, out, after=HOLD if new else 0)
@@ -126,6 +127,17 @@ async def _not_that_one(c, me: Caller, said: Fault, slip: dict | None, last: dic
     await CANCEL.apply(c, me, {"complaint": last["id"], "tell": False})        # its messages are not sent: nobody had heard of it
     await db.log(c, me, CANCEL.name, by="voice")
     return {"asset": last["asset"], "problem": last["problem"], "name": last["name"]}
+
+
+def _short(ready: Ready, everything: list) -> str:
+    """The question for the ear: without the tag, if the place is said, and without the last day of the paper.
+    A "yes" said while the agent still speaks is not heard, so the question must not be long."""
+    say, says = ready.summary, ready.data.get("says", "")
+    there = next((assets.where(a, everything) for a in everything if a.id == ready.data["asset"]), "")
+    place = there.split(" Its tag is ")[0]
+    if there and says:                   # the first question about a new fault
+        say = say.replace(there, place, 1)
+    return say.replace(says, re.sub(r"^(It is under .*?) until \d+ \w+( \d{4})?(?=[,.])", r"\1", says), 1) if says else say
 
 
 def _instead(wrong: dict | None, say: str) -> str:

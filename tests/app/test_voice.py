@@ -338,6 +338,21 @@ def test_only_the_correction_was_heard(voice, run):
     run(work())
 
 
+def test_the_question_is_short_on_a_call(voice, run):
+    """It took 14 seconds to say, and a "yes" said meanwhile was not heard. The chat still shows all of it."""
+    async def work():
+        async with browser() as b:
+            t = await begin(b)
+            token = (await ring(b, t, STAFF))["pass"]
+            tell = lambda **said: b.post("/voice/report", json={"pass": token} | said, headers=KEY)  # noqa: E731
+            asked = (await tell(machine="exercise bike 1", problem="pedal is loose")).json()
+            assert asked["say"] == "Exercise bike 1: pedal is loose. It is at cardio corner. It is under FitWorld's warranty, except the pedals. Shall I tell FitWorld?"
+            assert (await tell(draft=asked["draft"], yes="yes")).json()["done"] is True
+            ended = (await tell(machine="treadmill 1", problem="belt is torn")).json()["say"]
+            assert re.search(r"ended on \d+ \w+ \d{4}\.", ended)                 # a day that has passed is still said
+    run(work())
+
+
 def test_too_late_to_take_back(voice, run):
     """Once one of the messages has gone, the report stands and the other machine is a new one."""
     async def work():
