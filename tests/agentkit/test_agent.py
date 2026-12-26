@@ -11,11 +11,11 @@ from agentkit import agent as kit
 from agentkit.agent import Agent, AgentFailed, Manifest
 from agentkit.identity import Caller, current_caller
 from agentkit.mcp.policy import calls
-from agentkit.mcp.server import build
+from agentkit.mcp.server import aside, build
 from agentkit.sarvam.scripted import ScriptedChat
 
 ME = Caller(1, 1, "Ravi", "staff", "console:ravi")
-ALL = ("toy_look", "toy_start", "toy_broken", "desk_pass_on")
+ALL = ("toy_look", "toy_start", "toy_hint", "toy_broken", "desk_pass_on")
 
 
 class Broken(Exception):
@@ -33,6 +33,10 @@ def registry() -> FastMCP:
     @toy.tool(meta=meta)
     def start(words: str = "") -> str:
         return json.dumps({"ended": True})
+
+    @toy.tool(meta=meta)
+    def hint() -> str:
+        return aside("use the other tool")
 
     @toy.tool(meta=meta)
     def broken() -> str:
@@ -91,6 +95,15 @@ def test_it_stops_right_after_a_tool_that_ends():
     model = says(AIMessage("I have saved it", tool_calls=[{"name": "toy_start", "args": {}, "id": "1"}]), "never said")
     got = ask(model)
     assert got.ended and got.text == "" and got.pass_to is None and len(model.asked) == 1
+
+
+def test_a_hint_for_the_model_is_no_reason_to_speak():
+    """Else it told of things that were not agreed yet: "the warranty is being recorded"."""
+    model = says(AIMessage("", tool_calls=[{"name": "toy_hint", "args": {}, "id": "1"}, {"name": "toy_start", "args": {}, "id": "2"}]), "it is being recorded")
+    got = ask(model)
+    assert got.ended and got.text == "" and len(model.asked) == 1
+    alone = ask(says(AIMessage("", tool_calls=[{"name": "toy_hint", "args": {}, "id": "1"}]), "what else?"))
+    assert not alone.ended and alone.text == "what else?"
 
 
 def test_it_can_pass_on():

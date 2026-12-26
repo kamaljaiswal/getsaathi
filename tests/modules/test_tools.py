@@ -5,7 +5,7 @@ from dataclasses import replace
 import pytest
 
 from agentkit import drafts
-from agentkit.identity import Caller, current_caller
+from agentkit.identity import Caller, Manner, current_caller
 from agentkit.mcp import server
 from agentkit.storage import db
 
@@ -20,9 +20,9 @@ def ask(gym, run):
     drafts.register(MODULES)
     registry = server.build(MODULES, {"general": "", "service": ""})
 
-    def go(who, tool, said="", extra=(), **inputs):
+    def go(who, tool, said="", extra=(), manner=Manner(), **inputs):
         async def inside():
-            me = replace(await people.at(f"console:{who}"), tools=TOOLS | set(extra), said=said, turn="t1")
+            me = replace(await people.at(f"console:{who}"), tools=TOOLS | set(extra), said=said, turn="t1", manner=manner)
             token = current_caller.set(me)
             try:
                 return (await registry.call_tool(tool, inputs)).content[0].text
@@ -74,6 +74,15 @@ def test_check(ask):
     assert "Water purifier" in ask("ravi", "cover_check", words="water purifier")
     assert "Treadmill 2" in ask("ravi", "cover_check", words="treadmill")
     assert ask("ravi", "cover_check", words="helicopter") == "I found no machine called helicopter."
+
+
+@pytest.mark.parametrize("tool, inputs, told", [
+    ("assets_card", {"words": "helicopter"}, "I found no device called helicopter."), ("assets_card", {"words": " "}, "No device was named."),
+    ("cover_check", {"words": "helicopter"}, "I found no device called helicopter."), ("cover_check", {"words": " "}, "No device was named."),
+    ("cover_renew", {"words": " "}, "Which device is it for?"), ("complaints_cost", {"machine": "helicopter"}, "I found no device called helicopter.")])
+def test_a_tool_uses_the_word_of_the_place(ask, tool, inputs, told):
+    assert ask("suresh", tool, extra={tool}, manner=Manner("device"), **inputs) == told
+    assert ask("suresh", tool, extra={tool}, **inputs) == told.replace("device", "machine")
 
 
 def test_due(ask):

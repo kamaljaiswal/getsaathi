@@ -7,7 +7,6 @@ from agentkit.storage import db
 from saathi.modules import assets, cover, people, vendors
 from saathi.modules.complaints import queries, rules
 
-WHICH = "Which machine is it?"
 FEW = 4                          # with so few machines, name them all
 
 
@@ -20,8 +19,7 @@ class ReportFault:
         everything = await assets.everything(c)
         found = _find(data, everything)
         if len(found) != 1:
-            offered = _offered(found, everything)
-            return Ask("asset", assets.which(offered) if offered else WHICH)
+            return Ask("asset", assets.which(_offered(found, everything)))
         asset = found[0]
         name = _name(asset, everything)
         problem = data.get("problem", "") if data.get("told") else rules.problem_from(

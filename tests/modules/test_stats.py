@@ -1,4 +1,5 @@
 """Statistics are counted by code, whole, and nobody sees what is not theirs."""
+import re
 from datetime import date
 
 import pytest
@@ -47,10 +48,10 @@ def test_an_admin_asks(gym, run, ask):  # noqa: F811
     assert ask("suresh", "stats_assets", extra=more, only="cover ended").startswith("4 assets")
     assert "On record are: Building" in ask("suresh", "stats_assets", extra=more, category="kitchen")
     month = ask("suresh", "stats_repairs", extra=more, when="this month")
-    assert "reported this month: 2." in month and "closed this month: 1, and Rs 1,500" in month and "Open now: 1." in month and "FitWorld: 1" in month
+    assert "reported this month (December 2026): 2." in month and "closed this month (December 2026): 1, and Rs 1,500" in month and "Open now: 1." in month and "FitWorld: 1" in month
     year = ask("suresh", "stats_repairs", extra=more, when="this year")
-    assert "reported this year: 3." in year and "Rs 2,200" in year and "Treadmill 1, 2 times" in year
-    assert "Closed by vendor this year: FitWorld: 2, paid Rs 2,200." in year
+    assert "reported this year (2026): 3." in year and "Rs 2,200" in year and "Treadmill 1, 2 times" in year
+    assert "Closed by vendor this year (2026): FitWorld: 2, paid Rs 2,200." in year
     assert "do not understand the period" in ask("suresh", "stats_repairs", extra=more, when="since the monsoon")
     one = ask("suresh", "stats_life", extra=more, machine="treadmill 1")
     assert "SAMPLE-T1001" in one and "RunWell R7" in one and "Nobody has checked it yet" in one and "Repaired by FitWorld: belt slips (Rs 1,500)" in one and "Bought from Metro Supplies (Rs 85,000)" in one
@@ -65,3 +66,42 @@ def test_staff_see_no_money_and_not_what_others_reported(gym, run, ask):  # noqa
     assert "SAMPLE-T1001" in ask("ravi", "stats_life", extra=more, machine="T1") and ask("ravi", "stats_assets", extra=more, keeper="me").startswith("13 assets")
     with pytest.raises(Exception):
         ask("ravi", "stats_repairs", extra=more)
+
+
+def test_oldest_and_newest_are_told_to_everybody_without_a_price(gym, run, ask):  # noqa: F811
+    more = {"stats_assets"}
+    for who in ("suresh", "ravi"):
+        said = ask(who, "stats_assets", extra=more)
+        [line] = [x for x in said.splitlines() if x.startswith("Oldest")]
+        old, new = line.split(" Newest, bought last: ")
+        assert old.startswith("Oldest, bought first: Leg press on ") and old.endswith("and 2 more on that same day.")     # four came on one day
+        assert new.startswith("Gym balls and bands on ") and "CCTV camera on " in new and "Rs" not in line and "not recorded" not in line
+        assert "Oldest, bought first: Cross trainer on " in ask(who, "stats_assets", extra=more, category="cardio")
+        for only in ("covered", "without cover", "cover ended", "never covered"):
+            assert "ought" not in ask(who, "stats_assets", extra=more, only=only).split("\nThese numbers")[0]                  # a plain list
+
+
+def test_a_missing_purchase_day_is_told(gym, run, ask):  # noqa: F811
+    async def forget(c, but=()):
+        await c.execute("update asset set bought = null where category = 'Cardio' and not tag = any(%s)", (list(but),))
+    more = {"stats_assets"}
+    in_db(run, gym, lambda c: forget(c, ("T1", "T3")))
+    said = ask("ravi", "stats_assets", extra=more, category="cardio")
+    assert "Bought, oldest first: Treadmill 1 on " in said and ", Treadmill 3 on " in said and "The purchase day of 4 is not recorded." in said
+    in_db(run, gym, forget)
+    assert "No purchase day is recorded for them." in ask("ravi", "stats_assets", extra=more, category="cardio")
+    assert "The purchase day of 6 is not recorded." in ask("ravi", "stats_assets", extra=more)
+
+
+SKILLS = {"report-fault", "keep-records", "look-up-cover", "count-and-compare", "find-guidance", "retire-a-thing"}
+
+
+def test_each_skill_is_served_and_names_only_tools_that_exist(gym, run):
+    from agentkit.mcp import server
+    from saathi.app.wiring import MODULES
+    registry = server.build(MODULES, {"general": "", "service": ""})
+    tools = {t.name for t in run(registry.list_tools(run_middleware=False))}
+    for name in SKILLS:
+        text = run(registry.read_resource(f"skill://{name}/SKILL.md")).contents[0].content
+        named = set(re.findall(r"\b(?:assets|complaints|cover|stats|guidance|retire)_[a-z]+\b", text))
+        assert f"name: {name}\n" in text and named and named <= tools

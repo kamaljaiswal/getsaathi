@@ -111,7 +111,7 @@ def pick(text: str, options: list[Asset]) -> Asset | None:
 def which(options: list[Asset]) -> str:
     """One question in a sentence, with where each one is."""
     if not options or len(options) > MANY:
-        return "Which machine is it?" if not options else "Which one is it? Tell me its number, or where it is."
+        return "Which one is it?" if not options else "Which one is it? Tell me its number, or where it is."
     said = [label(a, options) for a in options]
     if len(said) == 1:
         return f"Do you mean {said[0]}?"

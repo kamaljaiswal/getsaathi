@@ -48,8 +48,11 @@
 - Messages are laid out for a phone: the asset in bold, the question apart, lists with points and headings.
 - After a fault is noted, the admin is told who can be asked to repair it, and can remind that vendor.
 - WhatsApp shows "typing" while an answer is written. Tested without WhatsApp so far.
+- Each kind of place says how Saathi speaks there: what a thing is called, the tone, and examples of what people write. A gym has machines, an office has devices; the code and the agents are the same.
+- Modules bring their own know-how: six skills beside their tools, so the agents' own prompts are shorter.
+- "Which one is oldest?" is answered from the purchase days.
 - Names and places stay as written in Hindi and other languages.
 
 ### Checked
-- 949 automated tests passed. The real models chose rightly in 104 of 105 messages.
+- 974 automated tests passed. The real models chose rightly in 106 of 106 messages.
 - Fifteen talks were played with the real models. [Every question and reply, and the gaps](SCENARIOS.md)

@@ -12,6 +12,11 @@ from agentkit.mcp.policy import Policy
 DONE = json.dumps({"ended": True})   # a draft was started: our code speaks next, not the model
 
 
+def aside(text: str) -> str:
+    """What a tool tells only the model, such as "use the other tool". If a draft is started as well, our code speaks and not the model."""
+    return json.dumps({"aside": text})
+
+
 KINDS = ("read", "draft", "pass")      # it only looks, it starts a draft that waits for a yes, or it hands over
 
 

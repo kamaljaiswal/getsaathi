@@ -17,6 +17,8 @@ from saathi.modules.stats.periods import period
 
 router = FastMCP("stats", mask_error_details=True)
 MANY = 40                        # names in one chat message
+FEW = 3                          # of the oldest and of the newest
+ONLY = "\nAnswer only what they asked, and leave the other lines out."
 COPY = "\nThese numbers are counted for you: repeat them as they are, and never add up or count by yourself."
 
 
@@ -32,6 +34,25 @@ def _fits(asked: str, has: str) -> bool:
     return bool(want) and want <= words(has)
 
 
+def _some(found: list[figures.Thing]) -> str:
+    """The first few with their day. The rest of that last day are counted, so that none looks older or newer than it is."""
+    more = sum(x.bought == found[:FEW][-1].bought for x in found[FEW:])
+    return ", ".join(f"{x.name} on {_day(x.bought)}" for x in found[:FEW]) + (f", and {more} more on that same day" if more else "")
+
+
+def _bought(found: list[figures.Thing]) -> str:
+    """Which were bought first and last. Never a price: staff read this too."""
+    dated = sorted((x for x in found if x.bought), key=lambda x: (x.bought, x.name))
+    if not dated:
+        return "No purchase day is recorded for them."
+    unknown = len(found) - len(dated)
+    if len(dated) <= FEW:
+        said = f"Bought, oldest first: {_some(dated)}."
+    else:
+        said = f"Oldest, bought first: {_some(dated)}. Newest, bought last: {_some(sorted(dated, key=lambda x: (-x.bought.toordinal(), x.name)))}."
+    return said + (f" The purchase day of {unknown} is not recorded." if unknown else "")
+
+
 @router.tool(name="assets", meta={"roles": ["staff", "manager"], "kind": "read"})
 async def count_assets(
     keeper: Annotated[str, Field(description="Only what this person keeps: their name, or 'me'. Empty for everybody.")] = "",
@@ -40,7 +61,7 @@ async def count_assets(
     only: Annotated[Literal["", "covered", "without cover", "cover ended", "never covered", "broken"], Field(description="Only those that stand like this. Empty for all.")] = "",
     me: Caller = Depends(caller),
 ) -> str:
-    """Count the assets, list them, and for an admin add up what they cost in all. For "how many", "total value", "which cost most", "what does Ravi keep", "summary of the place"."""
+    """Count the assets, list them, tell which were bought first and last, and for an admin add up what they cost in all. For "how many", "total value", "which cost most", "which is oldest or newest", "what does Ravi keep", "summary of the place"."""
     async with tx(me.tenant) as c:
         found = await figures.everything(c, me)
     who = me.name if keeper.strip().lower() in ("me", "i", "my", "myself") else keeper.strip()
@@ -61,6 +82,8 @@ async def count_assets(
     if not only and not category and len(found) > 1:
         kinds = Counter(x.category or "no category" for x in found)
         lines.append("By category: " + ", ".join(f"{k}: {n}" for k, n in kinds.most_common()) + ".")
+    if not only and found:
+        lines.append(_bought(found))
     if me.role == "manager" and found and not only:                   # a list of what has no cover is not about money
         total = lambda k: sum((x.cost[k] or Decimal(0) for x in found), Decimal(0))  # noqa: E731
         unknown = sum(x.cost["price"] is None for x in found)
@@ -69,10 +92,10 @@ async def count_assets(
         top = sorted(found, key=lambda x: (-x.cost["total"], x.name))[:3]
         lines.append("Cost most in all: " + ", ".join(f"{x.name} {complaints.rupees(x.cost['total'])}" for x in top) + ".")
     if me.role != "manager" and not only:
-        lines.append("What they cost is shown to admins only.")
+        lines.append("If they ask for costs: these are shown to admins only.")
     names = [f"{x.name} ({x.tag})" for x in found]
     lines.append("They are: " + ", ".join(names[:MANY]) + (f", and {len(names) - MANY} more on the Assets page" if len(names) > MANY else "") + ".") if names else None
-    return "\n".join(lines) + COPY
+    return "\n".join(lines) + ONLY + COPY
 
 
 @router.tool(name="repairs", meta={"roles": ["manager"], "kind": "read"})
@@ -89,7 +112,7 @@ async def count_repairs(
             return f"I do not understand the period {when}. Ask them for a month, a year, or the last so many days."
         things = assets.find(machine, await assets.everything(c, retired=True)) if machine.strip() else []
         if machine.strip() and len(things) != 1:
-            return assets.which(things) if things else f"I found no machine called {machine}."
+            return assets.which(things) if things else f"I found no {me.manner.thing} called {machine}."
         found = await figures.repairs(c, me, things[0].id if things else None)
     if vendor.strip():
         found = [x for x in found if x.vendor and _fits(vendor, x.vendor)]
@@ -128,7 +151,7 @@ async def life_of_one(
         everything = await assets.everything(c, retired=True)
         found = assets.find(machine, everything) if machine.strip() else []
         if len(found) != 1:
-            return assets.which(found) if found or not machine.strip() else f"I found no machine called {machine}."
+            return assets.which(found) if found or not machine.strip() else f"I found no {me.manner.thing} called {machine}."
         [a] = found
         b, events = (await assets.all_bought(c))[a.id], await figures.life(c, me, a.id)
         now = next((x for x in await figures.everything(c, me) if x.id == a.id), None)
@@ -144,5 +167,5 @@ async def life_of_one(
         lines.append(f"Paid in all: {complaints.rupees(now.cost['total'])}, of which repairs {complaints.rupees(now.cost['repair_cost'])}. Whether to replace it is for the admin to decide: give the facts, no advice.")
     lines.append("History, newest first: " + ("; ".join(f"{_day(e.on)}: {e.what}{f' ({complaints.rupees(e.amount)})' if e.amount is not None else ''}" for e in events[:15]) or "nothing on record") + ".")
     if me.role != "manager":
-        lines.append("Only their own reports are in this history. An admin sees all.")
+        lines.append("Only their own reports are in this history, and prices and repair costs are shown to admins only. An admin sees all.")
     return "\n".join(lines) + COPY

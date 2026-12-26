@@ -30,15 +30,15 @@ async def check(
     Use the words the person used, in any language. Leave empty what they did not say. Never guess.
     """
     if not words.strip():
-        return "No machine was named."
+        return f"No {me.manner.thing} was named."
     async with tx(me.tenant) as c:
         if gone := await assets.gone(c, words):
             return gone
         found = assets.find(words, await assets.everything(c))
         if not found:
-            return f"I found no machine called {words}."
+            return f"I found no {me.manner.thing} called {words}."
         if len(found) > 1:
-            return f"Several machines match. {assets.which(found)}"
+            return f"More than one fits. {assets.which(found)}"
         named = part.strip() or None
         decision = await queries.decide(c, found[0].id, named)
     return f"{found[0].name}: {rules.phrase(decision, named)}"
@@ -84,7 +84,7 @@ async def renew(
     async with tx(me.tenant) as c:
         found = assets.find(words, await assets.everything(c)) if words.strip() else []
         if len(found) != 1:
-            return assets.which(found) if found else "Which machine is it for?"
+            return assets.which(found) if found else f"Which {me.manner.thing} is it for?"
         today = await db.today(c)
         paper = next((k for k in await queries.papers(c, found[0].id) if k.ends >= today and k.covers_rest is not False), None)
         if not paper:

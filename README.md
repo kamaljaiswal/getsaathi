@@ -231,7 +231,7 @@ On a thing's page, a manager can add its bill as a PDF or a photo. With `SARVAM_
 
 ### Your own kind of place
 
-**Another kind of place** is one more file in `sample/`, and no code. Compare `sample/gym.yaml` with `sample/office.yaml`, then run the chat with `office` at the end.
+**Another kind of place** is one more file in `sample/`, and no code. Compare `sample/gym.yaml` with `sample/office.yaml`, then run the chat with `office` at the end. Under `manner` it says how Saathi speaks there: `thing` (what one of its things is called), `tone`, and `examples` of what people write. These change words only, never a rule or who may do what.
 
 Each made-up place is one file in `sample/`. Its things can be written there, or in a CSV beside it named as `assets: file.csv`; [sample/gym-assets.csv](sample/gym-assets.csv) is one, and another kind of thing needs only another file with the same columns. One row is one thing with its warranty or AMC, if it has one. The `..._days` columns count from the day the place is loaded (-400 is 400 days ago), so the story stays true on any day. Lists are split with `;`. `cover_vendor` is a `key` under `vendors`, and `keeper` a `key` under `people`. `category` is any word the place uses.
 

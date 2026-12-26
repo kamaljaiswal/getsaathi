@@ -20,6 +20,8 @@ def from_agents(turn: Turn, draft, tools: list[str]) -> None:
             continue
         if words.calls_it_safe(text):
             own, turn.blocked = Outbound(turn.me.address, NOT_SAFE), "calls it safe"
+        elif draft and words.CONFIRMS.search(text):
+            own, turn.blocked = None, "asks to confirm"
         elif words.claims_done(text, looked_up, counted):
             own, turn.blocked = None if draft else Outbound(turn.me.address, NOT_DONE), "claims it is done"
         elif not draft and not looked_up and turn.facts and not text.endswith("?") and complaints.works(turn.me.said):

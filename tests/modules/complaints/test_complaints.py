@@ -71,7 +71,7 @@ def test_which_one_then_the_vendor_is_told_after_the_yes(gym, run, play):
 
 def test_no_machine_is_never_invented(gym, run, play):
     async def work():
-        assert await play.report("water purifier", "leaking", said="it is leaking") == "Which machine is it?"
+        assert await play.report("water purifier", "leaking", said="it is leaking") == "Which one is it?"
         assert await play.say("is the hall ac under amc?") is None and await play.say("the lift") is None
         assert (await play.say("treadmill")).startswith("Which one: Treadmill 1")
         assert (await play.say("near the door")).startswith("Treadmill 3: leaking.")

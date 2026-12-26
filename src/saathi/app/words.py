@@ -86,15 +86,17 @@ NOT_SAFE = re.compile(r"\b(not|isn't|un|cannot|can't|never|until|nahi)\b|नह�
 _DID = r"(saved|sent|reported|told|informed|notified|noted|asked|let|called|logged|registered|recorded|raised|forwarded|passed|added|booked|scheduled|contacted|messaged|created|submitted)"
 CLAIMS_I = re.compile(
     rf"\b(i|we)(\s+have|'ve|\s+just|\s+already)*\s+{_DID}\b|\b(i|we)('ll|\s+will|\s+am\s+going\s+to)\s+(now\s+)?(tell|inform|send|report|save|notify|contact|call|log|register|let)\b"
+    r"|\b(i|we)('m|'re|\s+am|\s+are)\s+(now\s+)?(saving|noting|adding|recording|sending|telling|reporting|informing|notifying|registering|logging)\b"
     r"|\b(maine|humne|main|hum)\b.*\b(bhej|bata|save|report|likh|note|darj)\w*\s*(kar\s*)?(diya|di|dunga|doonga|dungi|denge)\b"
     r"|\b(kalisiddene|kalisidde|kalisiddini|helidde|heliddene|heliddini|tilisiddene|report\s+maadiddene|save\s+maadiddene|maadiddini)\b"
     r"|(भेज|बता|दर्ज\s+कर|सेव\s+कर|रिपोर्ट\s+कर|सूचित\s+कर)\s*(दिया|दी|दूंगा|दूँगा)|ಕಳುಹಿಸಿದ್ದೇನೆ|ಕಳಿಸಿದ್ದೇನೆ|ತಿಳಿಸಿದ್ದೇನೆ|ಹೇಳಿದ್ದೇನೆ|ದಾಖಲಿಸಿದ್ದೇನೆ|ಮಾಡಿದ್ದೇನೆ", re.IGNORECASE)
-CLAIMS_IT = re.compile(rf"\b(has|have)\s+(now\s+)?been\s+{_DID}\b|\b(is|are)\s+(now\s+)?(saved|sent|reported|registered|logged|recorded)\b|^\W*(done|saved|sent|reported)\b"
+CLAIMS_IT = re.compile(rf"\b(has|have)\s+(now\s+)?been\s+{_DID}\b|\b(is|are)\s+(now\s+)?(saved|sent|reported|registered|logged|recorded|noted)\b|^\W*(done|saved|sent|reported)\b"
                        r"|(दर्ज|रिपोर्ट|सेव)\s+(हो|कर)\s+(गई|गया|ली|दी)|ದಾಖಲಾಗಿದೆ|ಕಳುಹಿಸಲಾಗಿದೆ", re.IGNORECASE)
 
 FIGURE = re.compile(r"(?<!\w)(\d|(no|zero|koi|yaav\w*)\s)", re.IGNORECASE)
 TELLS = re.compile(r"\bi\b|\bmaine\b|\b(told|sent|informed|notified|asked|contacted|messaged|forwarded|passed|will|going\s+to|bhej\w*|bata\w*|kalis\w*|tilis\w*|hel(id|i)\w*)\b|'ll\b"
                    r"|मैंने|भेज|बता|सूचित|ಕಳ|ತಿಳಿಸ|ಹೇಳಿ|ನಾನು", re.IGNORECASE)
+CONFIRMS = re.compile(r"\b(please\s+confirm|(awaiting|waiting\s+for)\s+your\s+(confirmation|approval|yes))\b", re.IGNORECASE)      # our own question asks that
 NOTHING = re.compile(r"\b(no|nobody|nothing|none)\b", re.IGNORECASE)
 
 

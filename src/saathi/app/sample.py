@@ -7,6 +7,7 @@ from pathlib import Path
 import psycopg
 import yaml
 
+from saathi.app import manner
 from saathi.modules.guidance import pairs
 
 
@@ -51,8 +52,8 @@ def load(owner_url: str, path: Path, prefix: str = "console", visitor: str | Non
     address = lambda key: real.get(key) if real is not None else f"{prefix}:{key}"  # noqa: E731
     with psycopg.connect(owner_url) as c:
         new = lambda sql, *a: c.execute(sql + " returning id", a).fetchone()[0]  # noqa: E731
-        t = new("insert into tenant (name, visitor, expires_at, brand) values (%s, %s, now() + make_interval(hours => %s), %s)",
-                place["place"], visitor, hours, json.dumps(place["brand"]) if "brand" in place else None)
+        t = new("insert into tenant (name, visitor, expires_at, brand, manner) values (%s, %s, now() + make_interval(hours => %s), %s, %s)",
+                place["place"], visitor, hours, json.dumps(place["brand"]) if "brand" in place else None, manner.read(place.get("manner")))
         day = today or c.execute("select (now() at time zone timezone)::date from tenant where id = %s", (t,)).fetchone()[0]
         after = lambda n: None if n is None else day + timedelta(days=n)  # noqa: E731
         first = next((p["key"] for p in place["people"] if p["role"] == "manager"), None)

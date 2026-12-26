@@ -25,7 +25,10 @@ def period(text: str, today: date) -> tuple[date, date, str] | None:
              "this year": (date(y, 1, 1), today), "last year": (date(y - 1, 1, 1), date(y - 1, 12, 31)),
              "this financial year": (april, today), "last financial year": (date(april.year - 1, 4, 1), april - timedelta(days=1))}
     if said in fixed:
-        return *fixed[said], said
+        start = fixed[said][0]
+        named = {"this year": f" ({y})", "last year": f" ({y - 1})", "this month": f" ({MONTHS[start.month - 1].capitalize()} {start.year})",
+                 "last month": f" ({MONTHS[start.month - 1].capitalize()} {start.year})"}
+        return *fixed[said], said + named.get(said, "")              # else the model may put a year of its own
     if got := re.fullmatch(r"(?:last|past) (\d{1,4}) (day|week|month|year)s?", said):
         n, unit = int(got[1]), got[2]
         if n and n * {"day": 1, "week": 7, "month": 31, "year": 366}[unit] <= MOST:

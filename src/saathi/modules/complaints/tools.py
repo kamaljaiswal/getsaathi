@@ -145,7 +145,7 @@ async def cost(
         everything = await assets.everything(c)
         found = assets.find(machine, everything) if machine.strip() else everything
         if not found:
-            return f"I found no machine called {machine}."
+            return f"I found no {me.manner.thing} called {machine}."
         owned = await ownership(c, me)
     lines, all_of_it = [], sum((owned[a.id]["total"] for a in found), 0)
     if len(found) > 1:

@@ -8,7 +8,7 @@ from pydantic import Field
 from agentkit import drafts
 from agentkit.identity import Caller, caller
 from agentkit.mcp import policy
-from agentkit.mcp.server import DONE
+from agentkit.mcp.server import DONE, aside
 from agentkit.storage.db import tx
 from saathi.modules import people
 from saathi.modules.assets import buying, leaving, profile, queries, rules
@@ -34,11 +34,11 @@ async def card(
         keeper = next((p.name for p in await people.everyone(c) if kept and p.id == kept.keeper), None)
         plate = (await buying.all_bought(c))[found[0].id] if len(found) == 1 else None
     if not words.strip():
-        return "No machine was named."
+        return f"No {me.manner.thing} was named."
     if not found:
-        return gone or f"I found no machine called {words}."
+        return gone or f"I found no {me.manner.thing} called {words}."
     if len(found) > 1:
-        return f"Several machines match. {rules.which(found)}"
+        return f"More than one fits. {rules.which(found)}"
     [a] = found
     place = f" Place: {a.place}." if a.place else ""
     names = f" Also called: {', '.join(a.also_called)}." if a.also_called else ""
@@ -76,7 +76,7 @@ async def register(
     async with tx(me.tenant) as c:
         here = on_record(data.get("name", ""), me.said, await queries.everything(c))
         if here:
-            return f"Nothing was added: {' and '.join(a.name for a in here[:3])} is on record already. If they tell of its warranty or AMC, save that instead."
+            return aside(f"Nothing was added: {' and '.join(a.name for a in here[:3])} is on record already. If they tell of its warranty or AMC, save that instead.")
 
         def same(was: dict) -> bool:
             """More about the one being added. Two alike in one message are two, unless a paper named it first."""

@@ -92,3 +92,11 @@ def test_statistics_are_no_claim(text, claims):
 def test_nothing_recorded_claims_nothing():
     assert not words.claims_done("No price has been recorded for it.", False) and words.claims_done("Your complaint has been recorded.", False)
     assert words.claims_done("We reported 2 complaints.", True)            # no statistics were asked for
+
+
+def test_not_yet_agreed_is_not_noted():
+    """Seen with the real model, before the yes."""
+    for text in ("The warranty from FitWorld for 2 years from today is noted for the pump.", "I am saving its warranty from FitWorld.", "We're now sending it."):
+        assert words.claims_done(text, True) or words.claims_done(text, False), text
+    assert words.claims_done("I am saving its warranty.", True) and not words.claims_done("Its place is not noted.", False)
+    assert words.CONFIRMS.search("Please confirm to save it.") and words.CONFIRMS.search("Awaiting your confirmation to save it.")

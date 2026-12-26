@@ -139,6 +139,8 @@ class _Run(AgentMiddleware):
             said = json.loads(text)
         except ValueError:
             said = None
+        if isinstance(said, dict) and isinstance(said.get("aside"), str):
+            return said["aside"]                             # for the model only: it is no look-up to tell of
         if not (isinstance(said, dict) and said.get("ended") is True):
             self.looked = True
             self.seen.add(asked)                             # a draft may rightly be started twice; a look-up not
