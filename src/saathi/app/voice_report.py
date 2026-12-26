@@ -47,9 +47,10 @@ async def _report(said: Fault) -> dict:
         raise HTTPException(403, NOT_NOW)
     said = await named(said)
     agreed = words.is_yes(said.yes) or said.yes.strip().lower() == "true"
-    slip = passes.read(_slip_key(), said.draft) if agreed and said.draft else None
-    if slip and (slip.get("t"), slip.get("i")) != (who["t"], who["i"]):
-        slip = None
+    asked = passes.read(_slip_key(), said.draft) if said.draft else None
+    if asked and (asked.get("t"), asked.get("i")) != (who["t"], who["i"]):
+        asked = None
+    slip = asked if agreed else None
     async with db.tx(who["t"]) as c:
         me = await people.get(c, who["i"])
         if words.danger(said.problem):
@@ -63,6 +64,11 @@ async def _report(said: Fault) -> dict:
         if wrong:
             slip, data = None, {"words": said.machine, "said": "", "problem": said.problem, "instead_of": wrong}
         ready = await REPORT.prepare(c, me, data)
+        if asked and not slip and not wrong and said.machine and isinstance(ready, Ask) and ready.field == "problem":       # only "but bike 1" was heard: the fault they have told already
+            before = await REPORT.prepare(c, me, asked["data"])
+            if isinstance(before, Ready):
+                data = data | {"instead_of": {"asset": before.data["asset"], "problem": before.data["problem"]}}
+                ready = await REPORT.prepare(c, me, data)
         if slip and said.machine and isinstance(ready, Ready) and _another(said.machine, ready.data["asset"], await assets.everything(c)):
             slip, data = None, {"words": said.machine, "said": "", "problem": said.problem or data["problem"]}       # "yes, but bike 1": asked again, about that one
             ready = await REPORT.prepare(c, me, data)

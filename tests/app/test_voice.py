@@ -319,6 +319,25 @@ def test_a_name_in_other_letters(voice, run, monkeypatch):
     run(work())
 
 
+def test_only_the_correction_was_heard(voice, run):
+    """The "yes" was lost and "but bike 1" came alone: they had to say again what is wrong."""
+    async def work():
+        async with browser() as b:
+            t = await begin(b)
+            token = (await ring(b, t, STAFF))["pass"]
+
+            async def tell(**said):
+                return (await b.post("/voice/report", json={"pass": token} | said, headers=KEY)).json()
+
+            asked = await tell(machine="exercise bike 2", problem="pedal is loose")
+            assert (await tell(machine="treadmill 1"))["say"] == "What is wrong with Treadmill 1?"       # nothing was asked before: nothing to carry over
+            assert (await tell(machine="treadmill 1", draft=token))["say"] == "What is wrong with Treadmill 1?"
+            other = await tell(machine="exercise bike 1", draft=asked["draft"])
+            assert other["done"] is False and other["say"].startswith("Exercise bike 1: pedal is loose.") and other["draft"] and await told(t) == []
+            assert (await tell(machine="exercise bike 1", draft=other["draft"], yes="yes"))["say"].startswith("Done. Exercise bike 1: ")
+    run(work())
+
+
 def test_too_late_to_take_back(voice, run):
     """Once one of the messages has gone, the report stands and the other machine is a new one."""
     async def work():
