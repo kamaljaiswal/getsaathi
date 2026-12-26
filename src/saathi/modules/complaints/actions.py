@@ -117,7 +117,7 @@ class ReportFault:
             if vendor:
                 done += f" Please call {vendor.name}."
         out.append(Outbound(me.address, f"Done. {done}", about=about))
-        return out + [Outbound(m.address, f"{me.name} reported {name}: {data['problem']}. {result}", about=about) for m in others]
+        return out + [Outbound(m.address, f"{me.name} reported a fault. {name}: {data['problem']}. {result}", about=about) for m in others]
 
 
 async def to_vendor(c, vendor, asset: int, problem: str, about: dict) -> Outbound:

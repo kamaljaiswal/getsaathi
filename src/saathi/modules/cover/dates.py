@@ -6,20 +6,22 @@ from datetime import date, timedelta
 MONTHS = "jan feb mar apr may jun jul aug sep oct nov dec".split()
 NATIVE = [("जनवरी", "ಜನವರಿ"), ("फरवरी", "ಫೆಬ್ರವರಿ"), ("मार्च", "ಮಾರ್ಚ್"), ("अप्रैल", "ಏಪ್ರಿಲ್"), ("मई", "ಮೇ"), ("जून", "ಜೂನ್"), ("जुलाई", "ಜುಲೈ"),
           ("अगस्त", "ಆಗಸ್ಟ್"), ("सितंबर", "ಸೆಪ್ಟೆಂಬರ್"), ("अक्टूबर", "ಅಕ್ಟೋಬರ್"), ("नवंबर", "ನವೆಂಬರ್"), ("दिसंबर", "ಡಿಸೆಂಬರ್")]
-ONES = {w: n for n, names in {1: "one a an ek ondu एक ಒಂದು", 2: "two do eradu दो ಎರಡು", 3: "three teen mooru तीन ಮೂರು", 4: "four chaar char naalku चार ನಾಲ್ಕು",
+ONES = {w: n for n, names in {1: "one a an another ek ondu एक ಒಂದು", 2: "two do eradu दो ಎರಡು", 3: "three teen mooru तीन ಮೂರು", 4: "four chaar char naalku चार ನಾಲ್ಕು",
                               5: "five paanch panch aidu पांच पाँच ಐದು", 6: "six chhe chah aaru छह ಆರು", 10: "ten das hattu दस ಹತ್ತು"}.items() for w in names.split()}
 L = r"[^\W\d_\u0900-\u0cff]|[\u0900-\u0963\u0970-\u097f\u0c80-\u0ce5]"      # a letter; the signs of Hindi and Kannada are letters too
 END = r"(?![\w\u0900-\u097f\u0c80-\u0cff])"
 YEAR = r"(?:years?|yrs?|saal|sal|varsha|साल|वर्ष|ವರ್ಷ)"
 MONTH = r"(?:months?|mahin[ae]|mahine|tingal[ua]?|महीन[ाे]|ತಿಂಗಳು?)"
-LASTS = re.compile(rf"(?<![\w.])(\d+(?:\.5)?|(?:{L})+)\s*-?\s*(?:({YEAR})|({MONTH})){END}")
+MORE = r"(?:(?:more|extra|full|aur|और|ಇನ್ನೂ)\s+)?"           # "one more year"
+FROM_NOW = re.compile(r"\s*(?:from|since|starting|starts|as\s+of)?\s*(?:from\s+)?(?:today|now|aaj|आज|ivattu|ಇವತ್ತು)(?:\s+(?:se|से|inda|onwards?))?\W*", re.IGNORECASE)
+LASTS = re.compile(rf"(?<![\w.])(\d+(?:\.5)?|(?:{L})+)\s*-?\s*{MORE}(?:({YEAR})|({MONTH})){END}")
 NUMBERS = re.compile(r"(?<!\d)(?:(\d{4})-(\d{1,2})-(\d{1,2})|(\d{1,2})[/.-](\d{1,2})[/.-](\d{4}|\d{2}))(?!\d)")
 WORDS = re.compile(rf"(?:(?<!\d)(\d{{1,2}})(?:st|nd|rd|th)?\s+(?:of\s+)?)?((?:{L}){{2,}})\.?,?(?:\s+(\d{{4}}))?{END}")
 
 
 def span(until: str, since: str, today: date, after: date | None = None) -> tuple[date | None, date | None]:
     """When it starts, if they said so, and when it ends. "1 year" counts from its start, or from `after`, the end of the one it renews, or from today."""
-    ends, begins = named(until, today), [today] if since.strip().lower() in ("today", "now") else named(since, today - timedelta(days=300))
+    ends, begins = named(until, today), [today] if FROM_NOW.fullmatch(since) else named(since, today - timedelta(days=300))
     if len(ends) == 1 and lasts(until):                  # "1 year from 1 April"
         ends, begins = [], ends
     if len(ends) == 2 and ends[0] < ends[1]:             # "from 1 April to 31 March"

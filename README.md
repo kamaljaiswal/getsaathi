@@ -151,11 +151,12 @@ On a thing's page, a manager can add its bill as a PDF or a photo. With `SARVAM_
 
 ## What is built
 
-- **Repairs, start to finish:** the report, the vendor's day, "is it working now?", and closing with what it cost, on a web page and in the terminal.
+- **Repairs, start to finish:** the report, the vendor's day, "is it working now?", and closing with what it cost, on a web page and in the terminal. A report made by mistake can be cancelled, and the vendor is told not to come.
 - **Cover:** warranty, then AMC. A manager can also ask a vendor about something with neither, and is told it may be charged.
 - **Renewals:** 30, 7 and 1 days before a warranty or AMC ends, a manager is asked whether to ask the vendor.
 - **Adding things:** by telling it in a chat or the panel, or by a photo of the warranty card or AMC paper, with a manager's yes.
 - **Asset checks:** an admin starts a check of everything, one category or one place. Anyone signed in marks each thing as here, moved, not found or damaged. Damaged opens the usual repair question; a new place is saved only when an admin says so. The result can be downloaded as a CSV.
+- **Retiring things:** an admin says in the chat or the panel that something was sold, scrapped, given away or lost. It leaves the list, its history and tag stay, and it can be brought back.
 - **Guidance:** written answers (one at a time or from a CSV file) and documents (PDF, text or Markdown) added on the panel's Guidance page.
 - **Voice:** reporting a fault and naming a visit day by talking.
 - **WhatsApp:** text works with a real number.
@@ -166,7 +167,8 @@ On a thing's page, a manager can add its bill as a PDF or a photo. With `SARVAM_
 - WhatsApp voice notes are built but not yet tried on WhatsApp.
 - There is no telephone number for calls in or out.
 - People and vendors can be changed in the panel, not yet added or removed there. There are no report pages.
-- Asset checks are done in the panel, not yet by chat. There are no QR labels, and a thing cannot be marked as sold or scrapped.
+- Asset checks are done in the panel, not yet by chat. There are no QR labels.
+- Reminders for regular service, purchase requests and book value are not built.
 - The fine print of a warranty paper is not searched: its dates, parts and exclusions are kept.
 
 ## Progress

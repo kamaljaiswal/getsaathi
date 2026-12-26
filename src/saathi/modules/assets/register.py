@@ -13,6 +13,8 @@ from saathi.modules.assets.rules import Asset
 
 NO_NAME = set("a an the new one ones machine machines asset assets thing things item items it this that something equipment naya nayi hosa".split())
 PAPER = set("warranty warrenty waranty guarantee amc card invoice bill receipt paper photo picture copy of is".split())     # what they send, not what it is for
+NEWLY = set("new another more bought buy purchased arrived came naya nayi naye aaya aayi hosa hosadu bandide नया नयी नई आया आई ಹೊಸ ಬಂದಿದೆ".split())
+PAPER_FOR = set("warranty warrenty waranty guarantee amc contract वारंटी गारंटी एएमसी ವಾರಂಟಿ ಎಎಂಸಿ".split())
 NUMBERED = re.compile(r"^(.*?)\s*(\d+)$")
 UNKNOWN = re.compile(r"\b(do\s?n.?t|do not|not) (know|sure)\b|\bno idea\b|\b(pata|maloom) nahi|\bgott?h?illa\b|पता नहीं|ಗೊತ್ತಿಲ್ಲ", re.IGNORECASE)
 NOT_A_PLACE = re.compile(r"\b(request\w*|need\w*|want\w*|buy\w*|bought|order\w*|purchas\w*|budget|chahiye|kharid\w*|beku)\b", re.IGNORECASE)
@@ -31,7 +33,7 @@ class Register:
         if not named(data.get("name", "")):
             return Ask("name", "You are adding a new asset. What is it called?")
         there = await queries.everything(c)
-        name, tag = new_name(data["name"], there), new_tag(data["name"], there)
+        name, tag = planned(data["name"], await queries.everything(c, retired=True))
         if not data.get("place"):
             return Ask("place", f"I do not have {name} on record yet, so I will add it first. Where is it kept?" if data.get("unlisted") else f"Where is {name} kept?")
         a = Asset(0, tag, name, tidy(data["place"]))
@@ -55,8 +57,7 @@ class Register:
         return {**data, field: tidy(text)}
 
     async def apply(self, c, me: Caller, data: dict) -> list[Outbound]:
-        there = await queries.everything(c)
-        name, tag, place = new_name(data["name"], there), new_tag(data["name"], there), tidy(data["place"])
+        (name, tag), place = planned(data["name"], await queries.everything(c, retired=True)), tidy(data["place"])
         if me.role != "manager":
             return await people.ask_managers(c, me, self.name, data, name)
         await add(c, me, data["name"], place, data.get("source"))
@@ -82,7 +83,7 @@ def planned(name: str, there: list[Asset]) -> tuple[str, str]:
 
 
 async def add(c, me: Caller, name: str, place: str, source: str | None = None) -> int:
-    name, tag = planned(name, await queries.everything(c))
+    name, tag = planned(name, await queries.everything(c, retired=True))
     return (await db.one(c, "insert into asset (tenant, tag, name, place, source) values (%s, %s, %s, %s, %s) returning id",
                          me.tenant, tag, name, tidy(place), source))["id"]
 
@@ -94,6 +95,12 @@ def tidy(text: str) -> str:
 def named(name: str) -> bool:
     """Is it a name, and not only "a new machine"?"""
     return bool(set(split(name)) - NO_NAME - PAPER) and not tidy(name).isdigit()
+
+
+def on_record(name: str, said: str, there: list[Asset]) -> list[Asset]:
+    """They tell of a warranty or an AMC, and what the model wants to add is here already: which it may be. Empty if a new one has come."""
+    words = set(split(said))
+    return rules.find(name, there) if words & PAPER_FOR and not words & NEWLY else []
 
 
 def new_name(name: str, there: list[Asset]) -> str:

@@ -18,7 +18,7 @@ class Ask:
 class Ready:
     summary: str                 # what will happen, from the database, ending in a question
     data: dict                   # everything `apply` needs; must survive JSON
-    agreed: bool = False         # the answer just given was the yes: "I will close it once you tell me: did they charge?"
+    agreed: bool = False         # the answer just given was the yes: "Did they charge? I will close it after your answer."
 
 
 @dataclass(frozen=True)

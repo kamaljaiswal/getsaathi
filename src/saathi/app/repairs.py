@@ -43,7 +43,7 @@ async def zone(c, me: Caller) -> ZoneInfo:
 async def everything(c, me: Caller, asset: int | None = None) -> dict:
     """Open ones first come first, closed ones newest first. Staff see their own, and never a price."""
     here, today, boss = await zone(c, me), await db.today(c), me.role == "manager"
-    names = {a.id: a.name for a in await assets.everything(c)}
+    names = {a.id: a.name for a in await assets.everything(c, retired=True)}
     firms = {v.id: v for v in await vendors.everyone(c)}
     who = {p.id: p.name for p in await people.everyone(c)}
     out = {"open": [], "closed": []}

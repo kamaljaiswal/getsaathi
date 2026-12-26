@@ -19,6 +19,7 @@ export type State = { state: string; tone: string };
 export type AssetLine = State & {
   id: number; tag: string; name: string; place: string; category: string; keeper: string; photo: string | null; broken: boolean; find: string; call: string | null; cover: string | null; ended: string | null; ending: boolean; spent?: number; total?: number;
 };
+export type Gone = { id: number; tag: string; name: string; how: string; on: string; amount?: number | null };
 export type Paper = { title: string; stands: string; from: string | null; to: string; file: number | null; soon: boolean; lines: { k: string; v: string }[] };
 export type Read = { bought?: string; price?: string; seller?: string; invoice?: string; model?: string; serial?: string };
 export type Money = {
@@ -27,7 +28,7 @@ export type Money = {
 };
 export type Asset = State & {
   id: number; tag: string; name: string; place: string; photo: string | null; call: string | null; why: string; papers: Paper[]; open: Repair[]; closed: Repair[]; spent?: number; money?: Money;
-  category: string; keeper: string; checks: Seen[]; keeper_id?: number | null; people?: { id: number; name: string }[]; categories?: string[];      // the last three: for admins
+  retired: Gone | null; category: string; keeper: string; checks: Seen[]; keeper_id?: number | null; people?: { id: number; name: string }[]; categories?: string[];      // the last three: for admins
 };
 export type Seen = { says: string; tone: string; by: string; on: string };
 export type Finding = "here" | "moved" | "missing" | "damaged";
@@ -64,7 +65,7 @@ async function call<T>(path: string, body?: object): Promise<T> {
 export const api = {
   me: () => call<Me>("/api/me"),
   home: () => call<Home>("/api/home"),
-  assets: () => call<{ assets: AssetLine[]; question: Question | null }>("/api/assets"),
+  assets: () => call<{ assets: AssetLine[]; retired: Gone[]; question: Question | null }>("/api/assets"),
   asset: (id: string) => call<Asset & { question: Question | null }>(`/api/assets/${encodeURIComponent(id)}`),
   repairs: () => call<Repairs & { question: Question | null }>("/api/repairs"),
   guidance: () => call<Guidance & { question: Question | null }>("/api/guidance"),
@@ -91,8 +92,12 @@ export const api = {
   begin: (what: "close" | "remind", complaint: number) => call<Told>("/api/questions", { do: what, complaint }),
   add: () => call<Told>("/api/questions", { do: "add" }),
   cover: (asset: number) => call<Told>("/api/questions", { do: "cover", asset }),
+  retire: (asset: number) => call<Told>("/api/questions", { do: "retire", asset }),
+  bringBack: (asset: number) => call<Told>(`/api/assets/${asset}/back`, {}),
   answer: (q: Question, say: "yes" | "no" | "words", text = "") =>
     call<Told>(`/api/questions/${q.id}`, { version: q.version, say, text }),
 };
 
 export const rupees = (n: number) => `₹${n.toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
+/** "Sold for ₹5,000 on 26 Dec 2026" */
+export const gone = (x: Gone) => `${x.how[0].toUpperCase()}${x.how.slice(1)}${x.amount ? ` for ${rupees(x.amount)}` : ""} on ${x.on}`;

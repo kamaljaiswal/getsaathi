@@ -1,9 +1,13 @@
 """Asking a vendor to repair what is already reported, covered or not. The manager reads the whole message first."""
+from agentkit.drafts import split
 from agentkit.identity import Caller
 from agentkit.messages import Outbound
 from agentkit.module import Ask, Gone, Ready
 from saathi.modules import assets, cover, vendors
 from saathi.modules.complaints import queries, rules
+
+
+ASKING = set("ping ask tell call message contact inform please kindly them they to about for the it this that and repair repairs fix check come see look a is".split())
 
 
 class AskVendor:
@@ -34,10 +38,10 @@ class AskVendor:
         covered = d.answer == "covered" and d.vendor and d.vendor.id == firm.id
         machine = f"{asset.name}, {asset.place}," if asset.place else asset.name
         text = rules.to_vendor(firm.name, await queries.place(c), machine, x.problem, again=x.told_at is not None)
-        if data.get("note"):
+        if _says_more(data.get("note", ""), f"{asset.name} {asset.tag} {firm.name}"):
             text += f" {me.name} adds: \"{rules.tidy(data['note'])}\"."
-        cost = "" if covered else f" {firm.name}'s cover does not apply here, so they may charge."
-        return Ready(f"{asset.name}: {x.problem}.{cost} {firm.name} will get this message: \"{text}\" Shall I send it?",
+        cost = "" if covered else f" It is not under {firm.name}'s warranty or AMC, so they may charge."
+        return Ready(f"{asset.name}: {x.problem}.{cost} {firm.name} will get this message: \"{text.replace('"', "'")}\" Shall I send it?",
                      data | {"asset": asset.id, "complaint": x.id, "firm": firm.id, "text": text})
 
     async def read(self, c, me: Caller, data: dict, field: str, text: str) -> dict | None:
@@ -54,6 +58,11 @@ class AskVendor:
         firm = await vendors.get(c, data["firm"])
         return [Outbound(firm.address, data["text"], about={**about, "request": True}),
                 Outbound(me.address, f"Done. I have written to {firm.name}.", about=about)]
+
+
+def _says_more(note: str, names: str) -> bool:
+    """Is there more in it than "ask them to repair it"? That the message says already."""
+    return bool(set(split(note)) - ASKING - set(split(names)))
 
 
 async def _firm(c, data: dict, x: queries.Complaint, asset: int):

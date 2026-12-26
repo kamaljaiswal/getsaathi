@@ -22,15 +22,15 @@ from saathi.modules import complaints, cover, people
 router = APIRouter()
 FIRST = "Please answer the question that is open first."
 NOT_READ = "I could not read that as an answer. Please try other words."
-ACTIONS = {"close": "complaints.close", "remind": "complaints.nudge", "add": "assets.register", "cover": "cover.record"}
+ACTIONS = {"close": "complaints.close", "remind": "complaints.nudge", "add": "assets.register", "cover": "cover.record", "retire": "retire.thing"}
 FOR_ALL = ("add", "cover")          # staff may ask for these: a manager then approves
 PICTURES = web.PLACES / "photos"
 
 
 class Begin(BaseModel):
-    do: Literal["close", "remind", "add", "cover"]
+    do: Literal["close", "remind", "add", "cover", "retire"]
     complaint: int | None = None
-    asset: int | None = None     # with "cover". "add" needs neither
+    asset: int | None = None     # with "cover" and "retire". "add" needs neither
 
 
 class Answer(BaseModel):
@@ -60,7 +60,20 @@ async def first_page(signed=Depends(here)) -> dict:
 @router.get("/api/assets", dependencies=[Depends(_fresh)])
 async def all_assets(signed=Depends(here)) -> dict:
     async with db.tx(signed[0].tenant) as c:
-        return {"assets": await assets.everything(c, signed[0]), "question": await question(c, signed[0])}
+        return {"assets": await assets.everything(c, signed[0]), "retired": await assets.retired(c, signed[0]), "question": await question(c, signed[0])}
+
+
+@router.post("/api/assets/{id}/back", dependencies=[Depends(ours)])
+async def bring_back(id: int, signed=Depends(here)) -> dict:
+    """It was retired by mistake, or it was found again."""
+    who = signed[0]
+    if who.role != "manager":
+        raise HTTPException(403, "Only an admin can do this.")
+    async with db.tx(who.tenant) as c:
+        if not await things.back(c, id):
+            raise HTTPException(409, "This one is on the list already.")
+        await db.log(c, who, "asset", back=id)
+    return {"told": ["It is back on the list."]}
 
 
 @router.get("/api/assets/{id}", dependencies=[Depends(_fresh)])
@@ -120,7 +133,7 @@ async def _about(c, who: Caller, wanted: Begin) -> dict:
     """What the new question is about, from this place only."""
     if wanted.do == "add":
         return {}
-    if wanted.do == "cover":
+    if wanted.do in ("cover", "retire"):
         if not any(a.id == wanted.asset for a in await things.everything(c)):
             raise HTTPException(404, "This one is not here.")
         return {"asset": wanted.asset}

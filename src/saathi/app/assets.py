@@ -64,8 +64,15 @@ async def everything(c, me: Caller) -> list[dict]:
     return out
 
 
+async def retired(c, me: Caller) -> list[dict]:
+    """What has left, the last one first. What a buyer paid is for admins."""
+    names = {a.id: a for a in await assets.everything(c, retired=True)}
+    return [{"id": id, "tag": names[id].tag, "name": names[id].name, "how": assets.HOW[x.how], "on": _day(x.on)}
+            | ({"amount": x.amount and float(x.amount)} if me.role == "manager" else {}) for id, x in (await assets.left(c)).items()]
+
+
 async def one(c, me: Caller, id: int) -> dict | None:
-    a = next((a for a in await assets.everything(c) if a.id == id), None)
+    a = next((a for a in await assets.everything(c, retired=True) if a.id == id), None)
     if not a:
         return None
     today, firms = await db.today(c), {v.id: v for v in await vendors.everyone(c)}
@@ -90,7 +97,8 @@ async def one(c, me: Caller, id: int) -> dict | None:
     if me.role == "manager":
         out |= {"keeper_id": kept.keeper, "people": [{"id": i, "name": n} for i, n in names.items()],
                 "categories": sorted({p.category for p in (await assets.profiles(c)).values() if p.category})}
-    return out | _state((await complaints.broken(c)).get(id), _lost(seen[0] if seen else None))
+    gone = next((x for x in await retired(c, me) if x["id"] == id), None)
+    return out | {"retired": gone} | ({"state": "Retired", "tone": "grey"} if gone else _state((await complaints.broken(c)).get(id), _lost(seen[0] if seen else None)))
 
 
 def _own(k: cover.Contract, papers: list[cover.Contract]) -> dict[str, date]:

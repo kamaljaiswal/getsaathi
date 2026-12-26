@@ -121,7 +121,7 @@ def test_an_old_question_does_not_block_a_new_one(gym, run):
         await t.say("T3 is not starting", who="suresh")
         await do(gym, "update draft set created_at = now() - interval '3 days' where state = 'open'")
         await t.say("it is working now")
-        assert "did FitWorld charge anything?" in (await everyone(t, "yes", "ravi"))["suresh"][0]
+        assert "Did FitWorld charge anything?" in (await everyone(t, "yes", "ravi"))["suresh"][0]
     run(work())
 
 

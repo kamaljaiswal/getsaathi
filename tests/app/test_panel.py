@@ -69,7 +69,7 @@ def test_closing_asks_for_the_cost(site, run):
             async with db.tx(t) as c:
                 x = (await db.one(c, "select id from complaint"))["id"]
             q = (await b.post("/api/questions", json={"do": "close", "complaint": x})).json()["question"]
-            assert "did FitWorld charge anything" in q["text"] and q["words"] and q["buttons"]
+            assert "Did FitWorld charge anything" in q["text"] and q["words"] and q["buttons"]
             say = lambda q, **a: b.post(f"/api/questions/{q['id']}", json={"version": q["version"], **a})  # noqa: E731
             r = (await say(q, say="words", text="purple")).json()
             assert r["question"] == q and "could not read" in r["told"][0]

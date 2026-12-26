@@ -1,14 +1,14 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Nothing, PageHead, Tone } from "@/components/page";
+import { Nothing, PageHead, Row, Rows, Section, Tone } from "@/components/page";
 import { Shell } from "@/components/Shell";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { api, type AssetLine, rupees } from "@/lib/api";
+import { api, type AssetLine, gone, rupees } from "@/lib/api";
 import { usePage } from "@/lib/usePage";
 
 const FILTERS: [string, (a: AssetLine) => boolean][] = [
@@ -62,6 +62,12 @@ export default function AssetsPage() {
           </Table>
           {!rows.length && <Nothing title="Nothing fits this" />}
         </Card>
+        {on.page!.retired.length > 0 && <Section title={`Retired (${on.page!.retired.length})`}>
+          <Rows>{on.page!.retired.map((x) => <Row key={x.id} small>
+            <Link href={`/asset?id=${x.id}`} className="font-semibold hover:text-primary hover:underline">{x.name}, {x.tag}</Link>
+            <span className="text-muted-foreground">{gone(x)}</span>
+          </Row>)}</Rows>
+        </Section>}
       </>;
     }}</Shell>
   );

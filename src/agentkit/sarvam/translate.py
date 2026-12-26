@@ -31,7 +31,7 @@ class Translator:
             body = {"source_language_code": "en-IN", "target_language_code": f"{language}-IN", "numerals_format": "international"}
             formal = language in FORMAL and own_letters
             held = () if language in EVERYDAY and not formal else names      # in everyday words Mayura leaves names alone
-            for i, name in enumerate(held):
+            for i, name in sorted(enumerate(held), key=lambda x: -len(x[1])):      # "Pump 3" before "Pump"
                 text = re.sub(rf"\b{re.escape(name)}\b", f"{{{i}}}", text)
             if language in EVERYDAY:
                 body |= {"model": "mayura:v1", "mode": "formal" if formal else "modern-colloquial"} | ({} if own_letters else {"output_script": "roman"})

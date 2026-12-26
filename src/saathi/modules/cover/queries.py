@@ -2,7 +2,7 @@
 from datetime import date, timedelta
 
 from agentkit.storage import db
-from saathi.modules import vendors
+from saathi.modules import assets, vendors
 from saathi.modules.cover.rules import Contract, Decision, choose, lapsed
 
 FIELDS = "id, asset, vendor, kind, starts, ends, parts, covers_rest, exclusions, file"
@@ -31,11 +31,12 @@ async def papers(c, asset: int | None = None) -> list[Contract]:
 async def ending(c, within: int) -> list[Contract]:
     """Those that end in the next `within` days, soonest first. Not those already renewed."""
     today = await db.today(c)
+    here = {a.id for a in await assets.everything(c)}          # nobody renews the paper of a thing that has left
     return [Contract(**r) for r in await db.rows(c, f"""select {FIELDS} from contract k where ends between %s and %s
         and not exists (select 1 from contract newer where newer.asset = k.asset and newer.kind = k.kind
                         and newer.vendor = k.vendor and newer.ends > k.ends
                         and (newer.covers_rest is not false or k.covers_rest is false)) order by ends, id""",
-                                                 today, today + timedelta(days=within))]
+                                                 today, today + timedelta(days=within)) if r["asset"] in here]
 
 
 async def follows(c, k: Contract) -> date | None:

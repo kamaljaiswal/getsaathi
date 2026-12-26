@@ -12,8 +12,9 @@ from saathi.modules import assets, complaints, cover, vendors
 THANKS = "Thank you."
 NO_PHOTO = "I cannot pass on photos yet. Please tell it in words."
 SAYS = {
-    "day": "Names a day, a date or a time to come: tomorrow, Monday, kal 11 baje, Mangalwar, naale, the 29th. Or says that they will come.",
+    "day": "Names a day, a date or a time to come: tomorrow, Monday, Tuesday morning, kal 11 baje, Mangalwar, naale bartini, the 29th. Or says that they will come.",
     "refused": "Says that they cannot or will not do this repair at all, or do not repair such machines.",
+    "later": "Says that they cannot come today or this week, or are busy now, and names no day on which they will come. They do not refuse the repair.",
     "repaired": "Says that the repair is finished: done, fixed, kaam ho gaya, kelsa aytu.",
     "thanks": "Only a greeting, thanks or okay, with no day or time in it.",
     "other": "Anything else: a price, a question, not sure yet, will tell later, needs a part or a photo."}
@@ -68,8 +69,11 @@ async def _reply(c, me: Caller, m: Inbound, draft, says: str, unclear: bool) -> 
         # "naale bartini, visit is 300": the day is asked, and the rest is passed on
         note = (await complaints.pass_on(c, me, m.text))[1:] if says == "other" and not unclear else []
         says = "day"
+    other_time = says == "later" and waiting
+    if other_time:                                          # not then, but they do not refuse: the managers read it, and we ask for a day
+        note, says, day = (await complaints.pass_on(c, me, m.text))[1:], "day", None
     named = {a.id for a in assets.find(m.text, await assets.everything(c))}
-    at = complaints.find_time(m.text)
+    at = None if other_time else complaints.find_time(m.text)
     if at and not day and says in ("day", "thanks", "other") and not (LATER | NEXT) & set(words.split(m.text)):       # only an hour: for the day we know
         if draft and draft.action == ACTIONS["day"]:
             await drafts.fill(c, me, draft.action, {"at": at.isoformat()}, lambda was: was.get("complaint") == draft.data.get("complaint"))

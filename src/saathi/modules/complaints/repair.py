@@ -15,8 +15,11 @@ CHANGED = "That has changed since I asked, so there is nothing to answer."
 class _Repair:
     """Data: words, said; complaint, once we know which. vendor_says, staff_says: who told us, if we ask."""
 
+    async def fits(self, c, me: Caller, data: dict) -> list[queries.Complaint]:
+        return await candidates(c, me, data)
+
     async def prepare(self, c, me: Caller, data: dict) -> Ask | Ready | Gone:
-        found = await candidates(c, me, data)
+        found = await self.fits(c, me, data)
         if not found:
             return Gone(CLOSED)
         everything = {a.id: a for a in await assets.everything(c)}
@@ -30,7 +33,7 @@ class _Repair:
 
     async def read(self, c, me: Caller, data: dict, field: str, text: str) -> dict | None:
         if field == "complaint":
-            found = await candidates(c, me, data)
+            found = await self.fits(c, me, data)
             ids = {x.asset for x in found}
             one = assets.pick(text, [a for a in await assets.everything(c) if a.id in ids])
             return {**data, "complaint": next(x.id for x in found if x.asset == one.id)} if one else None
@@ -129,9 +132,10 @@ class Close(_Repair):
         if data.get("amount") is None:
             if data.get("charged"):
                 return Ask("amount", f"How much did {vendor.name} charge?", no_is_answer=True)
-            return Ask("amount", f"{good} I will close it once you tell me: did {vendor.name} charge anything?", no_is_answer=True)
-        cost = "charged nothing" if float(data["amount"]) == 0 else f"charged {money.say(data['amount'])}"
-        return Ready(f"{good} {vendor.name} {cost}. Shall I close it?", data, agreed="asked" in data)
+            return Ask("amount", f"{good} Did {vendor.name} charge anything? I will close it after your answer.", no_is_answer=True)
+        paid = "nothing" if float(data["amount"]) == 0 else money.say(data["amount"])
+        cost = f"{vendor.name} charged {paid}" if came else f"The repair cost {paid}"       # they may have mended it themselves
+        return Ready(f"{good} {cost}. Shall I close it?", data, agreed="asked" in data)
 
     @staticmethod
     def answer(data, field, text) -> dict | None:
@@ -171,7 +175,10 @@ async def candidates(c, me: Caller, data: dict) -> list[queries.Complaint]:
     if "complaint" in data:
         return [x for x in there if x.id == data["complaint"]]
     if data.get("words"):
-        named = {a.id for a in assets.find(data["words"], await assets.everything(c), data.get("said", ""))}
+        everything, said = await assets.everything(c), data.get("said", "")
+        named = {a.id for a in assets.find(data["words"], everything, said)}
+        if not named and not assets.find(said, everything):       # "cancel my complaint": the agent knows which from the talk, and we ask before we act
+            named = {a.id for a in assets.find(data["words"], everything)}
         return [x for x in there if x.asset in named]
     return [x for x in there if me.id in (x.raised_by, *x.also)] or there
 

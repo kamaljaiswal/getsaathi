@@ -9,8 +9,9 @@ from dataclasses import replace
 
 from agentkit.identity import Caller
 from agentkit.messages import Outbound
+from agentkit.storage import db
 from saathi.app import tongues
-from saathi.modules import people, vendors
+from saathi.modules import assets, people, vendors
 
 SPOKEN = tuple(tongues.LETTERS)
 ROMAN = {"hi": ("Haan", "Nahi"), "kn": ("Haudu", "Beda")}     # for those who write in English letters
@@ -38,7 +39,7 @@ class Speaker:
         text = QUOTE.sub(lambda m: HOLD.format(next(held)), message.text)
         try:
             async with asyncio.timeout(SOON if urgent else PATIENT):
-                said = await self.translate(text, who.language, who.own_letters, tuple(sorted(names(text))))
+                said = await self.translate(text, who.language, who.own_letters, tuple(sorted(names(text) | await _on_record(who.tenant, text))))
         except Exception as e:                           # its words may hold the message: only the kind is logged
             log.warning("not translated: %s", type(e).__name__)
             return message
@@ -56,6 +57,14 @@ class Speaker:
 async def _who(tenant: int | None, address: str) -> Caller | None:
     person = await people.at(address)
     return person or next((v for v in await vendors.at(address) if tenant in (None, v.tenant)), None)
+
+
+async def _on_record(tenant: int, text: str) -> set[str]:
+    """The things, places, people and vendors that this message names, whole: "Pump 3" is not three o'clock."""
+    async with db.tx(tenant) as c:
+        things = await assets.everything(c, retired=True)
+        known = {n for a in things for n in (a.name, a.place)} | {p.name for p in await people.everyone(c)} | {v.name for v in await vendors.everyone(c)}
+    return {n for n in known if n and len(n) > 2 and n in text}
 
 
 def names(text: str) -> set[str]:

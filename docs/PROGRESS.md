@@ -25,3 +25,21 @@
 - WhatsApp voice notes are built but not yet tried on WhatsApp.
 - Calls on a telephone number.
 - Native speakers checking the newer languages.
+
+## Day 2: 26 December 2026
+
+### Built
+- **Asset checks:** a check of everything, one category or one place, with a CSV of the result.
+- **Categories and keepers** for each thing.
+- **Retiring:** sold, scrapped, given away or lost, from the chat or the panel. The history stays, and it can be brought back.
+- **Cancelling a report** that was a mistake. The vendor is told not to come.
+
+### Fixed, after playing nine scenarios from start to finish
+- "One more year" and "from today" are understood for a warranty or an AMC.
+- An AMC for something on record no longer tries to add a second one.
+- A vendor's "I cannot come this week" is no longer taken as a refusal.
+- A repair the place did by itself can be closed with its cost.
+- Names and places stay as written in Hindi and other languages.
+
+### Checked
+- 877 automated tests passed. The real models chose rightly in 87 of 89 messages.

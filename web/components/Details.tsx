@@ -25,7 +25,7 @@ export function Details({ asset: a, on }: { asset: Asset; on: Page }) {
   const blank = <span className="text-muted-foreground">Not recorded</span>;
   return (
     <div className="grid items-start gap-6 lg:grid-cols-2">
-      <Section title="Details" action={a.people && <Button variant="outline" onClick={() => setOpen(!open)}>{open ? "Cancel" : "Edit details"}</Button>}>
+      <Section title="Details" action={a.people && !a.retired && <Button variant="outline" onClick={() => setOpen(!open)}>{open ? "Cancel" : "Edit details"}</Button>}>
         {!open ? <Rows>
           <Row small><span>Category</span><span>{a.category || blank}</span></Row>
           <Row small><span>Place</span><span>{a.place || blank}</span></Row>

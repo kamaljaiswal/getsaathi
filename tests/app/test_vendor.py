@@ -39,7 +39,7 @@ def test_the_whole_story(gym, run):
         assert got["fitworld"] == ["Thank you. I have told them."] and (await saved(gym))[0]["status"] == "visit"
         assert await t.say("it is working now") == ["Treadmill 3 is working again. Shall I ask Suresh to close it?"]
         got = await everyone(t, "yes", "ravi")
-        assert got["suresh"] == ["Ravi says that Treadmill 3 is working. I will close it once you tell me: did FitWorld charge anything?"]
+        assert got["suresh"] == ["Ravi says that Treadmill 3 is working. Did FitWorld charge anything? I will close it after your answer."]
         got = await everyone(t, "no", "suresh")
         assert got["suresh"] == ["Closed: Treadmill 3. It was covered, so you paid nothing."]
         assert got["ravi"] == ["Treadmill 3 is repaired and closed. Thank you."]
@@ -90,7 +90,7 @@ def test_the_vendor_says_it_is_repaired_and_the_person_decides(gym, run):
         await t.say("done", who="fitworld")
         await t.say("yes", who="fitworld")
         got = await everyone(t, "haan", "ravi")
-        assert "did FitWorld charge anything?" in got["suresh"][0] and (await saved(gym))[0]["status"] == "fixed"
+        assert "Did FitWorld charge anything?" in got["suresh"][0] and (await saved(gym))[0]["status"] == "fixed"
     run(work())
 
 

@@ -3,8 +3,9 @@ from agentkit.storage import db
 from saathi.modules.assets.rules import Asset
 
 
-async def everything(c) -> list[Asset]:
-    return [_asset(r) for r in await db.rows(c, "select * from asset order by id")]
+async def everything(c, retired: bool = False) -> list[Asset]:
+    """What is here now. `retired`: also what has left, for names in old records and so that no tag is given twice."""
+    return [_asset(r) for r in await db.rows(c, "select * from asset where %s or retired_on is null order by id", retired)]
 
 
 async def get(c, id: int) -> Asset:

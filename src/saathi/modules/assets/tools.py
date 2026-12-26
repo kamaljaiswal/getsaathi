@@ -11,8 +11,8 @@ from agentkit.mcp import policy
 from agentkit.mcp.server import DONE
 from agentkit.storage.db import tx
 from saathi.modules import people
-from saathi.modules.assets import profile, queries, rules
-from saathi.modules.assets.register import tidy
+from saathi.modules.assets import leaving, profile, queries, rules
+from saathi.modules.assets.register import on_record, tidy
 
 router = FastMCP("assets", mask_error_details=True)
 MOST = 40                          # in one chat message
@@ -28,13 +28,14 @@ async def card(
     Use the words the person used, in any language. Never guess a machine they did not name.
     """
     async with tx(me.tenant) as c:
-        found = rules.find(words, await queries.everything(c)) if words.strip() else []
+        gone = await leaving.gone(c, words)
+        found = rules.find(words, await queries.everything(c)) if words.strip() and not gone else []
         kept = (await profile.profiles(c))[found[0].id] if len(found) == 1 else None
         keeper = next((p.name for p in await people.everyone(c) if kept and p.id == kept.keeper), None)
     if not words.strip():
         return "No machine was named."
     if not found:
-        return f"I found no machine called {words}."
+        return gone or f"I found no machine called {words}."
     if len(found) > 1:
         return f"Several machines match. {rules.which(found)}"
     [a] = found
@@ -67,6 +68,10 @@ async def register(
     """
     data = {k: v for k, v in (("name", tidy(name)), ("place", tidy(place))) if v}
     async with tx(me.tenant) as c:
+        here = on_record(data.get("name", ""), me.said, await queries.everything(c))
+        if here:
+            return f"Nothing was added: {' and '.join(a.name for a in here[:3])} is on record already. If they tell of its warranty or AMC, save that instead."
+
         def same(was: dict) -> bool:
             """More about the one being added. Two alike in one message are two, unless a paper named it first."""
             one, other = set(data.get("name", "").lower().split()), set(was.get("name", "").lower().split())

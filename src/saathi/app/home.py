@@ -35,7 +35,7 @@ async def question(c, me: Caller) -> dict | None:
 async def home(c, me: Caller) -> dict:
     zone = ZoneInfo((await db.one(c, "select timezone from tenant where id = %s", me.tenant))["timezone"])
     today, now = await db.today(c), datetime.now(zone)
-    names = {a.id: a.name for a in await assets.everything(c)}
+    names = {a.id: a.name for a in await assets.everything(c, retired=True)}
     firms = {v.id: v for v in await vendors.everyone(c)}
     reports = await complaints.recent(c, me, MANY)
     out = {"day": f"{today:%A}, {day(today)} {today.year}", "hour": now.hour, "question": await question(c, me)}

@@ -62,7 +62,7 @@ def test_which_one_then_the_vendor_is_told_after_the_yes(gym, run, play):
         told = await play.yes()
         assert told == {
             "fitworld": "Hello FitWorld. This is from Pragati Gym. Treadmill 3, near the door, needs a repair: not starting. Which day can you come?",
-            "ravi": "Done. I have told FitWorld.", "suresh": "Ravi reported Treadmill 3: not starting. I have told FitWorld."}
+            "ravi": "Done. I have told FitWorld.", "suresh": "Ravi reported a fault. Treadmill 3: not starting. I have told FitWorld."}
         [row] = await saved(gym)
         assert (row["status"], row["covered"], row["told_at"] is not None) == ("told", True, True)
         assert row["vendor"] and row["contract"] and play.out[0].about == {"complaint": row["id"], "request": True}
@@ -101,7 +101,7 @@ def test_no_cover(gym, run, play):
         assert await play.report("water purifier", "leaking") == (
             "Water purifier: leaking. I found no warranty or AMC for it. Shall I save it and tell Suresh?")
         assert await play.yes() == {"ravi": "Done. I have saved it and told Suresh.",
-                                    "suresh": "Ravi reported Water purifier: leaking. I found no warranty or AMC for it."}
+                                    "suresh": "Ravi reported a fault. Water purifier: leaking. I found no warranty or AMC for it."}
         [row] = await saved(gym)
         assert (row["status"], row["vendor"], row["covered"], row["told_at"]) == ("open", None, False, None)
     run(work())

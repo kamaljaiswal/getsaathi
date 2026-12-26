@@ -82,3 +82,16 @@
 - {say: "ok thank you", vendor: thanks}
 - {say: "ask CoolCare to renew the hall AC AMC", agent: records, tool: cover_renew}
 - {say: "hall AC ka AMC renew karne ka price poocho CoolCare se", agent: records, tool: cover_renew}
+# Faults found by playing the scenarios.
+- {say: "the bench press got an AMC with FitWorld for 1 year from today", agent: records, tool: cover_record}
+- {say: "the hall AC AMC is renewed with CoolCare for one more year", agent: records, tool: cover_record}
+- {say: "we sold the leg press, remove it from the records", agent: records, tool: retire_thing}
+- {say: "leg press bech diya 5000 mein", agent: records, tool: retire_thing}
+- {say: "the kettlebell set was stolen", agent: records, tool: retire_thing}
+- {say: "cancel my complaint about the bench press", agent: service, tool: complaints_cancel}
+- {say: "treadmill 3 wali complaint cancel kar do, galti se ho gaya", agent: service, tool: complaints_cancel}
+- {say: "how much did treadmill 3 cost?", agent: general, tool: complaints_cost}
+- {say: "I cannot come this week", vendor: later}
+- {say: "is hafte nahi aa paunga", vendor: later}
+- {say: "busy today, not possible", vendor: later}
+- {say: "we do not service treadmills any more", vendor: refused}

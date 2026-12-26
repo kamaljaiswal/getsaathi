@@ -2,7 +2,9 @@
 from agentkit.module import Module
 from saathi.modules.complaints.ask import AskVendor
 from saathi.modules.complaints.actions import ReportFault, not_told
+from saathi.modules.complaints.cancel import Cancel
 from saathi.modules.complaints.days import find as find_day, find_time, hour
+from saathi.modules.complaints.money import amount as cost_from, say as rupees
 from saathi.modules.complaints.ownership import ownership
 from saathi.modules.complaints.queries import Complaint, broken, open_on, recent, spent, stamp, unfinished, waiting
 from saathi.modules.complaints.remind import Remind
@@ -11,6 +13,6 @@ from saathi.modules.complaints.state import works
 from saathi.modules.complaints.tools import progress, router
 from saathi.modules.complaints.visit import Refuse, Repaired, Visit, pass_on
 
-__all__ = ["ownership", "MODULE", "Complaint", "broken", "find_day", "find_time", "hour", "not_told", "open_on", "pass_on", "progress", "recent", "spent", "stamp", "unfinished", "waiting", "works"]
+__all__ = ["cost_from", "rupees", "ownership", "MODULE", "Complaint", "broken", "find_day", "find_time", "hour", "not_told", "open_on", "pass_on", "progress", "recent", "spent", "stamp", "unfinished", "waiting", "works"]
 MODULE = Module("complaints", __path__[0], needs=("people", "vendors", "assets", "cover",), tools=router,
-                actions=(ReportFault(), Fix(), Close(), Visit(), Refuse(), Repaired(), Remind(), AskVendor()))
+                actions=(ReportFault(), Fix(), Close(), Visit(), Refuse(), Repaired(), Remind(), AskVendor(), Cancel()))

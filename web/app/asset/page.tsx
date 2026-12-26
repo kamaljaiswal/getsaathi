@@ -10,7 +10,7 @@ import { RepairCard } from "@/components/RepairCard";
 import { Shell } from "@/components/Shell";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { api, type Paper, rupees } from "@/lib/api";
+import { api, gone, type Paper, rupees } from "@/lib/api";
 import { usePage } from "@/lib/usePage";
 
 export default function AssetPage() {
@@ -29,19 +29,19 @@ function One() {
         </PageHead>
         <div className="flex flex-col gap-4 sm:flex-row sm:items-stretch">
           {a.photo && <img className="aspect-4/3 w-full rounded-xl object-cover sm:w-64" src={`/api/pictures/${a.photo}`} alt={a.name} />}
-          <Alert variant={a.call ? "success" : "default"} className="flex-1 content-center p-5">
-            <AlertTitle className="text-lg">{a.call ? `Call first: ${a.call}` : "Nobody on record to call"}</AlertTitle>
-            <AlertDescription className="text-[15px] text-inherit">{a.why}</AlertDescription>
+          <Alert variant={a.call && !a.retired ? "success" : "default"} className="flex-1 content-center p-5">
+            <AlertTitle className="text-lg">{a.retired ? gone(a.retired) : a.call ? `Call first: ${a.call}` : "Nobody on record to call"}</AlertTitle>
+            <AlertDescription className="text-[15px] text-inherit">{a.retired ? "It is off the list. Its papers, repairs and costs are kept here." : a.why}</AlertDescription>
           </Alert>
         </div>
-        {(a.open.length > 0 || a.state !== "Working") && <Section title="Waiting for a repair">
+        {!a.retired && (a.open.length > 0 || a.state !== "Working") && <Section title="Waiting for a repair">
           <Rows>
             {a.open.map((x) => <RepairCard key={x.id} x={x} on={on} here />)}
             {!a.open.length && <Nothing text="Somebody else has reported it already." />}
           </Rows>
         </Section>}
         <div className="grid items-start gap-6 lg:grid-cols-2">
-          <Section title="What is covered" action={<Button variant="outline" disabled={on.waiting} onClick={() => on.act(() => api.cover(a.id))}>Add warranty or AMC</Button>}>
+          <Section title="What is covered" action={!a.retired && <Button variant="outline" disabled={on.waiting} onClick={() => on.act(() => api.cover(a.id))}>Add warranty or AMC</Button>}>
             {a.papers.map((p, i) => <PaperCard key={i} p={p} />)}
             {!a.papers.length && <Rows><Nothing text="No warranty or AMC is on record." /></Rows>}
           </Section>
@@ -55,6 +55,12 @@ function One() {
         </div>
         <Details key={a.id} asset={a} on={on} />
         {a.money && <Cost asset={a.id} money={a.money} on={on} />}
+        {a.people && <Section title={a.retired ? "Bring it back" : "Retire"}>
+          <Rows><Row><span className="text-muted-foreground">{a.retired ? "Retired by mistake, or found again? Put it back on the list." : "Sold, scrapped, given away or lost? It leaves the list, and its history is kept."}</span>
+            {a.retired ? <Button variant="outline" disabled={on.busy} onClick={() => on.act(() => api.bringBack(a.id))}>Bring it back</Button>
+              : <Button variant="outline" disabled={on.waiting} onClick={() => on.act(() => api.retire(a.id))}>Retire this asset</Button>}
+          </Row></Rows>
+        </Section>}
       </>;
     }}</Shell>
   );

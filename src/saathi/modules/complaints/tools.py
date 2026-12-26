@@ -13,7 +13,7 @@ from agentkit.mcp import policy
 from agentkit.mcp.server import DONE
 from agentkit.storage.db import one, tx
 from saathi.modules import assets, vendors
-from saathi.modules.complaints import days, money, queries, repair
+from saathi.modules.complaints import cancel, days, money, queries, repair
 from saathi.modules.complaints.ownership import ownership
 
 router = FastMCP("complaints", mask_error_details=True)
@@ -39,6 +39,8 @@ async def report(
     """
     data = {"words": machine.strip(), "problem": problem.strip(), "part": part.strip(), "said": me.said}
     async with tx(me.tenant) as c:
+        if gone := await assets.gone(c, machine):
+            return f"Nothing was reported. {gone}"
         await drafts.start(c, me, "complaints.report", data, policy.nth.get())
     return DONE
 
@@ -46,7 +48,7 @@ async def report(
 @router.tool(meta={"roles": ["staff", "manager"], "kind": "draft"})
 async def fix(
     machine: Annotated[str, Field(description="The person's own words for the machine that works again, in English letters. Empty if they named none.")] = "",
-    charged: Annotated[str, Field(description="Their own words about what the vendor charged. Empty if they said nothing about money.")] = "",
+    charged: Annotated[str, Field(description="Their own words about what the repair cost, also if they did it themselves, such as 'for 200'. Empty if they said nothing about money.")] = "",
     me: Caller = Depends(caller),
 ) -> str:
     """Start to close a complaint: the person says that a machine works again, was repaired or is fixed.
@@ -60,6 +62,23 @@ async def fix(
             return "There is no open complaint for that. Nothing was changed."
         await drafts.start(c, me, "complaints.close" if me.role == "manager" else "complaints.fix",
                            data | ({"amount": cost} if cost is not None else {}), policy.nth.get())
+    return DONE
+
+
+@router.tool(name="cancel", meta={"roles": ["staff", "manager"], "kind": "draft"})
+async def take_back(
+    machine: Annotated[str, Field(description="The person's own words for the machine, in English letters. Empty if they named none.")] = "",
+    me: Caller = Depends(caller),
+) -> str:
+    """Start to cancel a report that is not needed any more, or was a mistake: "cancel my complaint", "withdraw it", "it was a mistake".
+
+    Not when the machine works again or was repaired: that is complaints_fix. They are asked to agree after your call.
+    """
+    data = {"words": machine.strip(), "said": me.said}
+    async with tx(me.tenant) as c:
+        if not await cancel.Cancel().fits(c, me, data):
+            return "There is no open report of theirs for that. Nothing was changed."
+        await drafts.start(c, me, "complaints.cancel", data, policy.nth.get())
     return DONE
 
 
@@ -126,5 +145,5 @@ async def cost(
         m = owned[a.id]
         price = "price not recorded" if m["price"] is None else f"bought for Rs {m['price']:,.0f}" + (f" on {day(m['bought'])}" if m["bought"] else "")
         bill = f", bill {m['invoice']}" if m["invoice"] else ""
-        lines.append(f"{a.name}: {price}{bill}; warranty and AMC Rs {m['cover_cost']:,.0f}; repairs Rs {m['repair_cost']:,.0f}; total Rs {m['total']:,.0f}.")
-    return "\n".join(lines)
+        lines.append(f"{a.name}: {price}{bill}; paid for warranty or AMC: Rs {m['cover_cost']:,.0f}; paid for repairs: Rs {m['repair_cost']:,.0f}; total Rs {m['total']:,.0f}.")
+    return "\n".join(lines) + "\nThis is only the money on record. Rs 0 means that none is recorded: never say that nobody charged, or that there is no warranty, AMC or repair."

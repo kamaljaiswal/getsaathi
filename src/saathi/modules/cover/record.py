@@ -37,7 +37,7 @@ class Record:
         found, everything = await _things(c, data)
         photo, name = data.get("file"), ""
         if photo and data.get("thing") and (data.get("new") or not found):       # new to us: one yes for the thing and its paper
-            name, tag = assets.planned(data["thing"], everything)
+            name, tag = assets.planned(data["thing"], await assets.everything(c, retired=True))
             if not data.get("place"):
                 return Ask("place", f"Where is {name} kept?" if data.get("new") else
                            f"The paper is for {data['thing']}, and I have none of that name. If it is new, where is it kept? If not, which one is it?")
@@ -166,7 +166,7 @@ class Record:
 
 
 async def _name(c, data: dict) -> str:
-    return (await assets.get(c, data["asset"])).name if data.get("asset") else assets.planned(data["thing"], await assets.everything(c))[0]
+    return (await assets.get(c, data["asset"])).name if data.get("asset") else assets.planned(data["thing"], await assets.everything(c, retired=True))[0]
 
 
 async def _things(c, data: dict) -> tuple[list, list]:

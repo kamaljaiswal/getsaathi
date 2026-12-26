@@ -20,6 +20,8 @@ class Renew:
         k = next((k for k in await queries.papers(c) if k.id == data["contract"]), None)
         if not k:
             return Gone("That paper is not on record any more.")
+        if k.asset not in {a.id for a in await assets.everything(c)}:
+            return Gone(f"{(await assets.get(c, k.asset)).name} is not here any more, so there is nothing to renew.")
         today, what = await db.today(c), await subject(c, k)
         name, vendor = (await assets.get(c, k.asset)).name, await vendors.get(c, k.vendor)
         newer = await queries.follows(c, k)
@@ -53,7 +55,7 @@ class Renew:
     async def apply(self, c, me: Caller, data: dict) -> list[Outbound]:
         k = next(k for k in await queries.papers(c) if k.id == data["contract"])
         vendor, what = await vendors.get(c, k.vendor), await subject(c, k)
-        after = "When it is renewed, send me a photo of the new paper, or tell me until when it runs."
+        after = "When it is renewed, send me a photo of the new warranty card or AMC contract, or tell me the new end date."
         if not reach(vendor):
             await _answer(c, me, data, "call")
             return [Outbound(me.address, f"Good. {after}")]
@@ -64,7 +66,7 @@ class Renew:
         about = {"renewal": k.id}
         others = [m for m in await people.managers(c) if m.id != me.id and not data.get("step")]      # else they have the same question, and hear it there
         return [Outbound(vendor.address, f"Hello {vendor.name}. This is from {place}. It is about {thing.rstrip(",")}. The {rules.KINDS[k.kind]} with you ends on {rules.day(k.ends, None)}. {price}", about=about),
-                Outbound(me.address, f"Done. I have asked {vendor.name}, and I will tell you what they answer. {after}"),
+                Outbound(me.address, f"Done. I have asked {vendor.name}. Their answer will come to you here. {after}"),
                 *(Outbound(m.address, f"{me.name} let me ask {vendor.name} about {what}, which ends on {rules.day(k.ends, None)}.") for m in others)]
 
     def declined(self, data: dict) -> str:
@@ -99,7 +101,7 @@ def step_of(left: int) -> int | None:
 
 async def due(c, retry_now: bool = False) -> list[MorningLine]:
     """What a manager should be asked today, the soonest first. What did not arrive is tried again on the next day, or at once if they are here."""
-    today, out = await db.today(c), []
+    today, out, here = await db.today(c), [], {a.id for a in await assets.everything(c)}
     told = {}
     for r in await db.rows(c, "select contract, step, answer, reached, day from renewal"):
         told.setdefault(r["contract"], []).append(r)
@@ -109,7 +111,7 @@ async def due(c, retry_now: bool = False) -> list[MorningLine]:
         now = next((r for r in rows if r["step"] == step), None)
         missed = now and not now["reached"] and not now["answer"] and (retry_now or now["day"] < today)
         handled = step and any(r["answer"] == "no" or r["answer"] and (k.ends - r["day"]).days <= step for r in rows)
-        if step is None or now and not missed or handled or k.covers_rest is False or await queries.follows(c, k):
+        if k.asset not in here or step is None or now and not missed or handled or k.covers_rest is False or await queries.follows(c, k):
             continue
         out.append(MorningLine("", left, "cover.renew", {"contract": k.id, "step": step}))
     return sorted(out, key=lambda line: line.rank)

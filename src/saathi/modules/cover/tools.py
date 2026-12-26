@@ -32,6 +32,8 @@ async def check(
     if not words.strip():
         return "No machine was named."
     async with tx(me.tenant) as c:
+        if gone := await assets.gone(c, words):
+            return gone
         found = assets.find(words, await assets.everything(c))
         if not found:
             return f"I found no machine called {words}."
@@ -96,6 +98,8 @@ async def record(
     given["left_out"] = leaves_out(left_out) or ""        # unclear words are asked about, not saved
     data = {k: " ".join(v.split())[:80] for k, v in given.items() if v.strip()}
     async with tx(me.tenant) as c:
+        if gone := await assets.gone(c, thing):
+            return f"Nothing was saved. {gone}"
         everything = await assets.everything(c)
         meant = {a.id for a in assets.find(thing, everything)}
 

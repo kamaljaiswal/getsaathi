@@ -93,9 +93,9 @@ class Conversation:
             turn.draft = await drafts.current(c, me)
             turn.news = await outbox.from_others(c, me.tenant, me.address)
             turn.ready = await guidance.answers(c)
-            names = {a.id: a.name for a in await assets.everything(c)}
+            names = {a.id: a.name for a in await assets.everything(c, retired=True)}
             turn.facts = [f"{names.get(x.asset, 'a machine')}: {x.problem} ({x.status})" for x in await complaints.recent(c, me, 5)
-                          if x.status != "closed"]
+                          if x.status not in ("closed", "cancelled")]
 
     async def settle(self, turn: Turn) -> bool:
         me, m, draft = turn.me, turn.message, turn.draft
@@ -206,7 +206,7 @@ class Conversation:
         me = turn.me
         how = "" if me.language == "en" or me.own_letters else ", written in English letters"
         writes = tongues.NAMES[me.language] if me.language in tongues.AGENTS_WRITE else "English"    # translated on the way out
-        parts = [f"Reply in {writes}{how}.", f"You are talking with {me.name} ({me.role})."]
+        parts = [f"Reply in {writes}{how}.", f"You are talking with {me.name} ({'an admin' if me.role == 'manager' else me.role})."]
         if focus:
             parts.append(f"The talk was last about: {focus}.")
         if turn.draft:
@@ -234,7 +234,7 @@ class Conversation:
             say(turn, CHANGED)
         elif later:
             say(turn, NEXT)
-        looked_up = any(call["tool"] == "complaints_mine" for call in policy.calls.get() or [])
+        looked_up = any(call["tool"] in ("complaints_mine", "complaints_cost") for call in policy.calls.get() or [])
         replies.from_agents(turn, draft, looked_up)
         if turn.failed:                                  # if this message got as far as a draft, say that, not that all failed
             begun = changed or later or draft and draft.turn == turn.message.id

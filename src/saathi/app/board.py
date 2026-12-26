@@ -16,7 +16,7 @@ async def board(c, manager: Caller) -> dict:
     today = await db.today(c)
     everything = await assets.everything(c)
     reports = await complaints.recent(c, manager, 50)
-    names = {a.id: a.name for a in everything}
+    names = {a.id: a.name for a in await assets.everything(c, retired=True)}
     firms = {v.id: v.name for v in await vendors.everyone(c)}
     open_now = {x.asset: x for x in reversed(reports) if x.status not in ("closed", "cancelled")}      # the newest of each
     things = []

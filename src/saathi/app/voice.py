@@ -188,6 +188,8 @@ async def things(said: Said) -> dict:
         if not said.machine:
             names = ", ".join(a.name for a in everything if a.id in down)
             return {"say": f"There are {len(everything)} things on record. " + (f"Broken now: {names}." if names else "Nothing is broken now.")}
+        if gone := await assets.gone(c, said.machine):
+            return {"say": gone}
         found = assets.find(said.machine, everything)
         if len(found) != 1:
             return {"say": f"Which one: {' or '.join(a.name for a in found[:3])}?" if found else "I do not find that one in the records."}

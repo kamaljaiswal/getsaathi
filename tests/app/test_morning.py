@@ -52,7 +52,7 @@ def test_the_whole_renewal(gym, run):
         assert await wake(t, gym) == []                  # once only
         got = await heard(t, "suresh", "haan")
         assert got["coolcare"] == ["Hello CoolCare. This is from Pragati Gym. It is about Hall AC, main hall. The AMC with you ends on 4 January 2027. What would it cost to renew it for one more year?"]
-        assert "I have asked CoolCare" in got["suresh"][0] and "photo of the new paper" in got["suresh"][0]
+        assert "I have asked CoolCare" in got["suresh"][0] and "photo of the new warranty card" in got["suresh"][0]
         got = await heard(t, "coolcare", "15000 rupees for 4 visits")
         assert got["suresh"] == ["CoolCare wrote about the AMC for Hall AC: \"15000 rupees for 4 visits\""] and not got["ravi"]
         got = await heard(t, "coolcare", "ok thanks")

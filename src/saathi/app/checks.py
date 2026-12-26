@@ -116,6 +116,8 @@ async def mark(id: int, asset: int, seen: Seen, request: Request, who: Caller = 
     async with db.tx(who.tenant) as c:
         if not await checks.line(c, id, asset):
             raise HTTPException(404, NOT_HERE)
+        if asset in await assets.left(c):
+            raise HTTPException(409, "This one has been retired since the check began.")
         if seen.found == "damaged" and await drafts.current(c, who):
             raise HTTPException(409, FIRST)
         if not await checks.mark(c, who, id, asset, seen.found, note):
