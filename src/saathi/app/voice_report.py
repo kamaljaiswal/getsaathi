@@ -17,7 +17,7 @@ from agentkit.module import Ask, Ready
 from agentkit.storage import db, outbox
 from saathi.app import words
 from saathi.app.phrases import WARNING
-from saathi.app.voice import ACTS, NOT_NOW, Said, ours, pass_key, spoken
+from saathi.app.voice import ACTS, NOT_NOW, Said, named, ours, pass_key, spoken
 from saathi.modules import assets, complaints, people
 
 ASKS = 5 * 60                    # how long a yes may take
@@ -44,6 +44,7 @@ async def _report(said: Fault) -> dict:
     who = passes.read(pass_key(), said.token)
     if not who or who["r"] not in REPORT.roles:
         raise HTTPException(403, NOT_NOW)
+    said = await named(said)
     agreed = words.is_yes(said.yes) or said.yes.strip().lower() == "true"
     slip = passes.read(_slip_key(), said.draft) if agreed and said.draft else None
     if slip and (slip.get("t"), slip.get("i")) != (who["t"], who["i"]):

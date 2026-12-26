@@ -16,6 +16,7 @@ from agentkit.identity import Caller
 from agentkit.module import Ask, Gone
 from agentkit.storage import db, outbox
 from saathi.app.hello import PLAIN, greeting
+from saathi.app.names import in_english
 from saathi.app.settings import settings
 from saathi.modules import assets, complaints, cover, people, vendors
 
@@ -129,7 +130,7 @@ def _who(said: Said) -> dict:
 
 async def _answer(said: Said, action: str, data: dict) -> dict:
     """The agent has read it back and heard a yes. The same rules as in the chat decide whether it can be noted."""
-    who = _who(said)
+    who, said = _who(said), await named(said)
     async with db.tx(who["t"]) as c:
         me, job = await _vendor(c, said, who)
         if isinstance(job, str):
@@ -140,6 +141,10 @@ async def _answer(said: Said, action: str, data: dict) -> dict:
         await _send(c, me, await ACTS[action].apply(c, me, ready.data))
         await db.log(c, me, action, by="voice", **job)
     return {"done": True, "say": "Thank you. I have told them."}
+
+
+async def named(said: Said) -> Said:
+    return said.model_copy(update={"machine": await in_english(said.machine)})
 
 
 def spoken(reply: Ask | Gone) -> str:
@@ -157,6 +162,7 @@ async def things(said: Said) -> dict:
     who = passes.read(pass_key(), said.token)
     if not who or who["r"] == "vendor":
         raise HTTPException(403, NOT_NOW)
+    said = await named(said)
     async with db.tx(who["t"]) as c:
         everything, broken = await assets.everything(c), await complaints.broken(c)
         down = {i for i, status in broken.items() if status != "fixed"}

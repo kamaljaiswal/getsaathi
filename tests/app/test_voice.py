@@ -6,7 +6,7 @@ import pytest
 from agentkit import passes
 from agentkit.identity import Caller
 from agentkit.storage import db
-from saathi.app import calls, tongues, voice as voice_side
+from saathi.app import calls, names, tongues, voice as voice_side
 
 from tests_panel import begin, browser, last_to, make, site, work_off  # noqa: F401
 
@@ -229,6 +229,40 @@ def test_an_unknown_machine_is_never_taken_as_saved(voice, run):
             assert (await tell(machine="treadmill", yes="yes"))["say"].startswith("Nothing is saved yet. Which")      # known, but not which
             assert (await tell(machine="treadmill", problem="belt is torn"))["say"].startswith("Which")               # a plain first question stays short
             assert await told(t) == []
+    run(work())
+
+
+def test_a_name_in_other_letters(voice, run, monkeypatch):
+    """"ट्रेडमिल 1" was heard rightly, and then "not in the records"."""
+    asked = []
+
+    async def english(text, language):
+        asked.append((text, language))
+        if "ಬೈಕ್" in text:
+            raise TimeoutError
+        return {"ट्रेडमिल 1": "Treadmill 1.", "ट्रेडमिल 3": "Treadmill 3"}[text]
+
+    monkeypatch.setattr(names, "into_english", english)
+
+    async def work():
+        async with browser() as b:
+            t = await begin(b)
+            token = (await ring(b, t, STAFF))["pass"]
+            firm = (await ring(b, t, VENDOR))["pass"]
+
+            async def ask(tool, who=token, **said):
+                return (await b.post(f"/voice/{tool}", json={"pass": who} | said, headers=KEY)).json()
+
+            assert (await ask("things", machine="ट्रेडमिल 1"))["say"].startswith("Treadmill 1, ")
+            assert (await ask("things", machine="ಬೈಕ್ 1"))["say"] == "I do not find that one in the records."      # the translator failed: said as before
+            first = await ask("report", machine="ट्रेडमिल एक", problem="belt is torn")
+            assert first["say"].startswith("Treadmill 1: belt is torn.") and first["draft"]
+            assert (await ask("report", machine="ट्रेडमिल एक", draft=first["draft"], yes="हाँ"))["done"] is True
+            assert (await ask("visit_day", firm, machine="ट्रेडमिल तीन", day="tomorrow"))["done"] is True
+            assert ("ट्रेडमिल 3", "hi") in asked and ("ಬೈಕ್ 1", "kn") in asked and "Treadmill" not in str(asked)
+            before = len(asked)
+            await ask("things", machine="treadmill 1")
+            assert len(asked) == before                                        # English letters need no translator
     run(work())
 
 

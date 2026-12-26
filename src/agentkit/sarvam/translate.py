@@ -57,3 +57,12 @@ class Translator:
             if len(self.seen) > KEEP:
                 self.seen.popitem(last=False)
         return self.seen[key]
+
+
+async def into_english(text: str, language: str, transport=None) -> str:
+    """A few words, such as a name. One try: somebody is waiting. Raises on any failure."""
+    body = {"input": text, "source_language_code": f"{language}-IN", "target_language_code": "en-IN", "model": "mayura:v1", "mode": "formal"}
+    async with httpx.AsyncClient(timeout=SECONDS, transport=transport) as http:
+        got = await http.post(URL, headers={"api-subscription-key": os.environ["SARVAM_API_KEY"]}, json=body)
+    got.raise_for_status()
+    return got.json()["translated_text"].strip()

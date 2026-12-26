@@ -44,6 +44,11 @@ def digit(word: str) -> int | None:
     return int(word) if word.isdecimal() and len(word) < 5 else None
 
 
+def digits(text: str) -> str:
+    """"फैन तीन" becomes "फैन 3": a translator may make it "Fan III"."""
+    return " ".join(str(_CARDINAL[w]) if w in _CARDINAL and not w.isascii() else w for w in text.split())
+
+
 def loosen(words: list[str]) -> list[str]:
     """"t3" becomes "t", "3", so that "T3", "T-3" and "t 3" are the same. "3rd" stays."""
     out = []
