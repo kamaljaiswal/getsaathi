@@ -22,6 +22,7 @@ from saathi.modules import assets, complaints, people
 
 ASKS = 5 * 60                    # how long a yes may take
 HOLD = 15                        # seconds before the others are told
+TWICE = "1 minute"               # a yes heard again within this is the same yes
 REPORT, CANCEL = ACTS["complaints.report"], ACTS["complaints.cancel"]
 router = APIRouter(prefix="/voice", dependencies=[Depends(ours)])
 
@@ -54,7 +55,11 @@ async def _report(said: Fault) -> dict:
         if words.danger(said.problem):
             await _alarm(c, me, said.problem)
         data = slip["data"] if slip else {"words": said.machine, "said": "", "problem": said.problem}
-        wrong = await _not_that_one(c, me, said, slip)
+        await c.execute("select pg_advisory_xact_lock(hashtext(%s))", (f"voice:report:{me.tenant}:{me.id}",))      # two yeses may come at once
+        last = await _last(c, me)
+        if agreed and (say := await _again(c, me, said, slip, last)):
+            return {"done": True, "say": say, "draft": ""}
+        wrong = await _not_that_one(c, me, said, slip, last)
         if wrong:
             slip, data = None, {"words": said.machine, "said": "", "problem": said.problem, "instead_of": wrong}
         ready = await REPORT.prepare(c, me, data)
@@ -78,19 +83,37 @@ async def _report(said: Fault) -> dict:
         await outbox.put(c, me.tenant, source, out, after=HOLD if new else 0)
         await db.log(c, me, REPORT.name, by="voice", **({"source": source, "complaint": out[0].about["complaint"]} if new else {}))
     say = next((o.text for o in out if o.to == me.address), "Done.")
-    # the machine's name is said aloud, so a slip is heard while it can still be taken back
-    return {"done": True, "say": say.replace("Done.", f"Done. {ready.data['name']}:", 1) if new else say, "draft": ""}
+    return {"done": True, "say": _about(ready.data["name"], say) if new else say, "draft": ""}
 
 
-async def _not_that_one(c, me: Caller, said: Fault, slip: dict | None) -> dict | None:
+def _about(name: str, say: str) -> str:
+    """The machine's name is said aloud, so a slip is heard while it can still be taken back."""
+    return say.replace("Done.", f"Done. {name}:", 1)
+
+
+async def _last(c, me: Caller) -> dict | None:
+    """The newest fault they reported on a call; `just`: only now."""
+    return await db.one(c, "select detail ->> 'source' as source, x.id, x.asset, x.problem, a.name, y.at > now() - %s::interval as just from activity y"
+                           " join complaint x on x.id = (detail ->> 'complaint')::int join asset a on a.id = x.asset"
+                           " where y.person = %s and y.kind = %s and detail ? 'source' and x.status <> 'cancelled' order by y.id desc limit 1", TWICE, me.id, REPORT.name)
+
+
+async def _again(c, me: Caller, said: Fault, slip: dict | None, last: dict | None) -> str | None:
+    """"Yes ... yes, tell them" comes as two. The second hears the same answer, not "You already reported this"."""
+    if not last or not last["just"] or (slip and f":{slip['asked']}:" not in last["source"]):
+        return None                                      # a yes to a newer question
+    if said.problem and not complaints.same(said.problem, last["problem"]):
+        return None
+    if said.machine and last["asset"] not in {a.id for a in assets.find(said.machine, await assets.everything(c))}:
+        return None
+    told = await db.one(c, "select body ->> 'text' as text from outbound where source = %s and recipient = %s limit 1", last["source"], me.address)
+    return _about(last["name"], told["text"]) if told else None
+
+
+async def _not_that_one(c, me: Caller, said: Fault, slip: dict | None, last: dict | None) -> dict | None:
     """They name another machine right after a yes: what was saved is taken back, and nobody hears of it.
     Not if they tell of a different fault, or say yes to a newer question: that is a second report."""
-    if not said.machine:
-        return None
-    last = await db.one(c, "select detail ->> 'source' as source, x.id, x.asset, x.problem, a.name from activity y join complaint x on x.id = (detail ->> 'complaint')::int"
-                           " join asset a on a.id = x.asset where y.person = %s and y.kind = %s and detail ? 'source' and x.status <> 'cancelled'"
-                           " order by y.id desc limit 1", me.id, REPORT.name)
-    if not last or (slip and f":{slip['asked']}:" not in last["source"]) or not _another(said.machine, last["asset"], await assets.everything(c)):
+    if not said.machine or not last or (slip and f":{slip['asked']}:" not in last["source"]) or not _another(said.machine, last["asset"], await assets.everything(c)):
         return None
     if said.problem and not complaints.same(said.problem, last["problem"]) or not await outbox.take_back(c, me.tenant, last["source"]):
         return None

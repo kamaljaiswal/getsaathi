@@ -7,7 +7,7 @@ import pytest
 from agentkit import passes
 from agentkit.identity import Caller
 from agentkit.storage import db
-from saathi.app import calls, names, tongues, voice as voice_side, web
+from saathi.app import calls, names, tongues, voice as voice_side, voice_report, web
 from saathi.modules import complaints, people
 
 from tests_panel import begin, browser, last_to, make, site, work_off  # noqa: F401
@@ -108,7 +108,7 @@ def test_who_reported_it(voice, run):
     run(work())
 
 
-def test_staff_report_a_fault(voice, run):
+def test_staff_report_a_fault(voice, run, monkeypatch):
     async def work():
         async with browser() as b:
             t = await begin(b)
@@ -130,7 +130,12 @@ def test_staff_report_a_fault(voice, run):
             assert (await tell(draft=token, yes="yes"))["done"] is False    # a pass is not a slip
             saved = await tell(draft=asked["draft"], yes="yes")
             assert saved["done"] is True and saved["say"].startswith("Done.") and await count() == 2
-            again = await tell(draft=asked["draft"], yes="yes")             # said twice, saved once
+            for more in ({"draft": asked["draft"]}, {"machine": "treadmill 1", "draft": asked["draft"]}, {"machine": "treadmill 1"}, {}):
+                assert await tell(**more, yes="yes") == saved and await count() == 2        # "yes ... yes, tell them": saved once, answered the same
+            other = await tell(machine="treadmill 2", problem="screen is dark", yes="yes")
+            assert other["done"] is False and other["say"].startswith("Treadmill 2: ") and await count() == 2
+            monkeypatch.setattr(voice_report, "TWICE", "0 seconds")
+            again = await tell(draft=asked["draft"], yes="yes")             # much later it is a new wish
             assert again["done"] is False and "already" in again["say"] and await count() == 2
             assert await logged(t, "complaints.report") == 1
             firm = (await ring(b, t, VENDOR))["pass"]
