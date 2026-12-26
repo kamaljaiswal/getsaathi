@@ -89,7 +89,8 @@ async def renew(
         paper = next((k for k in await queries.papers(c, found[0].id) if k.ends >= today and k.covers_rest is not False), None)
         if not paper:
             return f"{found[0].name} has no warranty or AMC in force, so there is nothing to renew."
-        return await drafts.start(c, me, "cover.renew", {"contract": paper.id}, policy.nth.get()) or DONE
+        await drafts.start(c, me, "cover.renew", {"contract": paper.id}, policy.nth.get())
+    return DONE
 
 
 @router.tool(meta={"roles": ["staff", "manager"], "kind": "draft"})
@@ -130,7 +131,6 @@ async def record(
             if not await drafts.fill(c, me, "assets.register", {}, lambda was: bool(named & set(was.get("name", "").lower().split()))):
                 await drafts.start(c, me, "assets.register", {"name": thing, "unlisted": True}, policy.nth.get())
         if not await drafts.fill(c, me, "cover.record", data, same):
-            gone = await drafts.start(c, me, "cover.record", data, policy.nth.get())
+            await drafts.start(c, me, "cover.record", data, policy.nth.get())
             await is_renewed(c, me)
-            return gone or DONE
     return DONE

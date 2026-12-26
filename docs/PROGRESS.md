@@ -53,6 +53,15 @@
 - "Which one is oldest?" is answered from the purchase days.
 - Names and places stay as written in Hindi and other languages.
 
+- When nothing can be done, Saathi says why. "Ask FitWorld to fix it" said "I did not understand" when that vendor gets no messages.
+- An AMC and a warranty are counted apart: "how many are not in AMC?" is not the same as "how many have no cover?".
+- "No, T2" always changes the report to the other machine, and what is wrong is not asked again.
+- A repair done by the people themselves, or after a vendor refused, is no longer counted as that vendor's charge.
+
 ### Checked
-- 991 automated tests passed. The real models chose rightly in 106 of 106 messages.
-- Fifteen talks were played with the real models. [Every question and reply, and the gaps](SCENARIOS.md)
+- 1,001 automated tests passed. The real models chose rightly in 108 of 109 messages.
+- Eighteen gym talks were played on three roads: WhatsApp with vendors connected, WhatsApp with none, and the simulation. WhatsApp was played on our own machine. Where both had vendors, all 98 messages went to the same agent and tools.
+- Fifteen talks were played before that. [Every question and reply, and the gaps](SCENARIOS.md)
+
+### Known
+- "Which vendor has the most open repairs?" is not always looked up: 16 of 24 tries.

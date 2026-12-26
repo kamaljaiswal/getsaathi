@@ -210,14 +210,18 @@ class Conversation:
     async def reply(self, turn: Turn) -> None:
         me = turn.me
         async with db.tx(me.tenant) as c:
-            changed = turn.corrects and turn.draft and await drafts.replace_with_new(c, me, turn.draft)
+            changed = turn.corrects and turn.draft and (await drafts.replace_with_new(c, me, turn.draft) or await correcting.by_itself(c, turn))
             draft = await drafts.current(c, me)
             later = turn.draft and not changed and await drafts.waits(c, me)
-        if changed:
+            nothing = await drafts.reasons(c, me)
+        if changed and not nothing:
             say(turn, CHANGED)
         elif later:
             say(turn, NEXT)
         replies.from_agents(turn, draft, [call["tool"] for call in policy.calls.get() or []])
+        for why in nothing:
+            if all(o.text != why for o in turn.out):
+                say(turn, why)
         if turn.failed:                                  # if this message got as far as a draft, say that, not that all failed
             begun = changed or later or draft and draft.turn == turn.message.id
             say(turn, PARTLY if begun else RESEND if draft else FAILED)

@@ -27,7 +27,7 @@ class Record:
 
     From a photo of the paper also: file, exclusions, periods (parts with a period of their own), and place and new, if the thing is new to us.
     """
-    name, roles = "cover.record", ("staff", "manager")
+    name, roles, thing = "cover.record", ("staff", "manager"), "thing"
     grows = True
 
     async def prepare(self, c, me: Caller, data: dict) -> Ask | Ready | Gone:

@@ -118,6 +118,13 @@ async def waits(c, me: Caller) -> bool:
                              me.who, me.turn))
 
 
+async def reasons(c, me: Caller) -> list[str]:
+    """Why nothing came of what this message began: "that is already saved". The person must hear it."""
+    found = await db.rows(c, "select data ->> 'gone' as why from draft where who = %s and state = 'dropped' and data ->> 'turn' = %s"
+                             " and data ? 'gone' order by id", me.who, me.turn)
+    return list(dict.fromkeys(r["why"] for r in found))
+
+
 async def current(c, whom: Caller) -> Draft | None:
     row = await db.one(c, "select * from draft where who = %s and state = 'open'", whom.who)
     return _draft(row) if row else None
@@ -222,8 +229,8 @@ async def _next(c, me: Caller) -> list[Outbound]:
 async def _prepare(c, whom: Caller, draft: Draft) -> Draft:
     """Ask the action what is missing, and keep its question or its summary."""
     got = await ACTIONS[draft.action].prepare(c, whom, dict(draft.data))
-    if isinstance(got, Gone):
-        await _close(c, draft, "dropped")
+    if isinstance(got, Gone):                            # kept with it, so that `reasons` finds it whoever began the draft
+        await c.execute("update draft set state = 'dropped', data = data || %s where id = %s", (Jsonb({"gone": got.text, "turn": draft.turn}), draft.id))
         return replace(draft, asks=None, summary=got.text, gone=True)
     ready = isinstance(got, Ready)
     data = {**got.data, "turn": draft.turn} if ready else draft.data

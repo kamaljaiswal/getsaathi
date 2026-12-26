@@ -33,6 +33,8 @@ class Thing:
     category: str
     keeper: str
     covered: bool
+    amc: bool                    # in force today, and so for the warranty
+    warranty: bool
     ended: bool                  # it had a warranty or an AMC, and that is over
     broken: bool
     cost: dict | None            # for managers only
@@ -68,8 +70,8 @@ async def everything(c, me: Caller) -> list[Thing]:
     out = []
     for a in await assets.everything(c):
         own = [k for k in papers if k.asset == a.id]
-        now = any(k.ends >= today and (k.starts is None or k.starts <= today) for k in own)
-        out.append(Thing(a.id, a.tag, a.name, a.place or "", kept[a.id].category or "", names.get(kept[a.id].keeper, ""), now,
+        now = {k.kind for k in own if k.ends >= today and (k.starts is None or k.starts <= today)}
+        out.append(Thing(a.id, a.tag, a.name, a.place or "", kept[a.id].category or "", names.get(kept[a.id].keeper, ""), bool(now), "amc" in now, "warranty" in now,
                          bool(own) and not now and any(k.ends < today for k in own), broken.get(a.id, "fixed") != "fixed", costs.get(a.id), bought[a.id]["bought"]))
     return out
 

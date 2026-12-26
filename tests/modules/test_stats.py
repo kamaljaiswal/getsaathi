@@ -42,7 +42,7 @@ def test_an_admin_asks(gym, run, ask):  # noqa: F811
     in_db(run, gym, history)
     more = {"stats_assets", "stats_repairs", "stats_life", "complaints_cost"}
     all_ = ask("suresh", "stats_assets", extra=more)
-    assert "18 assets on record" in all_ and "total Rs 923,000" in all_ and "Cardio: 6" in all_ and "Without: 11, of which 4" in all_
+    assert "18 assets on record" in all_ and "total Rs 923,000" in all_ and "Cardio: 6" in all_ and "With neither: 11, of which 4" in all_
     assert ask("suresh", "stats_assets", extra=more, keeper="Ravi").startswith("13 assets (kept by Ravi)")
     assert ask("suresh", "stats_assets", extra=more, category="cardio machines").startswith("6 assets")
     assert ask("suresh", "stats_assets", extra=more, only="cover ended").startswith("4 assets")
@@ -105,3 +105,13 @@ def test_each_skill_is_served_and_names_only_tools_that_exist(gym, run):
         text = run(registry.read_resource(f"skill://{name}/SKILL.md")).contents[0].content
         named = set(re.findall(r"\b(?:assets|complaints|cover|stats|guidance|retire)_[a-z]+\b", text))
         assert f"name: {name}\n" in text and named and named <= tools
+
+
+def test_an_amc_and_a_warranty_are_counted_apart(ask):
+    """"How many are not in AMC?" was answered with those that have neither."""
+    more = {"stats_assets"}
+    got = {only: int(ask("suresh", "stats_assets", extra=more, only=only).split()[0]) for only in
+           ("covered", "under AMC", "under warranty", "without cover", "without AMC", "without warranty")}
+    assert got["under AMC"] + got["without AMC"] == got["under warranty"] + got["without warranty"] == got["covered"] + got["without cover"] == 18
+    assert (got["without cover"], got["without AMC"]) == (11, 16)
+    assert "though some have a warranty" in ask("suresh", "stats_assets", extra=more, only="without AMC")

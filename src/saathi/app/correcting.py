@@ -2,6 +2,7 @@
 read by code, because a missed correction lets a "yes" save the wrong thing."""
 import re
 
+from agentkit import drafts
 from agentkit.graph import Turn
 from agentkit.messages import Outbound
 from agentkit.storage import db
@@ -47,8 +48,23 @@ async def read_by_code(turn: Turn) -> bool | Outbound:
             if len(this) == len(that) == 1 and len({this[0].id, that[0].id, now.id}) == 3:
                 return Outbound(turn.me.address, f"I am asking about {now.name}, not {that[0].name}. If {this[0].name} has a problem too, tell me what is wrong with it.")
     names = [re.escape(n.lower()) for n in (now.name, now.tag, *now.also_called) if n]
+    if assets.named_instead(text, now, everything) and not ONE_MORE.search(text):       # "no, T2"
+        return True
     ruled_out = any(re.search(form.format(n), text) for n in names for form in (NOT_BEFORE, NOT_AFTER))
     return ruled_out and assets.names_another(turn.message.text, now, everything)
+
+
+async def by_itself(c, turn: Turn) -> bool:
+    """They named the right one and nothing else, and the agent began nothing: then code does it. Else a "yes" would save the wrong one."""
+    me, wrong, text = turn.me, turn.draft, turn.message.text
+    field = getattr(drafts.ACTIONS[wrong.action], "thing", None)         # where this kind of draft keeps the name
+    everything = await assets.everything(c)
+    now = next((a for a in everything if a.id == wrong.data.get("asset")), None)
+    right = field and now and not ONE_MORE.search(text.lower()) and assets.named_instead(text, now, everything)
+    if not right:
+        return False
+    await drafts.start(c, me, wrong.action, {field: right.name, "said": text})
+    return await drafts.replace_with_new(c, me, wrong)
 
 
 def _kind(a) -> str:

@@ -110,8 +110,8 @@ async def back_to_open(c, id: int) -> None:
     await c.execute("update complaint set status = 'open', told_at = null where id = %s and status = 'told'", (id,))
 
 
-async def give_to(c, id: int, vendor: int) -> None:
-    """Whoever was asked now is the one we wait for."""
+async def give_to(c, id: int, vendor: int | None) -> None:
+    """Whoever was asked now is the one we wait for. None: no vendor did it."""
     await c.execute("update complaint set vendor = %s where id = %s", (vendor, id))
 
 

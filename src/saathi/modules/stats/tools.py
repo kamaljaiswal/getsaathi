@@ -18,6 +18,8 @@ from saathi.modules.stats.periods import period
 router = FastMCP("stats", mask_error_details=True)
 MANY = 40                        # names in one chat message
 FEW = 3                          # of the oldest and of the newest
+CALLED = {"covered": "with a warranty or an AMC", "without cover": "with neither a warranty nor an AMC", "without AMC": "without an AMC, though some have a warranty",
+          "without warranty": "without a warranty, though some have an AMC"}
 ONLY = "\nAnswer only what they asked, and leave the other lines out."
 COPY = "\nThese numbers are counted for you: repeat them as they are, and never add up or count by yourself."
 
@@ -58,7 +60,8 @@ async def count_assets(
     keeper: Annotated[str, Field(description="Only what this person keeps: their name, or 'me'. Empty for everybody.")] = "",
     category: Annotated[str, Field(description="Only this kind, in their words, such as 'cardio'. Empty for all kinds.")] = "",
     place: Annotated[str, Field(description="Only what is in this place, such as 'reception'. Empty for all places.")] = "",
-    only: Annotated[Literal["", "covered", "without cover", "cover ended", "never covered", "broken"], Field(description="Only those that stand like this. Empty for all.")] = "",
+    only: Annotated[Literal["", "covered", "under AMC", "under warranty", "without cover", "without AMC", "without warranty", "cover ended", "never covered", "broken"], Field(
+        description="Only those that stand like this. 'covered' is a warranty or an AMC, 'without cover' is neither. If they name only one of the two, choose that one: 'not in AMC' is 'without AMC'. Empty for all.")] = "",
     me: Caller = Depends(caller),
 ) -> str:
     """Count the assets, list them, tell which were bought first and last, and for an admin add up what they cost in all. For "how many", "total value", "which cost most", "which is oldest or newest", "what does Ravi keep", "summary of the place"."""
@@ -72,13 +75,14 @@ async def count_assets(
             if not kept and not (field == "category" and [x for x in found if _fits(asked, x.name)]):
                 return f"Nothing on record has the {field} {asked.strip()}. On record are: {', '.join(known) or 'none'}."
             found = kept or [x for x in found if _fits(asked, x.name)]
-    stands = {"covered": lambda x: x.covered, "without cover": lambda x: not x.covered, "cover ended": lambda x: x.ended,
+    stands = {"covered": lambda x: x.covered, "without cover": lambda x: not x.covered, "under AMC": lambda x: x.amc, "without AMC": lambda x: not x.amc,
+              "under warranty": lambda x: x.warranty, "without warranty": lambda x: not x.warranty, "cover ended": lambda x: x.ended,
               "never covered": lambda x: not x.covered and not x.ended, "broken": lambda x: x.broken}
     found = [x for x in found if not only or stands[only](x)]
-    asked = ", ".join(x for x in (who and f"kept by {who}", category.strip(), place.strip(), only) if x)
+    asked = ", ".join(x for x in (who and f"kept by {who}", category.strip(), place.strip(), CALLED.get(only, only)) if x)
     lines = [f"{len(found)} assets{f' ({asked})' if asked else ' on record'}."]
     if not only and found:
-        lines.append(f"With a warranty or AMC in force: {sum(x.covered for x in found)}. Without: {sum(not x.covered for x in found)}, of which {sum(x.ended for x in found)} had one that ended. Broken now: {sum(x.broken for x in found)}.")
+        lines.append(f"With a warranty or AMC in force: {sum(x.covered for x in found)} (under AMC: {sum(x.amc for x in found)}, under warranty: {sum(x.warranty for x in found)}). With neither: {sum(not x.covered for x in found)}, of which {sum(x.ended for x in found)} had one that ended. Broken now: {sum(x.broken for x in found)}.")
     if not only and not category and len(found) > 1:
         kinds = Counter(x.category or "no category" for x in found)
         lines.append("By category: " + ", ".join(f"{k}: {n}" for k, n in kinds.most_common()) + ".")

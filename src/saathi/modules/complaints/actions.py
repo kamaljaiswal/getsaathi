@@ -12,7 +12,7 @@ FEW = 4                          # with so few machines, name them all
 
 class ReportFault:
     """Data in: words, problem, part, said. Added on the way: asset, vendor (their choices), told (they said what is wrong)."""
-    name = "complaints.report"
+    name, thing = "complaints.report", "words"
     roles = ("staff", "manager")
 
     async def prepare(self, c, me: Caller, data: dict) -> Ask | Ready:
@@ -24,7 +24,9 @@ class ReportFault:
         name = _name(asset, everything)
         problem = data.get("problem", "") if data.get("told") else rules.problem_from(
             data.get("problem", ""), data.get("said", ""), " ".join([asset.name, asset.tag, asset.place or "", *asset.also_called]))
-        problem = problem or data.get("instead_of", {}).get("problem", "")      # they corrected only the machine
+        before = data.get("instead_of", {}).get("problem", "")
+        if not problem and before:                       # they corrected only the machine: what is wrong they have told already
+            problem, data = before, {**data, "told": True}
         if not problem:
             return Ask("problem", f"What is wrong with {name}?")
         others = [m for m in await people.managers(c) if m.id != me.id]

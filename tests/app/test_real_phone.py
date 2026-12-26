@@ -1,0 +1,80 @@
+"""What went wrong on a real phone, or in the same talk on the WhatsApp road."""
+import pytest
+from test_steps import CHAT, ROUTES, Talk, saved
+from test_vendor import FIX, ROUTES as VENDOR, everyone
+
+from agentkit.sarvam.scripted import ScriptedChat, ScriptedRouter
+from agentkit.storage import db
+from saathi.app import steps, wiring
+from saathi.modules import assets
+
+ASK = (r"ask fitworld", ("complaints_ask", {"machine": "cross trainer", "vendor": "FitWorld"}))
+BROKEN = (r"trainer is not", ("complaints_report", {"machine": "cross trainer", "problem": "not working"}))
+
+
+async def talk(*chat, routes=()):
+    return Talk(await wiring.build(lambda: ScriptedChat(rules=[*chat, *FIX, *CHAT]), ScriptedRouter([*routes, *VENDOR, *ROUTES[1:]])))
+
+
+def test_a_vendor_who_gets_no_messages_is_named(gym, run):
+    """This said "I did not understand"."""
+    async def work():
+        async with db.tx(gym) as c:
+            await c.execute("update vendor set address = null, messages_ok_at = null")
+        t = await talk(ASK, BROKEN, routes=[("trainer", "service")])
+        for text in ("the cross trainer is not working", "yes"):
+            await t.say(text, "suresh")
+        assert await t.say("ask fitworld to fix the cross trainer", "suresh") == ["FitWorld has not agreed to get messages from me, so please call them."]
+    run(work())
+
+
+def test_nothing_reported_yet_is_said(gym, run):
+    async def work():
+        t = await talk(ASK, routes=[("trainer", "service")])
+        assert "Nothing about Cross trainer waits for a vendor" in (await t.say("ask fitworld to fix the cross trainer", "suresh"))[-1]
+    run(work())
+
+
+@pytest.mark.parametrize("words", ["no, T2", "no, treadmill 2", "nahi, T2 wala", "sorry, I mean T2"])
+def test_a_correction_that_router_and_agent_both_miss(gym, run, words):
+    """The agent called no tool, the old question came again, and "yes" saved the wrong one."""
+    async def work():
+        t = Talk(await wiring.build(lambda: ScriptedChat(rules=[(r"T1", ("complaints_report", {"machine": "T1", "problem": "noisy"})), (r".", "Okay.")]), ScriptedRouter([("noisy|T2|treadmill 2", "service"), *ROUTES[1:]])))
+        await t.say("T1 is noisy")
+        got = await t.say(words)
+        assert steps.CHANGED in got and got[-1].startswith("Treadmill 2: noisy.")
+        await t.say("yes")
+        [one] = await saved(gym)
+        async with db.tx(gym) as c:
+            assert (await assets.get(c, one["asset"])).tag == "T2" and one["problem"] == "noisy"
+    run(work())
+
+
+def test_what_names_no_other_one(gym, run):
+    async def work():
+        async with db.tx(gym) as c:
+            everything = await assets.everything(c)
+        now = next(a for a in everything if a.tag == "T1")
+        for text in ("not T2", "no, not T2", "no, T2 nahi", "no, T1", "no", "no, treadmill", "no problem with T2", "no, T2 is on fire", "T2", "no, T2 T3", "no 2"):
+            assert assets.named_instead(text, now, everything) is None, text
+        assert assets.named_instead("no, T2", now, everything).tag == "T2"
+    run(work())
+
+
+@pytest.mark.parametrize("said, refuse", [("we fixed it ourselves for 200", False), ("it is repaired now for 200", True)])
+def test_a_repair_that_was_not_the_vendors(gym, run, said, refuse):
+    """It said "FitWorld charged Rs 200", though FitWorld had refused, and counted the money as theirs."""
+    async def work():
+        t = await talk((r"for 200", ("complaints_fix", {"machine": "T3", "charged": "for 200"})), routes=[("for 200", "service")])
+        for text in ("T3 is not starting", "yes"):
+            await t.say(text)
+        if refuse:
+            await everyone(t, "we cannot do this", "fitworld")
+            await everyone(t, "yes", "fitworld")
+            assert (await saved(gym))[0]["status"] == "refused"
+        assert await t.say(said, "suresh") == ["Good, Treadmill 3 is working. The repair cost Rs 200. Shall I close it?"]
+        got = " ".join(await t.say("yes", "suresh"))
+        [one] = await saved(gym)
+        assert "Closed: Treadmill 3." in got and "FitWorld" not in got
+        assert (one["status"], one["amount"], one["vendor"]) == ("closed", 200, None)
+    run(work())

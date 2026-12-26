@@ -37,5 +37,5 @@ async def thing(
             before = {was["asset"]} if was.get("asset") else {a.id for a in assets.find(was.get("words", ""), everything)}
             return was["turn"] != me.turn and (not meant or not before or bool(meant & before))
         if not await drafts.fill(c, me, "retire.thing", data, same):
-            return await drafts.start(c, me, "retire.thing", data, policy.nth.get()) or DONE
+            await drafts.start(c, me, "retire.thing", data, policy.nth.get())
     return DONE

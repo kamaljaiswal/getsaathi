@@ -1,4 +1,6 @@
 """It is working again: staff say so, a manager closes it."""
+import re
+
 from agentkit import drafts
 from agentkit.drafts import asking
 from agentkit.identity import Caller
@@ -9,6 +11,7 @@ from saathi.modules.complaints import money, queries, rules, state
 from saathi.modules.complaints.actions import to_vendor
 
 CLOSED = "That one is already closed."
+OWN = re.compile(r"\b(our\s?selves|our\s?self|my\s?self|khud|apne aap|naave|naane|naavu)\b|खुद|स्वयं|ನಾವೇ|ನಾನೇ", re.IGNORECASE)      # they mended it, not the vendor
 CHANGED = "That has changed since I asked, so there is nothing to answer."
 
 
@@ -109,8 +112,9 @@ class Fix(_Repair):
         await queries.move(c, x, "fixed")
         out = [Outbound(me.address, f"Good. I am asking {rules.names([m.name for m in managers])} to close it." if managers else "Good. I have noted it.",
                         about={"complaint": x.id})]
+        own = {"own": True} if _not_them(x, data) else {}
         for m in managers:
-            out += await drafts.ask(c, me, m, "complaints.close", {"complaint": x.id, "staff_says": me.name, "as": queries.stamp(await queries.get(c, x.id))})
+            out += await drafts.ask(c, me, m, "complaints.close", own | {"complaint": x.id, "staff_says": me.name, "as": queries.stamp(await queries.get(c, x.id))})
         await self.the_others(c, me, x, data)
         return out
 
@@ -124,15 +128,16 @@ class Close(_Repair):
             return self.not_working(name, vendor, data)
         who = data.get("staff_says") or data.get("vendor_says")
         good = f"{who} says that {name} is working." if who else f"Good, {name} is working."
-        came = vendor and (x.told_at or x.visit_day)
-        if not came and data.get("amount") is None:
+        asked = vendor and (x.told_at or x.visit_day)
+        came = asked and not _not_them(x, data)
+        if not asked and data.get("amount") is None:
             return Ready(f"{good} Shall I close it?", data)
         if data.get("amount") == "?":
             return Ready(f"{good} Shall I close it, with the cost not known?", data, agreed=True)
         if data.get("amount") is None:
             if data.get("charged"):
-                return Ask("amount", f"How much did {vendor.name} charge?", no_is_answer=True)
-            return Ask("amount", f"{good} Did {vendor.name} charge anything? I will close it after your answer.", no_is_answer=True)
+                return Ask("amount", f"How much did {vendor.name} charge?" if came else "How much did the repair cost?", no_is_answer=True)
+            return Ask("amount", f"{good} Did {f'{vendor.name} charge' if came else 'the repair cost'} anything? I will close it after your answer.", no_is_answer=True)
         paid = "nothing" if float(data["amount"]) == 0 else money.say(data["amount"])
         cost = f"{vendor.name} charged {paid}" if came else f"The repair cost {paid}"       # they may have mended it themselves
         return Ready(f"{good} {cost}. Shall I close it?", data, agreed="asked" in data)
@@ -154,10 +159,13 @@ class Close(_Repair):
         if data.get("works") is False:
             return await self.tell_again(c, me, x, name, data)
         cost = data.get("amount") if data.get("amount") != "?" else None
+        own = _not_them(x, data)
         await queries.move(c, x, "closed", amount=cost)
+        if own and x.vendor:
+            await queries.give_to(c, x.id, None)         # else the cost would count as theirs
         await self.the_others(c, me, x, data)
         about, note = {"complaint": x.id}, ""
-        if cost is not None and x.contract:
+        if cost is not None and x.contract and not own:
             vendor = await vendors.get(c, x.vendor)
             if float(cost) == 0:
                 note = " It was covered, so you paid nothing."
@@ -167,6 +175,11 @@ class Close(_Repair):
         managers = [m for m in await people.managers(c) if m.id != me.id]
         return [Outbound(me.address, f"Closed: {name}.{note}", about=about), *(Outbound(m.address, f"{me.name} closed {name}.{note}", about=about) for m in managers),
                 *(Outbound(p.address, f"{name} is repaired and closed. Thank you.", about=about) for p in raised if p.role == "staff" and p.address)]
+
+
+def _not_them(x: queries.Complaint, data: dict) -> bool:
+    """The vendor we know of did not do this repair: they refused, or it was mended by the people here."""
+    return bool(data.get("own") or x.status == "refused" or OWN.search(data.get("said") or ""))
 
 
 async def candidates(c, me: Caller, data: dict) -> list[queries.Complaint]:

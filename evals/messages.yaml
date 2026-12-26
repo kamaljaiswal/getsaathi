@@ -24,6 +24,7 @@
 - {say: "no wait, not that, it is treadmill 2", waiting: correction}
 - {say: "yes but the treadmill near the door", waiting: correction}
 - {say: "nahi nahi, treadmill 2 wala", waiting: correction}
+- {say: "no, T2", waiting: correction}
 - {say: "beda, adu alla, treadmill 1", waiting: correction}
 - {say: "नहीं, हॉल AC नहीं, ट्रेडमिल 3", waiting: correction}
 - {say: "ಅಲ್ಲ, ಟ್ರೆಡ್‌ಮಿಲ್ 2", waiting: correction}
@@ -104,6 +105,8 @@
 - {say: "what is the total value of all our assets?", agent: general, tool: stats_assets}
 - {say: "which one is oldest?", agent: general, tool: stats_assets}
 - {say: "what does Ravi keep?", agent: general, tool: stats_assets}
+- {say: "How many items we have not part of AMC", agent: general, tool: stats_assets}
+- {say: "Can ask fitworld fix cross trainer", agent: service, tool: complaints_ask}
 - {say: "how many complaints did we get this month?", agent: general, tool: stats_repairs}
 - {say: "is saal repair pe kitna kharcha hua?", agent: general, tool: stats_repairs}
 - {say: "who are our vendors?", agent: general, tool: cover_vendors}
