@@ -106,6 +106,10 @@ async def count_repairs(
         lines.append("Open: " + "; ".join(f"{x.name}: {x.problem}" for x in still[:10]) + (f"; and {len(still) - 10} more" if len(still) > 10 else "") + ".")
     if came and not things:
         lines.append(f"Reported most often {said}: " + "; ".join(f"{name}, {n} time{'' if n == 1 else 's'}" for _, name, n, _ in figures.most_repaired(came)) + ".")
+    if closed and not vendor.strip():
+        by = Counter(x.vendor or "no vendor" for x in closed)
+        cost = lambda v: sum((x.amount or Decimal(0) for x in closed if (x.vendor or "no vendor") == v), Decimal(0))  # noqa: E731
+        lines.append(f"Closed by vendor {said}: " + "; ".join(f"{v}: {n}, paid {complaints.rupees(cost(v))}" for v, n in by.most_common()) + ".")
     if closed and not things:
         spent = [x for x in sorted(figures.most_repaired(closed, len(closed)), key=lambda x: -x[3]) if x[3]][:3]
         lines += [f"Repairs cost most {said}: " + ", ".join(f"{name} {complaints.rupees(p)}" for _, name, _, p in spent) + "."] if spent else []

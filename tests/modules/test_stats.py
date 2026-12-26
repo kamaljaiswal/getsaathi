@@ -50,6 +50,7 @@ def test_an_admin_asks(gym, run, ask):  # noqa: F811
     assert "reported this month: 2." in month and "closed this month: 1, and Rs 1,500" in month and "Open now: 1." in month and "FitWorld: 1" in month
     year = ask("suresh", "stats_repairs", extra=more, when="this year")
     assert "reported this year: 3." in year and "Rs 2,200" in year and "Treadmill 1, 2 times" in year
+    assert "Closed by vendor this year: FitWorld: 2, paid Rs 2,200." in year
     assert "do not understand the period" in ask("suresh", "stats_repairs", extra=more, when="since the monsoon")
     one = ask("suresh", "stats_life", extra=more, machine="treadmill 1")
     assert "SAMPLE-T1001" in one and "RunWell R7" in one and "Nobody has checked it yet" in one and "Repaired by FitWorld: belt slips (Rs 1,500)" in one and "Bought from Metro Supplies (Rs 85,000)" in one

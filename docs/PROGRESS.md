@@ -46,4 +46,4 @@
 - Names and places stay as written in Hindi and other languages.
 
 ### Checked
-- 904 automated tests passed. The real models chose rightly in 94 of 97 messages.
+- 904 automated tests passed. The real models chose rightly in 96 of 98 messages.
