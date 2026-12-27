@@ -30,21 +30,27 @@ FIELDS = {"type": "object", "properties": {
     "not_covered": {"type": "array", "description": "Parts or damage that are not covered, in English, one to three words each", "items": {"type": "string"}}}}
 
 
-def meaning(got: dict, file: int) -> dict | None:
+def meaning(got, file: int) -> dict | None:
     """The data for `cover.record`. None: this is no warranty and no AMC, or we could not read what matters."""
+    got = got if isinstance(got, dict) else {}
     kind, company = got.get("kind"), _clean(got.get("company"), 60)
     months, end = _months(got.get("months")), _day(got.get("end"))
     if kind not in ("warranty", "amc") or not (company or months or end):
         return None
-    parts = [[_clean(p.get("part"), 40).lower(), _months(p.get("months"))] for p in got.get("parts") or [] if isinstance(p, dict)]
+    parts = [[_clean(p.get("part"), 40).lower(), _months(p.get("months"))] for p in _many(got.get("parts")) if isinstance(p, dict)]
     parts = [p for p in parts if p[0] and p[1]]
     months = next((n for name, n in parts if REST.fullmatch(name)), months)     # never longer than the paper gives the rest
     parts = [p for p in parts if p[1] != months and not REST.fullmatch(p[0])][:8]
-    left = [w for w in (_clean(x, 40) for x in got.get("not_covered") or []) if w][:8]
+    left = [w for w in (_clean(x, 40) for x in _many(got.get("not_covered")) if isinstance(x, str)) if w][:8]
     data = {"kind": kind, "vendor": company, "thing": _clean(got.get("thing"), 40), "until": end or (f"{months} months" if months else ""),
             "since": _day(got.get("start")), "left_out": "nothing" if parts or left else "?", "exclusions": ", ".join(left), "periods": parts,
             "model": _clean(got.get("model"), 60), "serial": _clean(got.get("serial"), 60)}
     return {k: v for k, v in data.items() if v} | {"file": file}
+
+
+def _many(found) -> list:
+    """A lone value is one value, never its letters."""
+    return found if isinstance(found, list) else [found] if found else []
 
 
 def _clean(text, most: int) -> str:

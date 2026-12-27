@@ -38,6 +38,33 @@ def test_another_paper_is_sent_where_it_belongs():
     assert bills.STAYS in card and bills.STAYS in report
 
 
+def test_a_lone_value_is_not_read_letter_by_letter():
+    found, _ = bills.suggest(READ | {"purchase_invoice_total_amount": "48000", "purchase_invoice_number": "INV-7", "purchase_invoice_dealer_name": "METRO"})
+    assert (found["price"], found["invoice"], found["seller"]) == ("48000.00", "INV-7", "METRO")
+
+
+@pytest.mark.parametrize("data", [None, [], "nothing", {"purchase_invoice_number": None}])
+def test_no_data_is_no_bill(data):
+    found, note = bills.suggest(data)
+    assert found == {} and "did not find" in note
+
+
+@pytest.mark.parametrize("items", [["Treadmill X5"], [["Treadmill X5"]], "Treadmill X5", None, [[None]], [{"model_no": {"value": "X"}}], 7])
+def test_odd_items_do_not_stop_the_upload(items):
+    found, _ = bills.suggest(READ | {"purchase_invoice_items": items})
+    assert found["price"] == "48000.00" and "model" not in found
+
+
+def test_items_given_without_the_outer_list_are_still_counted():
+    found, note = bills.suggest(READ | {"purchase_invoice_items": [{"model_no": "A"}, {"model_no": "B"}]})
+    assert "price" not in found and "2 items" in note
+
+
+def test_a_value_with_parts_inside_is_not_filled_in():
+    found, _ = bills.suggest(READ | {"purchase_invoice_dealer_name": [{"value": "METRO"}], "purchase_invoice_total_amount": [True]})
+    assert "seller" not in found and "price" not in found
+
+
 def answers(result):
     steps = iter([httpx.Response(409, headers={"Retry-After": "0"}), result])
 
@@ -86,3 +113,11 @@ def test_reading_fills_nothing_in_until_saved(site, run, monkeypatch):
             r = (await other.post(f"/api/assets/{a['id']}/invoice", content=b"%PDF-1.4")).json()
             assert r["read"] == {} and "Kept" in r["told"][0]
     run(work())
+
+
+def test_a_warranty_card_in_an_odd_shape():
+    from saathi.modules import cover
+    card = {"kind": "warranty", "company": "FitWorld", "months": 12}
+    assert cover.meaning(card | {"not_covered": "water damage", "parts": 7}, 1)["exclusions"] == "water damage"
+    assert cover.meaning(card | {"not_covered": [["x"], "belt"], "parts": {"part": "motor", "months": 24}}, 1)["periods"] == [["motor", 24]]
+    assert cover.meaning(None, 1) is None

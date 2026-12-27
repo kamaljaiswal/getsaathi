@@ -27,9 +27,11 @@ export type Money = {
   bought: string | null; price: number | null; seller: string; invoice: string; model: string; serial: string; bill: number | null; cover: number; repairs: number; total: number;
   papers: { id: number; title: string; cost: number | null }[];
 };
+export type Fact = { k: string; v: string; amount?: number };
 export type Asset = State & {
   id: number; tag: string; name: string; place: string; photo: string | null; call: string | null; why: string; papers: Paper[]; open: Repair[]; closed: Repair[]; spent?: number; money?: Money;
   model: string; serial: string; bought: string | null; life: Moment[];
+  documents: { name: string; file: number | null }[]; glance?: Fact[]; missing?: string[];      // the last two: for admins
   retired: Gone | null; category: string; keeper: string; checks: Seen[]; keeper_id?: number | null; people?: { id: number; name: string }[]; categories?: string[];      // the last three: for admins
 };
 export type Moment = { on: string; what: string; tone: string; amount?: number | null };       // the amount: for admins

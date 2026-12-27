@@ -55,7 +55,7 @@ async def take(reader, channels: dict, me: Caller, m: Inbound) -> list[str]:
             return [BUSY]
     data = cover.meaning(got, kept["id"])
     if not data:
-        return await _of_no_use(me, kept["id"], NO_PAPER if got.get("kind") not in ("warranty", "amc") else NOT_READ)
+        return await _of_no_use(me, kept["id"], NO_PAPER if (got or {}).get("kind") not in ("warranty", "amc") else NOT_READ)
     async with db.tx(me.tenant) as c:
         why_not = await _open(c, me, m, data)
     return [why_not] if why_not else []

@@ -100,7 +100,35 @@ async def one(c, me: Caller, id: int) -> dict | None:
         out |= {"keeper_id": kept.keeper, "people": [{"id": i, "name": n} for i, n in names.items()],
                 "categories": sorted({p.category for p in (await assets.profiles(c)).values() if p.category})}
     gone = next((x for x in await retired(c, me) if x["id"] == id), None)
+    out["documents"] = [{"name": f"{p['title']} paper", "file": p["file"]} for p in out["papers"]]
+    if me.role == "manager":                             # the bill and what is missing: admins only
+        money = out["money"]
+        out["documents"].insert(0, {"name": "Purchase bill", "file": money["bill"]})
+        out["glance"] = _glance(plate["bought"], today, len(done["open"]) + len(done["closed"]), money)
+        out["missing"] = [] if gone else _missing(money, out["documents"])
     return out | {"retired": gone} | ({"state": "Retired", "tone": "grey"} if gone else _state((await complaints.broken(c)).get(id), _lost(seen[0] if seen else None)))
+
+
+def _age(bought: date, today: date) -> str:
+    months = max(0, (today.year - bought.year) * 12 + today.month - bought.month - (today.day < bought.day))
+    years, rest = divmod(months, 12)
+    said = [f"{n} {word}{'' if n == 1 else 's'}" for n, word in ((years, "year"), (rest, "month")) if n]
+    return " ".join(said) or "Under a month"
+
+
+def _glance(bought: date | None, today: date, reports: int, money: dict) -> list[dict]:
+    """The facts that "repair or replace?" starts from. Figures only, no advice."""
+    price, repairs = money["price"], money["repairs"]
+    share = f"{round(100 * repairs / price)}% of the price" if price and repairs else ""
+    return [{"k": "Age", "v": _age(bought, today) if bought else "Purchase date not recorded"}, {"k": "Faults reported", "v": str(reports)},
+            {"k": "Paid for repairs", "amount": repairs, "v": share}]
+
+
+def _missing(money: dict, documents: list[dict]) -> list[str]:
+    """What an asset record should have and this one has not."""
+    wanted = (("purchase date", money["bought"]), ("price", money["price"] is not None), ("purchase bill", money["bill"]),
+              ("warranty or AMC paper", any(d["file"] for d in documents[1:])), ("model", money["model"]), ("serial number", money["serial"]))
+    return [name for name, there in wanted if not there]
 
 
 def _own(k: cover.Contract, papers: list[cover.Contract]) -> dict[str, date]:

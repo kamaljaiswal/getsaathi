@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback } from "react";
 import { Cost } from "@/components/Cost";
 import { Details } from "@/components/Details";
+import { Documents, Glance } from "@/components/Profile360";
 import { Nothing, PageHead, Row, Rows, Section, Tone } from "@/components/page";
 import { RepairCard } from "@/components/RepairCard";
 import { Shell } from "@/components/Shell";
@@ -37,6 +38,7 @@ function One() {
             <AlertDescription className="text-[15px] text-inherit">{a.retired ? "It is off the list. Its papers, repairs and costs are kept here." : a.why}</AlertDescription>
           </Alert>
         </div>
+        {a.glance && <Glance facts={a.glance} />}
         {!a.retired && (a.open.length > 0 || a.state !== "Working") && <Section title="Waiting for a repair">
           <Rows>
             {a.open.map((x) => <RepairCard key={x.id} x={x} on={on} here />)}
@@ -50,6 +52,7 @@ function One() {
             {!a.papers.length && <Rows><Nothing text="No warranty or AMC is on record." /></Rows>}
           </Section>
           <Details key={a.id} asset={a} on={on} />
+          <Documents files={a.documents} missing={a.missing} />
           </div>
           <Section title="History" sub={a.people ? undefined : "Of the repairs, only those you reported."}>
             <Rows>
