@@ -20,6 +20,7 @@ VENDOR, STAFF, OTHER = "911111111111", "919100000001", "919100000009"       # no
 def voice(site, monkeypatch):  # noqa: F811
     monkeypatch.setenv("VOICE_TOOL_KEY", "a stand-in key")
     monkeypatch.setenv("WHATSAPP_ALLOWED", f"{VENDOR},{STAFF}")
+    monkeypatch.setattr(voice_side, "SOONEST", 0)                               # the tests answer at once
 
 
 async def ring(b, tenant, number):
@@ -184,6 +185,32 @@ def test_a_vendor_names_a_day(voice, run):
             assert await logged(t, "complaints.visit") == 1
             await work_off()
             assert "FitWorld will come for Treadmill 3" in await last_to(t, "ravi") or "Treadmill 3" in await last_to(t, "suresh")
+    run(work())
+
+
+@pytest.mark.parametrize("tool, number, asked, kind", [
+    ("report", STAFF, {"machine": "treadmill 1", "problem": "belt is torn"}, "complaints.report"),
+    ("visit_day", VENDOR, {"day": "tomorrow", "at": "11 am"}, "complaints.visit")])
+def test_the_agent_cannot_say_yes_for_them(voice, run, monkeypatch, tool, number, asked, kind):
+    """A yes in the same breath as the question: nobody has heard it yet, so it is only asked again."""
+    async def work():
+        async with browser() as b:
+            t = await begin(b)
+            token = (await ring(b, t, number))["pass"]
+
+            async def tell(**said):
+                return (await b.post(f"/voice/{tool}", json={"pass": token} | asked | said, headers=KEY)).json()
+
+            monkeypatch.setattr(voice_side, "SOONEST", 5)
+            first = got = await tell()
+            assert first["say"].endswith("?") and first["draft"]
+            for _ in range(2):                                              # each time the wait starts anew
+                got = await tell(draft=got["draft"], yes="yes")
+                assert got["done"] is False and got["say"] == first["say"] and got["draft"]
+            assert await told(t) == [] and await logged(t, kind) == 0
+            now = voice_side.time.time()
+            monkeypatch.setattr(voice_side.time, "time", lambda: now + 6)
+            assert (await tell(draft=got["draft"], yes="yes"))["done"] is True and await logged(t, kind) == 1
     run(work())
 
 

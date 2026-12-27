@@ -7,7 +7,9 @@ from saathi.modules import assets, cover, vendors
 from saathi.modules.complaints import queries, rules
 
 
-ASKING = set("vendor ping ask tell call message contact inform please kindly them they to about for the it this that and repair repairs fix check come see look a is remind reminder again still yet him her ko bolo bol batao bata do karo kar".split())
+ASKING = set("""vendor ping ask tell call message contact inform please kindly them they to about for the it this that and repair repairs fix check come see look a is remind reminder again still yet him her ko bolo bol batao bata do karo kar
+connect reach arrange get send amc warranty company service can could you""".split())
+ANYBODY = set("the our a an my amc warranty vendor vendors company service repair guy guys person people man men them they".split())
 
 
 class AskVendor:
@@ -37,13 +39,17 @@ class AskVendor:
         d = await cover.decide(c, asset.id, x.part)
         covered = d.answer == "covered" and d.vendor and d.vendor.id == firm.id
         machine = f"{asset.name}, {asset.place}," if asset.place else asset.name
-        text = rules.to_vendor(firm.name, await queries.place(c), machine, x.problem, again=x.told_at is not None)
+        place = await queries.place(c)
+        text = rules.to_vendor(firm.name, place, machine, x.problem, again=x.told_at is not None)
         known = f"{asset.name} {asset.tag} {asset.place or ''} {firm.name} {x.problem}"         # they added nothing: no note is made up for them
         if _says_more(data.get("note", ""), known) and _says_more(data.get("said", data.get("note", "")), known):
             text += f" {me.name} adds: \"{rules.tidy(data['note'])}\"."
         cost = "" if covered else f" It is not under {firm.name}'s warranty or AMC, so they may charge."
-        return Ready(f"{asset.name}: {x.problem}.{cost} {firm.name} will get this message: \"{text.replace('"', "'")}\" Shall I send it?",
-                     data | {"asset": asset.id, "complaint": x.id, "firm": firm.id, "text": text})
+        whole, opening = (t.replace('"', "'") for t in (text, rules.hello(firm.name, place)))
+        warned = cost.replace(" It is", f"{asset.name} is", 1)       # for the ear: the thing is named once, and who we are is left out
+        short = f"{warned} {firm.name} will get this message: \"{whole.removeprefix(opening).strip()}\" Shall I send it?".strip()
+        return Ready(f"{asset.name}: {x.problem}.{cost} {firm.name} will get this message: \"{whole}\" Shall I send it?",
+                     data | {"asset": asset.id, "complaint": x.id, "firm": firm.id, "text": text, "short": short})
 
     async def read(self, c, me: Caller, data: dict, field: str, text: str) -> dict | None:
         if field == "asset":
@@ -61,6 +67,11 @@ class AskVendor:
                 Outbound(me.address, f"Done. I have written to {firm.name}.", about=about)]
 
 
+def names_nobody(vendor: str) -> bool:
+    """Only "the AMC vendor": then it is whoever has it, or had it last."""
+    return not set(split(vendor)) - ANYBODY
+
+
 def _says_more(note: str, names: str) -> bool:
     """Is there more in it than "ask them to repair it"? That the message says already."""
     return bool(set(split(note)) - ASKING - set(split(names)))
@@ -71,9 +82,8 @@ async def _firm(c, data: dict, x: queries.Complaint, asset: int):
     firms = await vendors.everyone(c)
     if data.get("firm"):
         return next((v for v in firms if v.id == data["firm"]), None)
-    said = data.get("vendor", "").strip().lower()
-    if said:
-        named = [v for v in firms if said in v.name.lower() or v.name.lower() in said]
-        return named[0] if len(named) == 1 else None
+    said = data.get("vendor", "").strip()
+    if said and not names_nobody(said):
+        return vendors.named(said, firms)
     last = x.vendor or next((k.vendor for k in await cover.papers(c, asset)), None)
     return next((v for v in firms if v.id == last), None)

@@ -7,6 +7,7 @@ saved waits a little before anybody is told, and another machine named in that t
 """
 import hashlib
 import re
+import time
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import Field
@@ -16,9 +17,9 @@ from agentkit.identity import Caller
 from agentkit.messages import Outbound
 from agentkit.module import Ask, Ready
 from agentkit.storage import db, outbox
-from saathi.app import voice_visit, words
+from saathi.app import voice_ask, voice_visit, words
 from saathi.app.phrases import WARNING
-from saathi.app.voice import ACTS, NOT_NOW, Said, named, ours, pass_key, spoken
+from saathi.app.voice import ACTS, NOT_NOW, Said, named, ours, pass_key, spoken, too_soon
 from saathi.modules import assets, complaints, people
 
 ASKS = 5 * 60                    # how long a yes may take
@@ -27,6 +28,7 @@ TWICE = "1 minute"               # a yes heard again within this is the same yes
 REPORT, CANCEL = ACTS["complaints.report"], ACTS["complaints.cancel"]
 router = APIRouter(prefix="/voice", dependencies=[Depends(ours)])
 router.include_router(voice_visit.router)
+router.include_router(voice_ask.router)
 
 
 class Fault(Said):
@@ -83,14 +85,15 @@ async def _report(said: Fault) -> dict:
             say = f"I do not find {said.machine}. {spoken(ready)}" if unknown and isinstance(ready, Ask) else spoken(ready)
             # the agent reads only these words: after a yes, or a name we do not know, it must hear that nothing is done
             return {"done": False, "say": _instead(wrong, f"Nothing is saved yet. {say}" if unknown or agreed else say), "draft": ""}
-        if not slip or slip["asked"] != _mark(ready.summary):       # not asked yet, or things have changed since
-            token = passes.make(_slip_key(), ASKS, t=who["t"], i=who["i"], data=data, asked=_mark(ready.summary))
+        if not slip or slip["asked"] != _mark(ready.summary) or too_soon(slip):       # not asked yet, or things have changed since
+            token = passes.make(_slip_key(), ASKS, t=who["t"], i=who["i"], data=data, asked=_mark(ready.summary), at=time.time())
             return {"done": False, "say": _instead(wrong, _short(ready, await assets.everything(c))), "draft": token}
         out = await REPORT.apply(c, me, ready.data)
         source, new = f"voice:{slip['asked']}:{said.draft[-24:]}", ready.data["do"] == "report"
         await outbox.put(c, me.tenant, source, out, after=HOLD if new else 0)
         await db.log(c, me, REPORT.name, by="voice", **({"source": source, "complaint": out[0].about["complaint"]} if new else {}))
-    say = next((o.text for o in out if o.to == me.address), "Done.")
+        silent = not new and any(x.id == ready.data["complaint"] and x.status == "open" for x in await complaints.open_on(c, ready.data["asset"]))
+    say = next((o.text for o in out if o.to == me.address), "Done.") + (" No vendor has been told yet." if silent else "")
     return {"done": True, "say": _about(ready.data["name"], say) if new else say, "draft": ""}
 
 

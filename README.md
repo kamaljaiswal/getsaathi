@@ -342,12 +342,14 @@ The numbers are kept in a Postgres column and compared in the app; there is no v
 <summary><b>How voice calls stay safe</b></summary>
 <br/>
 
-Staff and managers can ask what is on record and report a fault by talking. A vendor can name a day, say they cannot come, or say the number is wrong. It runs on a Sarvam voice agent, set up as in [voice/AGENT.md](voice/AGENT.md).
+Staff and managers can ask what is on record and report a fault by talking. A manager can also have a vendor asked to repair it. A vendor can name a day, say they cannot come, or say the number is wrong. It runs on a Sarvam voice agent, set up as in [voice/AGENT.md](voice/AGENT.md).
 
 - **Who is calling comes from our records,** from the phone number or the chat the call button was pressed in, never from what is said.
 - **The agent has a few narrow tools,** each needing our key. After the first, each also needs a short-lived signed pass for that one caller.
 - **A new fault takes two steps.** The server first returns the question to ask and saves nothing. It saves only on a second call that carries that question's signed slip and a yes.
-- **A vendor's visit day takes the same two steps.** The server works out the day and hour and returns the question; it saves only with that question's signed slip and a yes. "I cannot come" is still saved in one step. Every voice save is logged.
+- **A vendor's visit day takes the same two steps.** The server works out the day and hour and returns the question; it saves only with that question's signed slip and a yes. "I cannot come" is still saved in one step.
+- **Asking a vendor takes the same two steps.** The manager hears the message, and it is sent only with that question's signed slip and a yes.
+- **The agent cannot say yes for anybody.** A yes that comes within five seconds of its question is not taken: the question is put again. Every voice save is logged.
 
 </details>
 

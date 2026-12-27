@@ -4,6 +4,7 @@ It proves itself with our key. Who is on the line comes from the phone number, n
 tool then takes only the pass made here. A vendor can answer about their own repairs and nothing else.
 """
 import hmac
+import time
 import uuid
 from dataclasses import replace
 
@@ -23,6 +24,7 @@ from saathi.modules import assets, complaints, cover, people, vendors
 
 LIVES = 30 * 60                  # one call, with room to spare
 NOBODY = {"role": "unknown", "say": "I do not know this number. Please ask your manager to add you.", "greeting": PLAIN}
+SOONEST = 5                      # seconds: a yes before this is the agent's own, for nobody has heard the question yet
 NOT_NOW = "I cannot do that on this call."
 ACTS = {a.name: a for a in complaints.MODULE.actions}
 
@@ -72,6 +74,11 @@ async def caller(who: Ringing) -> dict:
 def pass_key() -> str:
     """Ours and this server's own, so a pass made on one server means nothing on another."""
     return f"{settings().voice_tool_key}:{settings().signin_key}"
+
+
+def too_soon(slip: dict) -> bool:
+    """The agent once asked and said yes in one breath. Then the question is put again, and its time starts anew."""
+    return time.time() - slip.get("at", 0) < SOONEST
 
 
 def _known(me: Caller, jobs: list[str]) -> dict:

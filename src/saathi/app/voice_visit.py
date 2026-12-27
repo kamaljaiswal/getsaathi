@@ -4,6 +4,7 @@ Two steps, held by the server and not by the agent: the first works out the day 
 question with a slip for it; only that slip and a yes save it. The rules are the chat's own.
 """
 import hashlib
+import time
 
 from fastapi import APIRouter
 from pydantic import Field
@@ -12,7 +13,7 @@ from agentkit import passes
 from agentkit.module import Ready
 from agentkit.storage import db
 from saathi.app import words
-from saathi.app.voice import ACTS, Said, _send, _vendor, _who, named, pass_key, spoken
+from saathi.app.voice import ACTS, Said, _send, _vendor, _who, named, pass_key, spoken, too_soon
 from saathi.modules import complaints
 
 ASKS = 5 * 60                    # how long a yes may take
@@ -56,8 +57,8 @@ async def visit_day(said: Day) -> dict:
         if not isinstance(ready, Ready):
             return {"done": False, "say": spoken(ready), "draft": ""}
         mark = hashlib.sha256(ready.summary.encode()).hexdigest()[:16]
-        if not same or slip["asked"] != mark:                    # not asked yet, or things have changed since
-            token = passes.make(_slip_key(), ASKS, t=who["t"], i=who["i"], data=ready.data, asked=mark)
+        if not same or slip["asked"] != mark or too_soon(slip):                    # not asked yet, or things have changed since
+            token = passes.make(_slip_key(), ASKS, t=who["t"], i=who["i"], data=ready.data, asked=mark, at=time.time())
             return {"done": False, "say": ready.summary, "draft": token}
         await _send(c, me, await VISIT.apply(c, me, ready.data))
         await db.log(c, me, VISIT.name, by="voice", complaint=ready.data["complaint"])
