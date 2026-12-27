@@ -117,7 +117,7 @@ def test_a_yes_is_only_for_what_was_asked(call):
 def test_what_cannot_be_sent_is_said(call):
     async def work(x):
         assert (await x.ask(machine="treadmill 1", vendor="Fitwell"))["say"] == (
-            "No vendor was told yet. I do not find Fitwell. Which vendor shall I ask to repair Treadmill 1? FitWorld or CoolCare?")
+            "No vendor was told yet. I do not find Fitwell. Which vendor shall I ask to repair Treadmill 1? FitWorld, CoolCare or BikeMitra?")
         assert (await x.ask(machine="treadmill 2"))["say"].startswith("No vendor was told yet. Nothing about Treadmill 2 waits for a vendor.")
         await make(x.t, "update vendor set messages_ok_at = null where name = 'FitWorld'")
         got = await x.ask(machine="treadmill 1")

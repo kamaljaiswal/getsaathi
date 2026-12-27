@@ -7,7 +7,7 @@ from agentkit.identity import Caller
 from agentkit.storage import db
 from saathi.modules.complaints import rules
 
-FIELDS = "id, asset, problem, part, raised_by, also, vendor, contract, covered, status, visit_day, visit_time, amount, created_at, told_at, closed_at, quote, quote_ok"
+FIELDS = "id, asset, problem, part, raised_by, also, vendor, contract, covered, status, visit_day, visit_time, amount, created_at, told_at, closed_at, quote, quote_ok, nudged_at, silent_at, urgent"
 
 
 @dataclass(frozen=True)
@@ -30,6 +30,9 @@ class Complaint:
     closed_at: datetime | None
     quote: Decimal | None        # what the vendor asks for it
     quote_ok: bool | None        # did a manager agree? None: not answered
+    nudged_at: datetime | None = None    # when a silent vendor was reminded
+    silent_at: datetime | None = None    # when the managers heard of it
+    urgent: bool = False
 
 
 async def open_on(c, asset: int) -> list[Complaint]:
@@ -72,10 +75,10 @@ async def spent(c, me: Caller) -> dict[int, Decimal]:
 
 
 async def add(c, me: Caller, data: dict) -> int:
-    row = await db.one(c, """insert into complaint (tenant, asset, problem, part, raised_by, vendor, contract, covered, status, told_at)
-        values (%s, %s, %s, %s, %s, %s, %s, %s, %s, case when %s then now() end) returning id""",
+    row = await db.one(c, """insert into complaint (tenant, asset, problem, part, raised_by, vendor, contract, covered, status, urgent, told_at)
+        values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, case when %s then now() end) returning id""",
                        me.tenant, data["asset"], data["problem"], data["part"] or None, me.id, data["vendor"], data["contract"],
-                       data["covered"], "told" if data["tell"] else "open", data["tell"])
+                       data["covered"], "told" if data["tell"] else "open", bool(data.get("urgent")), data["tell"])
     return row["id"]
 
 
@@ -83,6 +86,30 @@ async def waiting(c, vendor: int) -> list[Complaint]:
     """What this vendor was asked to repair and has not finished, oldest first."""
     found = await db.rows(c, f"select {FIELDS} from complaint where vendor = %s and status in ('told', 'visit') order by id", vendor)
     return [_complaint(r) for r in found]
+
+
+async def no_day_yet(c) -> list[Complaint]:
+    """With a vendor who owes us a day, and the managers do not know. A price that waits for a manager is not the vendor's delay."""
+    found = await db.rows(c, f"select {FIELDS} from complaint where status = 'told' and silent_at is null"
+                             " and not (quote is not null and quote_ok is null) order by id for update")
+    return [_complaint(r) for r in found]
+
+
+async def nudged(c, id: int) -> None:
+    await c.execute("update complaint set nudged_at = now() where id = %s", (id,))
+
+
+async def silent(c, id: int) -> None:
+    await c.execute("update complaint set silent_at = now() where id = %s", (id,))
+
+
+async def hurry(c, id: int) -> None:
+    await c.execute("update complaint set urgent = true where id = %s", (id,))
+
+
+async def repaired_by(c, asset: int) -> list[int]:
+    """The vendors who repaired it, the last one first."""
+    return [r["vendor"] for r in await db.rows(c, "select vendor from complaint where asset = %s and status = 'closed' and vendor is not null order by closed_at desc", asset)]
 
 
 async def unfinished(c, me: Caller) -> list[Complaint]:
@@ -98,8 +125,9 @@ async def move(c, x: Complaint, to: str, visit_day: date | None = None, visit_ti
         raise ValueError(f"a complaint cannot go from {x.status} to {to}")
     await c.execute("""update complaint set status = %s, visit_day = coalesce(%s, visit_day),
         visit_time = case when %s then %s else visit_time end, amount = coalesce(%s::numeric, amount),
-        told_at = case when %s = 'told' then now() else told_at end, closed_at = case when %s = 'closed' then now() end where id = %s""",
-                    (to, visit_day, visit_day is not None, visit_time, amount, to, to, x.id))
+        told_at = case when %s = 'told' then now() else told_at end, nudged_at = case when %s <> 'told' then nudged_at end,
+        silent_at = case when %s <> 'told' then silent_at end, closed_at = case when %s = 'closed' then now() end where id = %s""",
+                    (to, visit_day, visit_day is not None, visit_time, amount, to, to, to, to, x.id))
 
 
 def stamp(x: Complaint) -> str:

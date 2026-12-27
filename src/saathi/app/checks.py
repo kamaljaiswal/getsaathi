@@ -16,7 +16,7 @@ from agentkit import drafts
 from agentkit.identity import Caller
 from agentkit.messages import Inbound
 from agentkit.storage import db
-from saathi.app import words
+from saathi.app import alarm, words
 from saathi.app.home import question
 from saathi.app.panel import FIRST
 from saathi.app.repairs import zone
@@ -112,7 +112,7 @@ async def mark(id: int, asset: int, seen: Seen, request: Request, who: Caller = 
     note = plain(seen.note, asks, 2) if asks else None
     who = replace(who, turn=f"panel-{uuid.uuid4().hex}", said=note or "", language="en")
     if seen.found == "damaged" and words.danger(note):
-        await request.app.state.talk.warn(who, Inbound(who.turn, who.address, "text", note))
+        await alarm.warn(who, Inbound(who.turn, who.address, "text", note))
     async with db.tx(who.tenant) as c:
         if not await checks.line(c, id, asset):
             raise HTTPException(404, NOT_HERE)

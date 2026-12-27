@@ -8,7 +8,7 @@ from agentkit import quiet
 from agentkit.channels.web import Web
 from agentkit.channels.whatsapp import NAME, WhatsApp
 from agentkit.storage import db
-from saathi.app import aloud, calls, checks, costs, front, guidance, notes, panel, reports, signin, team, voice, voice_report, web, webhook, wiring
+from saathi.app import aloud, calls, checks, costs, front, guidance, later, notes, panel, reports, signin, team, voice, voice_report, web, webhook, wiring
 from saathi.app.limits import BodyLimit
 from saathi.app.settings import settings
 
@@ -45,6 +45,7 @@ app.include_router(voice_report.router)
 app.include_router(calls.router)
 app.include_router(notes.router)
 app.include_router(aloud.router)
+app.include_router(later.router)
 app.include_router(front.router)
 
 

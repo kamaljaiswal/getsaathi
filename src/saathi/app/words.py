@@ -2,7 +2,7 @@
 import re
 import unicodedata
 
-from saathi.app import tongues
+from saathi.app import peril, tongues
 
 THUMBS_UP, THUMBS_DOWN = {"👍", "👌", "✅"}, {"👎", "❌"}
 
@@ -170,7 +170,7 @@ def in_own_letters(text: str) -> bool:
 
 def danger(text: str) -> bool:
     text = unicodedata.normalize("NFC", text)
-    return bool(DANGER.search(text) or DANGER_NATIVE.search(text))
+    return bool(DANGER.search(text) or DANGER_NATIVE.search(text) or peril.special(text))
 
 
 def asks_if_safe(text: str) -> bool:

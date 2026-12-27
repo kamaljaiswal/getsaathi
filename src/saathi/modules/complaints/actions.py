@@ -33,7 +33,7 @@ class ReportFault:
         part = data.get("part") or ""
         if part.lower() not in problem.lower():
             problem = f"{problem} ({part})"
-        base = {k: data[k] for k in ("words", "said", "told", "chosen") if k in data} | {
+        base = {k: data[k] for k in ("words", "said", "told", "chosen", "urgent") if k in data} | {
             "asset": asset.id, "problem": problem, "part": part}
         before = [x for x in await queries.open_on(c, asset.id) if x.status != "fixed"]      # broken again is a new report
         for one in before:
@@ -42,6 +42,7 @@ class ReportFault:
         return await self._new(c, base, name, others, before[0] if before else None, there)
 
     async def _again(self, c, me: Caller, base: dict, before: queries.Complaint, name: str, others: list[Caller], there: str) -> Ready:
+        hurry = " that it is urgent" if base.get("urgent") else ""
         what = f"already reported this ({name}: {before.problem})."
         base |= {"complaint": before.id, "name": name, "all": rules.together(before.problem, base["problem"])}
         vendor = await vendors.get(c, before.vendor) if before.vendor and before.status == "open" else None
@@ -50,8 +51,8 @@ class ReportFault:
             return Ready(f"{who} {what} {there + " " if there else ""}{vendor.name} did not get my message. Shall I try again?", base | {"do": "again", "vendor": vendor.id})
         if me.id != before.raised_by and me.id not in before.also:
             who = await people.get(c, before.raised_by)
-            return Ready(f"{who.name} {what} Shall I add you to it?", base | {"do": "join"})
-        ask = f"Shall I remind {rules.names([m.name for m in others])}?" if others else "Shall I note that it is still not repaired?"
+            return Ready(f"{who.name} {what} Shall I add you to it{', and say that it is urgent' if base.get('urgent') else ''}?", base | {"do": "join"})
+        ask = f"Shall I {'tell' if hurry else 'remind'} {rules.names([m.name for m in others])}{hurry}?" if others else "Shall I note that it is still not repaired?"
         return Ready(f"You {what} {ask}", base | {"do": "remind"})
 
     async def _new(self, c, base: dict, name: str, others: list[Caller], before: queries.Complaint | None, there: str) -> Ask | Ready:
@@ -62,12 +63,13 @@ class ReportFault:
         vendor = d.vendor if d.answer in ("covered", "unsure") else None
         tell = bool(vendor and vendor.messages_ok and vendor.address)
         told = rules.names([m.name for m in others]) if others else ""
+        hurry = " that it is urgent" if base.get("urgent") else ""
         if tell:
-            ask = f"Shall I tell {vendor.name}?"
+            ask = f"Shall I tell {vendor.name}{hurry}?"
         else:
             if vendor:
                 says += f" {vendor.name} has not agreed to get messages from me, so please call them."
-            ask = f"Shall I note this fault and tell {told}?" if told else "Shall I note this fault?"
+            ask = f"Shall I note this fault{hurry and ' as urgent'} and tell {told}?" if told else f"Shall I note this fault{hurry and ' as urgent'}?"
         also = f" This is apart from what is already reported: {before.problem}." if before else ""
         return Ready(" ".join(x for x in (f"{name}: {base['problem']}.{also}", there, says, ask) if x), base | {
             "do": "report", "part": part, "name": name, "says": says, "tell": tell, "vendor": vendor.id if vendor else None,
@@ -91,25 +93,28 @@ class ReportFault:
         about, name = {"complaint": data.get("complaint")}, data.get("name")
         if "all" in data:
             await queries.describe(c, data["complaint"], data["all"])
+        if data.get("urgent") and data.get("complaint"):
+            await queries.hurry(c, data["complaint"])
+        urgent = " It is urgent." if data.get("urgent") else ""
         if data["do"] == "again":
             await queries.move(c, await queries.get(c, data["complaint"]), "told")
             vendor = await vendors.get(c, data["vendor"])
-            return [await to_vendor(c, vendor, data["asset"], data["all"], about), Outbound(me.address, f"Done. I have told {vendor.name}.", about=about)]
+            return [await to_vendor(c, vendor, data["asset"], data["all"], about, bool(urgent)), Outbound(me.address, f"Done. I have told {vendor.name}.", about=about)]
         if data["do"] == "join":
             await queries.join(c, me, data["complaint"])
-            line = f"{me.name} also reported {name}: {data['problem']}."
+            line = f"{me.name} also reported {name}: {data['problem']}.{urgent}"
             return [Outbound(me.address, "Done. I have added you to it.", about=about), *(Outbound(m.address, line, about=about) for m in others)]
         if data["do"] == "remind":
             await db.log(c, me, "complaints.remind", complaint=data["complaint"])
             done = f"I have reminded {rules.names([m.name for m in others])}." if others else "I have noted it."
-            line = f"{me.name} says that {name} is still not repaired: {data['problem']}."
+            line = f"{me.name} says that {name} is still not repaired: {data['problem']}.{urgent}"
             return [Outbound(me.address, f"Done. {done}", about=about), *(Outbound(m.address, line, about=about) for m in others)]
 
         about = {"complaint": await queries.add(c, me, data)}
         vendor = await vendors.get(c, data["vendor"]) if data["vendor"] else None
         out = []
         if data["tell"]:
-            out.append(await to_vendor(c, vendor, data["asset"], data["problem"], about))
+            out.append(await to_vendor(c, vendor, data["asset"], data["problem"], about, bool(urgent)))
             done = result = f"I have told {vendor.name}."
         else:
             done = f"I have noted the fault{' and told ' + rules.names([m.name for m in others]) if others else ''}."
@@ -120,7 +125,7 @@ class ReportFault:
             if not vendor:                               # a vendor who gets no messages is named in `says` already
                 result += f" {step}"
         out.append(Outbound(me.address, f"Done. {done}", about=about))
-        return out + [Outbound(m.address, f"{me.name} reported a fault. {name}: {data['problem']}. {result}", about=about) for m in others]
+        return out + [Outbound(m.address, f"{me.name} reported a fault. {name}: {data['problem']}.{urgent} {result}", about=about) for m in others]
 
 
 async def next_step(c, asset: int) -> str:
@@ -134,10 +139,10 @@ async def next_step(c, asset: int) -> str:
     return "No vendor has been told yet, and I cannot write to any. Please call one, and tell me when it is repaired."
 
 
-async def to_vendor(c, vendor, asset: int, problem: str, about: dict) -> Outbound:
+async def to_vendor(c, vendor, asset: int, problem: str, about: dict, urgent: bool = False) -> Outbound:
     asset = await assets.get(c, asset)
     machine = f"{asset.name}, {asset.place}," if asset.place else asset.name
-    return Outbound(vendor.address, rules.to_vendor(vendor.name, await queries.place(c), machine, problem), about={**about, "request": True})
+    return Outbound(vendor.address, rules.to_vendor(vendor.name, await queries.place(c), machine, problem, urgent=urgent), about={**about, "request": True})
 
 
 async def not_told(c, message: Outbound, certain: bool) -> list[Outbound]:

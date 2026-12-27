@@ -8,7 +8,7 @@ from saathi.modules.complaints import queries, rules
 
 
 ASKING = set("""vendor ping ask tell call message contact inform please kindly them they to about for the it this that and repair repairs fix check come see look a is remind reminder again still yet him her ko bolo bol batao bata do karo kar
-connect reach arrange get send amc warranty company service can could you""".split())
+urgent urgently asap mark make set connect reach arrange get send amc warranty company service can could you""".split())
 ANYBODY = set("the our a an my amc warranty vendor vendors company service repair guy guys person people man men them they".split())
 
 
@@ -29,6 +29,10 @@ class AskVendor:
             found = offered
         asset = found[0]
         x = waiting.get(asset.id)
+        if "as" in data:                                 # we offered this ourselves: is it still so?
+            x = await queries.get(c, data["complaint"])
+            if not x or queries.stamp(x) != data["as"]:
+                return Gone(f"That has changed since I asked, so I have not written to anybody about {asset.name}.")
         if not x:
             return Gone(f"Nothing about {asset.name} waits for a vendor. If it is broken, tell me what is wrong first.")
         firm = await _firm(c, data, x, asset.id)
@@ -39,8 +43,8 @@ class AskVendor:
         d = await cover.decide(c, asset.id, x.part)
         covered = d.answer == "covered" and d.vendor and d.vendor.id == firm.id
         machine = f"{asset.name}, {asset.place}," if asset.place else asset.name
-        place = await queries.place(c)
-        text = rules.to_vendor(firm.name, place, machine, x.problem, again=x.told_at is not None)
+        place, urgent = await queries.place(c), x.urgent or bool(data.get("urgent"))
+        text = rules.to_vendor(firm.name, place, machine, x.problem, again=x.told_at is not None and x.vendor == firm.id, urgent=urgent)
         known = f"{asset.name} {asset.tag} {asset.place or ''} {firm.name} {x.problem}"         # they added nothing: no note is made up for them
         if _says_more(data.get("note", ""), known) and _says_more(data.get("said", data.get("note", "")), known):
             text += f" {me.name} adds: \"{rules.tidy(data['note'])}\"."
@@ -61,6 +65,8 @@ class AskVendor:
     async def apply(self, c, me: Caller, data: dict) -> list[Outbound]:
         about = {"complaint": data["complaint"]}
         await queries.move(c, await queries.get(c, data["complaint"]), "told")
+        if data.get("urgent"):
+            await queries.hurry(c, data["complaint"])
         await queries.give_to(c, data["complaint"], data["firm"])
         firm = await vendors.get(c, data["firm"])
         return [Outbound(firm.address, data["text"], about={**about, "request": True}),

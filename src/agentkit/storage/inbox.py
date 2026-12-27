@@ -1,6 +1,7 @@
 """Messages that came in. Kept before they are answered, so a restart loses none."""
 import logging
 from dataclasses import asdict
+from datetime import datetime
 from typing import Awaitable, Callable
 
 from psycopg.types.json import Jsonb
@@ -33,6 +34,12 @@ async def idle() -> bool:
     """Nothing is waiting or being handled."""
     async with db.tx() as c:
         return await db.one(c, "select 1 from inbound where processed_at is null limit 1") is None
+
+
+async def last_word(c, sender: str) -> datetime | None:
+    """When they last wrote to this place. One number may work for several: a message belongs to the place that answered it."""
+    return (await db.one(c, "select max(i.created_at) as at from inbound i where i.sender = %s and exists (select 1 from outbound o"
+                            " where o.source = i.id and o.tenant = current_setting('app.tenant')::int)", sender))["at"]
 
 
 async def run_one(handle: Callable[[Inbound], Awaitable[list[Outbound]]], real: bool = False) -> bool:

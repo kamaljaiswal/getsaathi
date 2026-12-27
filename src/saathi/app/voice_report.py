@@ -17,8 +17,7 @@ from agentkit.identity import Caller
 from agentkit.messages import Outbound
 from agentkit.module import Ask, Ready
 from agentkit.storage import db, outbox
-from saathi.app import voice_ask, voice_visit, words
-from saathi.app.phrases import WARNING
+from saathi.app import peril, voice_ask, voice_visit, words
 from saathi.app.voice import ACTS, NOT_NOW, Said, named, ours, pass_key, spoken, too_soon
 from saathi.modules import assets, complaints, people
 
@@ -42,7 +41,7 @@ class Fault(Said):
 async def report(said: Fault) -> dict:
     """Danger comes first: the warning is said, and the managers hear at once, whether or not it is saved."""
     reply = await _report(said)
-    return reply | {"say": f"{WARNING} {reply['say']}"} if words.danger(said.problem) else reply
+    return reply | {"say": f"{peril.warning(said.problem)} {reply['say']}"} if words.danger(said.problem) else reply
 
 
 async def _report(said: Fault) -> dict:
@@ -59,7 +58,7 @@ async def _report(said: Fault) -> dict:
         me = await people.get(c, who["i"])
         if words.danger(said.problem):
             await _alarm(c, me, said.problem)
-        data = slip["data"] if slip else {"words": said.machine, "said": "", "problem": said.problem}
+        data = slip["data"] if slip else {"words": said.machine, "said": "", "problem": said.problem} | ({"urgent": True} if complaints.urgent(said.problem) else {})
         await c.execute("select pg_advisory_xact_lock(hashtext(%s))", (f"voice:report:{me.tenant}:{me.id}",))      # two yeses may come at once
         last = await _last(c, me)
         if agreed and (say := await _again(c, me, said, slip, last)):
@@ -168,7 +167,7 @@ async def _alarm(c, me: Caller, problem: str) -> None:
     await c.execute("select pg_advisory_xact_lock(hashtext(%s))", (source,))
     if await db.one(c, "select 1 as sent from outbound where source = %s limit 1", source):
         return
-    text = f"{me.name} spoke on a call about a possible danger: \"{problem}\". I asked them to stop using it and keep people away. Please check now."
+    text = f"{me.name} spoke on a call about a possible danger: \"{problem}\". {peril.alarm(problem)} Please check now."
     await outbox.put(c, me.tenant, source, [Outbound(m.address, text) for m in await people.managers(c) if m.id != me.id], urgent=True)
 
 

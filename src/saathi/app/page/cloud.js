@@ -13,7 +13,7 @@ const WORDS = [
   ["AC", "thing", 4, "The hall AC is not cooling", "Knows which AC, and who covers it. The vendor hears about it after a yes."],
   ["warranty", "paper", 5, "A photo of the warranty card", "Reads the card and keeps the dates, the parts and what is left out."],
   ["lift", "thing", 4, "When will they come for the lift?", "Tells you the day that the vendor gave."],
-  ["no reply", "wrong", 4, "They have not answered. Remind them", "Writes a reminder with every detail. It goes out after your yes."],
+  ["no reply", "wrong", 4, "When will they come at last?", "After four hours without a day, the vendor is reminded by itself. If still no day comes, you hear of it and can ask somebody else."],
   ["AMC", "paper", 5, "Nobody writes anything", "30, 7 and 1 days before a yearly contract ends, you are asked if the vendor should be told."],
   ["smoke", "wrong", 4, "There is smoke from the pump", "Warns at once: stop using it, and keep people away. The admin is told too."],
   ["history", "paper", 4, "What has happened to the lift so far?", "Tells its story: when it was bought, every repair and its cover. An admin also hears what it cost."],

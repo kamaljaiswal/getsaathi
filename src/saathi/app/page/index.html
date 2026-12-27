@@ -13,7 +13,8 @@
   <header class="top">
     <div class="brand"><span class="face"><img src="/page/mark.svg" alt=""></span><div><strong>Asset Saathi</strong><small>All your assets, on WhatsApp and by call</small></div></div>
     <nav aria-label="Asset Saathi">
-      <a href="https://youtu.be/WiSCEqj4toI" target="_blank" rel="noopener">Watch the real test</a>
+      <a href="#about">About</a>
+      <a href="https://youtu.be/WiSCEqj4toI" target="_blank" rel="noopener" aria-label="Watch the real test">Watch <span class="long">the real</span> test</a>
       <button type="button" id="panel" class="pill">Admin panel</button>
       <a href="/admin/signin/" class="pill full">Sign in</a>
     </nav>
@@ -21,42 +22,28 @@
   <div class="hero">
     <div>
       <h1><span>Every Asset.</span> <span>Every Task.</span> <span>Taken Care Of.</span></h1>
-      <p class="lead what"><b>Asset Saathi looks after the things your business owns, from the day you buy them to the day they go:</b> records, warranties, contracts, repairs, vendors, checks and costs.</p>
-      <p class="lead">People send a message, a photo or a voice note on WhatsApp, or talk on a call, in their own language. AI agents do the work, and you see it all in the admin panel.</p>
-      <p class="lead">“Saathi” is Hindi for companion.</p>
-      <a class="pill full big" href="#play">Try the simulation</a>
+      <p class="lead">Asset Saathi looks after everything your business owns. Staff and vendors write on WhatsApp or call, in their own language. AI agents get the repair done, and ask you first. Try it: you play everybody.</p>
     </div>
-    <div class="cloud">
-      <h2>Tap a word. What does Asset Saathi do?</h2>
-      <div id="words" class="words"></div>
-      <div id="answer" class="answer"></div>
-      <p class="key"><span class="thing">Things and people</span> <span class="paper">Records and money</span> <span class="wrong">What goes wrong</span></p>
-    </div>
+    <button type="button" id="start" class="pill full big">Start</button>
   </div>
 </div></div>
 
-<section class="band tint" id="story"><div class="wide">
-  <div class="ask"><p class="sort" id="sort"></p><div class="tools"><label for="places" id="which">Choose a place</label><select id="places" hidden></select></div></div>
-  <h2 id="title"></h2>
-  <div class="two">
-    <div><p class="tale" id="tale"></p><h3>How it goes without Asset Saathi</h3><ul id="trouble" class="trouble"></ul></div>
-    <div><h3>The people in this story</h3><dl id="cast" class="cast"></dl></div>
-  </div>
-</div></section>
-
-<div class="scene" id="play"><div class="wide">
+<div class="scene" id="play" data-show="left"><div class="wide">
   <div class="ask">
-    <div><p class="sort">Simulation</p><h2 id="question"></h2></div>
-    <button type="button" id="reset" class="pill thin">Start again</button>
+    <button type="button" id="leave" class="cross" aria-label="Leave the simulation" title="Leave the simulation">&times;</button>
+    <h2 id="now"></h2>
+    <div class="tools"><label for="places" id="which">Place</label><select id="places" hidden></select>
+      <button type="button" id="more" class="pill thin" aria-expanded="false" aria-controls="picker">More situations</button>
+      <button type="button" id="reset" class="pill thin">Start again</button></div>
   </div>
-  <p class="lead">Choose what happened, then tap the glowing button in the phone. You play everybody, also the vendor. The AI agents really answer, so give them a few seconds.</p>
-  <div id="scenes" class="scenes"></div>
+  <div id="picker"><p id="question" class="sort"></p><div id="scenes" class="scenes"></div></div>
   <p id="tell" class="tell" aria-live="polite"></p>
+  <div id="tabs" class="tabs" role="group" aria-label="What to look at"></div>
   <main class="stage">
     <section id="left" class="side"></section>
     <div class="wire" aria-hidden="true"><svg viewBox="0 0 44 40"><path class="flow" d="M2 20h32"/><path d="M30 11l10 9-10 9"/></svg></div>
-    <section class="side" aria-label="Inside Asset Saathi">
-      <header class="owner"><span class="face"><img src="/page/mark.svg" alt=""></span><div><strong>Inside Asset Saathi</strong><small>Who does what, as it happens</small></div><button type="button" id="depth" class="pill thin" aria-pressed="false">Show technical names</button></header>
+    <section id="middle" class="side" aria-label="Inside Asset Saathi">
+      <header class="owner"><span class="face"><img src="/page/mark.svg" alt=""></span><div><strong>Inside Asset Saathi</strong><small>What it does, step by step</small></div><button type="button" id="depth" class="pill thin" aria-pressed="false">Show all details</button></header>
       <div id="inside" class="inside" tabindex="0"></div>
     </section>
     <div class="wire" aria-hidden="true"><svg viewBox="0 0 44 40"><path class="flow" d="M2 20h32"/><path d="M30 11l10 9-10 9"/></svg></div>
@@ -65,6 +52,44 @@
   <section id="over" class="over" aria-label="The same thing by hand" hidden></section>
   <p class="small">The place, its people and its data are made up, and nothing reaches a real phone. Please do not write anything private. Your copy is deleted after 24 hours. <span id="left-over"></span></p>
 </div></div>
+
+<section class="band" id="about"><div class="wide">
+  <h2>What is Asset Saathi?</h2>
+  <div class="two">
+    <div class="about">
+      <p><b>Asset Saathi looks after the things your business owns, from the day you buy them to the day they go:</b> records, warranties, contracts, repairs, vendors, checks and costs.</p>
+      <ol class="how">
+        <li><b>One message.</b> Your staff write, speak or send a photo on WhatsApp, or call.</li>
+        <li><b>Your yes.</b> AI agents find the asset and who has to repair it. Then they ask you.</li>
+        <li><b>The vendor is told.</b> If no answer comes, the vendor is reminded. You see it all in the admin panel.</li>
+      </ol>
+      <p>“Saathi” is Hindi for companion.</p>
+    </div>
+    <div class="cloud">
+      <h2>Tap a word. What does Asset Saathi do?</h2>
+      <div id="words" class="words"></div>
+      <div id="answer" class="answer"></div>
+      <p class="key"><span class="thing">Things and people</span> <span class="paper">Records and money</span> <span class="wrong">What goes wrong</span></p>
+    </div>
+  </div>
+  <h3 class="heard">Have you heard one of these?</h3>
+  <dl class="sayings">
+    <div><dt>Shop</dt><dd>“Freezer stopped last night. <b>We found out this morning.”</b></dd></div>
+    <div><dt>Clinic</dt><dd>The patient is ready. <b>The X-ray machine is not.</b></dd></div>
+    <div><dt>Factory</dt><dd>“The line is down. <b>Is this under AMC?”</b></dd></div>
+    <div><dt>Office</dt><dd>“They left in March. <b>Who has the computer?”</b></dd></div>
+    <div><dt>Fitness centre</dt><dd>“Out of order.” <b>Since when?</b></dd></div>
+  </dl>
+</div></section>
+
+<section class="band tint" id="story"><div class="wide">
+  <p class="sort" id="sort"></p>
+  <h2 id="title"></h2>
+  <div class="two">
+    <div><p class="tale" id="tale"></p><h3>How it goes without Asset Saathi</h3><ul id="trouble" class="trouble"></ul></div>
+    <div><h3>The people in this story</h3><dl id="cast" class="cast"></dl></div>
+  </div>
+</div></section>
 
 <section class="band tint"><div class="wide">
   <h2>It works on real phones too</h2>
@@ -135,6 +160,7 @@
       <li><strong>A person says yes</strong><span>In a chat, a draft is saved and sent only after that</span></li>
       <li><strong>Code decides who pays</strong><span>Warranty first, then the yearly contract. Never the model</span></li>
       <li><strong>No false “done”</strong><span>If an agent claims that something is done or safe and it is not known, those words are not sent</span></li>
+      <li><strong>Numbers are checked</strong><span>In a chat, a number or date that no tool gave is not sent. The agent gets one more try to put it right</span></li>
       <li><strong>Reports are checked</strong><span>A number that our code did not give stops a report before anybody sees it</span></li>
     </ul><p class="here"></p></div>
     </div>
@@ -168,6 +194,7 @@
 <script src="/page/report.js" defer></script>
 <script src="/page/scene.js" defer></script>
 <script src="/page/app.js" defer></script>
+<script src="/page/play.js" defer></script>
 <script src="/page/cloud.js" defer></script>
 </body>
 </html>

@@ -62,8 +62,9 @@ def need(x, name: str, firm, who: dict, today: date, zone) -> dict | None:
         kind, tone = ("Not sent", "bad") if firm else ("No vendor", "bad")
         text = f"Reported by {who.get(x.raised_by, 'somebody')} on {day(x.created_at.astimezone(zone).date())}."
         text += f" {vendor} has not been told." if reach(firm) else call or " No vendor is chosen for it."
-    elif x.status == "told" and waited >= NO_REPLY:
-        kind, tone, text = "No reply", "warn", f"{vendor} was told {waited} days ago and has given no day.{call}"
+    elif x.status == "told" and (x.silent_at or waited >= NO_REPLY):
+        ago = f"{waited} days ago" if waited > 1 else "yesterday" if waited else "today"
+        kind, tone, text = "No reply", "warn", f"{vendor} was told {ago}{', was reminded' if x.nudged_at else ''} and has given no day.{call}"
     elif x.status == "visit" and x.visit_day < today:
         kind, tone, text = "Day passed", "warn", f"{vendor} was to come on {day(x.visit_day)}. Nobody has told me that it is repaired.{call}"
     elif x.status == "refused":
@@ -96,7 +97,7 @@ async def everything(c, me: Caller, asset: int | None = None) -> dict:
         by = "you" if x.raised_by == me.id else who.get(x.raised_by, "somebody who has left")
         stands = f"closed on {day(x.closed_at.astimezone(here).date())}" if done else _stands(x, firm, today)
         line = {"id": x.id, "asset": x.asset, "name": names[x.asset], "problem": x.problem, "step": STEPS[x.status], "done": done,
-                "text": f"Reported by {by} on {day(x.created_at.astimezone(here).date())}; {stands}.",
+                "text": f"{'Urgent. ' if x.urgent and not done else ''}Reported by {by} on {day(x.created_at.astimezone(here).date())}; {stands}.",
                 "vendor": firm.name if firm else None, "remind": remind(x, firm, today) if boss else None, "close": boss and not done,
                 "sent": sent(written.get(str(x.id)), firm.name, here, now) if firm and x.status in WITH_THEM else None}
         if boss and not done:                            # does it wait for them, or for the vendor?

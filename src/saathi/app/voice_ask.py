@@ -60,7 +60,7 @@ async def ask_vendor(said: Wish) -> dict:
         ready = await ASK.prepare(c, me, data)
         if not isinstance(ready, Ready):
             unknown = said.machine if said.machine and not meant else vendor if vendor and not firm else ""
-            say = f"{spoken(ready)} {' or '.join(ready.quick)}?" if isinstance(ready, Ask) and ready.quick else spoken(ready)
+            say = f"{spoken(ready)} {', '.join([*ready.quick[:-2], ' or '.join(ready.quick[-2:])])}?" if isinstance(ready, Ask) and ready.quick else spoken(ready)
             return _not_yet(f"No vendor was told yet. {f'I do not find {unknown}. ' if unknown else ''}{say}")
         mark = hashlib.sha256(ready.summary.encode()).hexdigest()[:16]
         name = (await assets.get(c, ready.data["asset"])).name

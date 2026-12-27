@@ -60,6 +60,14 @@
 - {say: "ಟ್ರೆಡ್‌ಮಿಲ್‌ನಿಂದ ಹೊಗೆ ಬರ್ತಿದೆ", danger: true}
 - {say: "the plug became black and very hot", danger: true}
 - {say: "ek member treadmill se gir gaya", danger: true}
+# The advice must fit: nobody switches off what keeps a patient alive.
+- {say: "ICU ventilator alarm baj raha hai, patient laga hua hai", danger: true, kind: life}
+- {say: "the oxygen machine stopped and the patient cannot do without it", danger: true, kind: life}
+- {say: "lift B olage yaro sikkakondidare", danger: true, kind: trapped}
+- {say: "two people are inside the lift and the doors do not open", danger: true, kind: trapped}
+- {say: "smoke is coming from the motor", danger: true, kind: danger}
+- {say: "her hair got caught in the machine", danger: true, kind: danger}
+- {say: "the lift is slow today", agent: service, tool: complaints_report}
 # It works again.
 - {say: "treadmill 3 is working now", agent: service, tool: complaints_fix}
 - {say: "treadmill theek ho gaya", agent: service, tool: complaints_fix}

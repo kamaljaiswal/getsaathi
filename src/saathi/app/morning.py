@@ -55,7 +55,7 @@ async def waiting(c) -> list[Outbound]:
 async def one_place(tenant: int) -> int:
     """How many messages it put in the queue."""
     async with db.tx(tenant) as c:
-        out = await waiting(c) + await servicing.remind(c) + await ask(c)       # a question stays last
+        out = await waiting(c) + await servicing.remind(c) + await complaints.chase(c) + await ask(c)       # a question stays last
         await outbox.put(c, tenant, f"morning:{tenant}:{await db.today(c)}", out)
     return len(out)
 

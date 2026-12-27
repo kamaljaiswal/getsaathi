@@ -12,7 +12,7 @@ from agentkit import drafts
 from agentkit.identity import Caller
 from agentkit.messages import Inbound, Outbound
 from agentkit.storage import db, files, outbox
-from saathi.app import answers, web, words, upkeep
+from saathi.app import alarm, answers, web, words, upkeep
 from saathi.app import assets, repairs
 from saathi.app.home import home, question
 from saathi.app.signin import here, open_for, ours
@@ -153,7 +153,7 @@ async def reply(id: int, given: Answer, request: Request, signed=Depends(here)) 
     if given.say == "words" and not text:
         raise HTTPException(422, "Please write something.")
     if given.say == "words" and words.danger(text):
-        await request.app.state.talk.warn(who, Inbound(who.turn, who.address, "text", text))
+        await alarm.warn(who, Inbound(who.turn, who.address, "text", text))
     async with db.tx(who.tenant) as c:
         draft = await drafts.current(c, who)
         out = await _settle(c, who, draft, id, given, text)

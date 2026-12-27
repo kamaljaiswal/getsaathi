@@ -12,12 +12,14 @@ try:                             # what a visitor to the web page may say as eac
   suresh: ["ping FitWorld about treadmill 1, if they fix it we would take an AMC", {photo: warranty-card.png, name: Send a warranty card}, "it is a new one", "near the stairs", "we bought a new exercise cycle, please add it", "what is ending this month?", "hall AC thanda nahi kar raha", "how many complaints are open?"]
   fitworld: ["kal 11 baje aa jaunga", "kaam ho gaya"]
   coolcare: ["Wednesday", "visit charge will be 300"]
+  bikemitra: ["I can come tomorrow at 10"]
 people:
   - {key: suresh, name: Suresh, role: manager, language: hi}
   - {key: ravi, name: Ravi, role: staff, language: kn}
 vendors:
   - {key: fitworld, name: FitWorld, language: hi, messages_ok: true, calls_ok: true}
   - {key: coolcare, name: CoolCare, language: en, messages_ok: true}
+  - {key: bikemitra, name: BikeMitra, language: en, messages_ok: true}
 assets: gym-assets.csv           # the things and their warranty or AMC; photos/CREDITS.md says whose the photos are
 
 services:                        # regular service: every so many months, next due so many days from today
@@ -32,7 +34,7 @@ history:                         # repairs of the past, only in the simulation
   - {asset: AC1, problem: not cooling, by: suresh, vendor: coolcare, reported: -210, closed: -208, cost: 0}
   - {asset: W1, problem: water tastes bad, by: ravi, reported: -75, closed: -74, cost: 650}
   - {asset: T3, problem: not starting, by: ravi, vendor: fitworld, reported: -40, closed: -38, cost: 0}
-  - {asset: CB1, problem: pedal is loose, by: ravi, vendor: fitworld, reported: -10, closed: -8, cost: 900}
+  - {asset: CB1, problem: pedal is loose, by: ravi, vendor: bikemitra, reported: -10, closed: -8, cost: 900}
   - {asset: W1, problem: leaking tap, by: ravi, reported: -4, closed: -2, cost: 450}
 
 story:                           # who this is, for a visitor who has never heard of it
@@ -49,6 +51,7 @@ story:                           # who this is, for a visitor who has never hear
     ravi: Looks after the machines. He writes in Kannada.
     fitworld: Repairs the gym machines. They write in Hindi.
     coolcare: Services the hall AC, with a yearly contract.
+    bikemitra: Repaired an exercise bike once. No contract.
   follow: "Ravi’s message “the treadmill near the door is not starting”"
   inside:                        # that message, in each layer of the picture: channels, guardrails in, orchestrator, agents, tools, guardrails out, memory
     - Ravi writes it on WhatsApp, in Kannada.
@@ -59,17 +62,7 @@ story:                           # who this is, for a visitor who has never hear
     - Treadmill 3 is under FitWorld’s warranty. Ravi says yes, and only then is FitWorld asked for a day.
     - The repair is on record. When FitWorld answers, it is clear which treadmill they mean.
 question: What happened at the gym?   # over the situations on the page
-scenes:                          # what a visitor can play. say, photo, call, morning: what happens when they tap
-  - name: A new machine arrives
-    sub: Registration and documents
-    left: suresh
-    end: Even if the card gets lost now, the warranty is on record.
-    hand: The card goes into a drawer with forty others. A year later, the gym pays for a repair that was free.
-    onward: What if a machine breaks?
-    moves:
-      - {who: suresh, tell: Suresh bought a new treadmill. The warranty card was in the box., photo: warranty-card.png, means: The warranty card of a new treadmill}
-      - {who: suresh, tell: Asset Saathi asks only for what is not on the card., say: it is a new one}
-      - {who: suresh, tell: "Now it asks where the treadmill stands.", say: near the stairs}
+scenes:                          # what a visitor can play. say, photo, call, morning, later: what happens when they tap. later: hours pass, and then this person hears something
   - name: A machine breaks
     sub: Breakdown reporting
     left: ravi
@@ -84,12 +77,14 @@ scenes:                          # what a visitor can play. say, photo, call, mo
     sub: Service coordination
     left: suresh
     right: fitworld
-    end: One short message, and FitWorld is reminded with every detail.
+    end: Nobody had to remember. FitWorld was reminded, Suresh was told, and BikeMitra comes tomorrow at 10.
     hand: Call on Tuesday. Call twice on Wednesday. Meanwhile Ravi asks every day when they come.
     onward: What if you cannot type?
     moves:
       - {who: suresh, tell: "Suresh hears a loud noise. First, FitWorld must be told.", say: exercise bike 1 is making a loud noise}
-      - {who: suresh, tell: "Now imagine two days without an answer. The admin panel would show “No reply”.", say: remind FitWorld about exercise bike 1}
+      - {who: suresh, later: fitworld, tell: "FitWorld was asked, and nobody answers. Asset Saathi keeps count of the hours.", means: "Four hours pass, and nobody answers"}
+      - {who: suresh, later: suresh, tell: "FitWorld has just been reminded, and nobody had to think of it. What if they still do not answer?", means: "Four more hours pass"}
+      - {who: bikemitra, tell: "Suresh chose somebody else. Now you are BikeMitra.", say: "I can come tomorrow at 10"}
   - name: Calling instead
     sub: Voice, when you cannot type
     left: ravi
@@ -118,8 +113,18 @@ scenes:                          # what a visitor can play. say, photo, call, mo
     left: suresh
     end: The report is ready to view and download. Every number in it was checked before you saw it.
     hand: Suresh adds up bills on a Sunday evening, or he does not do it at all.
-    onward: Back to the new machine
+    onward: What if you buy a new machine?
     moves:
       - {who: suresh, report: true, tell: "It is Monday, and Suresh wants to know how the week went. Tap Make weekly report."}
+  - name: A new machine arrives
+    sub: Registration and documents
+    left: suresh
+    end: Even if the card gets lost now, the warranty is on record.
+    hand: The card goes into a drawer with forty others. A year later, the gym pays for a repair that was free.
+    onward: What if a machine breaks?
+    moves:
+      - {who: suresh, tell: Suresh bought a new treadmill. The warranty card was in the box., photo: warranty-card.png, means: The warranty card of a new treadmill}
+      - {who: suresh, tell: Asset Saathi asks only for what is not on the card., say: it is a new one}
+      - {who: suresh, tell: "Now it asks where the treadmill stands.", say: near the stairs}
 
 answers: gym-answers.csv         # also a file an admin can upload on the Guidance page

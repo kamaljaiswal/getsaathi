@@ -5,7 +5,7 @@ from agentkit.drafts import asking, split
 
 # Words that say only that something is wrong, and the small words around them.
 VAGUE = set("""problem problems issue issues fault faulty trouble complaint complain repair repairs service fix broken bad wrong damaged
-something some ok okay good proper properly right fine not no
+something some urgent urgently asap jaldi turant arjent ok okay good proper properly right fine not no
 kharab kharaab gadbad dikkat samasya samasye pareshani tondare haalagide halagide haalaagide halagi hogide hogi hogide kettide ketthogide
 kettu theek thik sahi sari nahi nahin illa
 खराब ख़राब गड़बड़ दिक्कत समस्या परेशानी ठीक नहीं ಹಾಳಾಗಿದೆ ಕೆಟ್ಟಿದೆ ಕೆಟ್ಟುಹೋಗಿದೆ ಸಮಸ್ಯೆ ತೊಂದರೆ ಖರಾಬ್ ಸರಿ ಇಲ್ಲ""".split())
@@ -21,6 +21,9 @@ ALIKE = {w: first for first, others in {            # the model writes problems 
 NOT_ON = re.compile(r"\bon (nahi|nahin|nai|aag\w*|hog\w*)\b|\bnot on\b|ऑन नहीं|ಆನ್ ಆಗ", re.IGNORECASE)   # small words that together do say it
 NOT_KNOWN = re.compile(r"\b(do\s?n.?t|do not|not) (know|sure)\b|\bno idea\b|\b(pata|maloom) nahi|\bnahi pata\b|\bgott?h?illa\b|पता नहीं|ಗೊತ್ತಿಲ್ಲ", re.IGNORECASE)
 STILL = re.compile(r"\b(still|yet|abhi\s+(bhi|tak)|ab\s+(bhi|tak)|innu|innoo)\b|अभी\s+(भी|तक)|अब\s+(भी|तक)|ಇನ್ನೂ", re.IGNORECASE)
+URGENT = re.compile(r"(?<!not )(?<!no )(?<!isnt )(?<!isn't )\burgent(ly)?\b|\basap\b|\bright away\b|\b(turant|turtu|arjent)\b|\bjaldi\s+(se\s+)?(bhej|kar|theek|thik|aa|bula|chahiye)\w*"
+                    r"|\bemergency\b(?!\s+(light|lamp|exit|stop|door|button|switch|brake|kit|number))|अर्जेंट|अर्जेन्ट|तुरंत|जल्दी\s+(भेज|कर|ठीक|आ|बुला)|ತುರ್ತು|ಅರ್ಜೆಂಟ್", re.IGNORECASE)
+MARK = re.compile(r"\b(mark|make|set|treat|note)\b.*\burgent\b|\burgent\s+(kar|maad|mad)\w*|\b(it|this|that)( i|')s\s+(very\s+)?urgent\b", re.IGNORECASE)      # about one that is reported
 NOT_ANSWERS = set("yes no ok okay haan ha ji haudu beda nahi sari thanks thank you hello hi namaste namaskara हाँ नहीं ಹೌದು ಬೇಡ".split())
 
 
@@ -31,6 +34,10 @@ MOVES = {
     "refused": {"told", "fixed", "closed", "cancelled"},
     "fixed": {"closed", "open", "told"},                                         # or it is still broken
     "closed": set(), "cancelled": set()}
+
+
+def urgent(said: str) -> bool:
+    return bool(URGENT.search(said))
 
 
 def may_move(now: str, to: str) -> bool:
@@ -83,6 +90,6 @@ def hello(vendor: str, place: str) -> str:
     return f"Hello {vendor}. This is from {place}."
 
 
-def to_vendor(vendor: str, place: str, machine: str, problem: str, again: bool = False) -> str:
+def to_vendor(vendor: str, place: str, machine: str, problem: str, again: bool = False, urgent: bool = False) -> str:
     needs = "still needs a repair" if again else "needs a repair"
-    return f"{hello(vendor, place)} {machine} {needs}: {problem}. Which day can you come?"
+    return f"{hello(vendor, place)} {machine} {needs}: {problem}.{' It is urgent.' if urgent else ''} Which day can you come?"

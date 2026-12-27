@@ -80,9 +80,16 @@
 - It is written by an agent on Sarvam Managed Agents, inside our own checks: our code counts, the agent writes the words into a fixed template, and a report with a number we did not count is not shown but made again.
 - A brand kit for each place: name, logo, colour and a line at the bottom.
 - A sixth situation in the simulation shows the managed agent at work, step by step.
+- A vendor who names no day is reminded once by itself, after four hours, or one hour if it is urgent. If still no day comes, the admin is told and offered a vendor who repaired that thing before.
+- The advice in a danger fits the danger: a person shut in a lift, or a patient on a machine, is not told to switch it off.
+- The simulation starts at once with one story, fills the screen on a phone, shows each step as one plain line, and says when hours pass. The page introduces Asset Saathi below it.
+- Every number and date in an agent's reply is checked against what the tools, the records and the talk gave. An agent whose words may not go out is told why and gets one more try.
 
 ### Checked
 - Eight reports were made by the real agent on made-up places. All passed on their first try; seven took 22 to 32 seconds, and one nearly six minutes because the agent fell silent. Since then a new try begins after two minutes.
+- 1,418 automated tests passed.
+- Thirteen whole talks with the real models, run three times, all went well. Twice the new check caught an agent that made up how many days were left on a contract, and the second try put it right.
+- The real models chose rightly in 122 of 123 messages.
 
 ### Not yet
 - A monthly report, Excel, slides, other languages, and sending a report by email or WhatsApp.

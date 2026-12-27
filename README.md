@@ -34,7 +34,7 @@ Every day someone says "I'll call them tomorrow". Here, one message and your yes
 </p>
 
 <p align="center">
-  <a href="https://getsaathi.azure.synergon.ai/simulation"><img src="docs/images/simulation.png" width="860" alt="The simulation. On the left phone Ravi reports a treadmill in Kannada, on the right phone FitWorld, the vendor, says in Hindi when they come. Between them, each agent, tool, rule and yes is listed as it happens." /></a>
+  <a href="https://getsaathi.azure.synergon.ai/simulation"><img src="docs/images/simulation.png" width="860" alt="The simulation. On the left phone Ravi reports a treadmill in Kannada, on the right phone FitWorld, the vendor, says in Hindi when they come. Between them, each step is one plain line, and an opened step shows the agent, the memory and the tool behind it." /></a>
 </p>
 
 <p align="center"><sub>The simulation: one repair, both phones, and what the agents do in between. The gym, its people and its vendors are made up.</sub></p>
@@ -47,17 +47,17 @@ Most places keep repairs and warranties in memory, WhatsApp groups and paper. So
 
 ## One gym, from start to finish
 
-Our example is **Pragati Gym**, a made-up gym with 18 assets: treadmills, exercise bikes, a cable machine, the hall AC, a water purifier, lockers and more. Four parties use one WhatsApp number:
+Our example is **Pragati Gym**, a made-up gym with 18 assets: treadmills, exercise bikes, a cable machine, the hall AC, a water purifier, lockers and more. Five parties use one WhatsApp number:
 
 - **Suresh**, owner and admin, approves and sees the costs.
 - **Ravi**, maintenance staff, reports what is broken. He never sees costs.
-- **FitWorld** repairs the machines, and **CoolCare** the AC. They answer in their own chat.
+- **FitWorld** repairs the machines, and **CoolCare** the AC. **BikeMitra** has no contract, but knows the exercise bikes. They answer in their own chat.
 
 | What happens | Often, by hand | With Asset Saathi | Who does the work |
 |---|---|---|---|
 | **A new treadmill arrives** | The warranty card goes into a drawer | Suresh sends a photo of the card. It is read, he says where the treadmill is kept, and says yes | Document AI, Records agent |
 | **A treadmill breaks** | A line in a register, then a search for the card | Ravi says so in Kannada. The right machine and its warranty are found, and FitWorld is asked for a day | Service agent; code decides who pays |
-| **The vendor does not answer** | Call, call again, explain it all once more | After two days the admin panel shows "No reply". Suresh writes "remind FitWorld", reads the exact words and says yes | Service agent |
+| **The vendor does not answer** | Call, call again, explain it all once more | After four hours FitWorld is reminded by itself. After four more, Suresh hears of it and is offered BikeMitra, who repaired that bike before. One yes, and they are asked | Code keeps the time; no agent needed |
 | **Ravi's hands are full** | He asks Suresh, who calls FitWorld | He calls from the page and asks | Voice agent |
 | **The AC contract is ending** | They notice when the hall gets hot | 30, 7 and 1 days before, Suresh is asked whether to write to CoolCare | Code finds the date; no agent needed |
 | **"How was the week?"** | Bills added up on a Sunday evening, or not at all | One tap, or by itself every Monday: a PDF with the gym's name, logo and colour | Report agent writes the words; code counts and checks |
@@ -94,6 +94,7 @@ Then it follows the repair to the end, so nobody has to remember it.
 | | |
 |---|---|
 | **Repairs, start to finish** | The report, the vendor's day, "is it working now?", and closing with what it cost. A report made by mistake can be cancelled, and the vendor is told not to come. |
+| **Nobody has to chase the vendor** | A vendor who names no day is reminded once, after four hours, or after one if you said it is urgent. If that brings no day either, the admin hears of it and decides. Messages go out only in the daytime. |
 | **Who pays** | Warranty first, then AMC (a yearly service contract). With neither, a manager can still ask a vendor, and is told it may be charged. |
 | **Reminders before cover ends** | 30, 7 and 1 days before, a manager is asked whether to write to the vendor. |
 | **A photo instead of a form** | Send the warranty card or AMC paper. Saathi reads it, and a manager says yes before it is saved. |
@@ -160,16 +161,30 @@ These are screenshots of one repair on 26 December 2026:
 
 Open the **[live demo](https://getsaathi.azure.synergon.ai/simulation)**. You play everybody. Nothing can reach a real phone, and your copy is deleted after 24 hours.
 
-1. The page first says what Asset Saathi is. Tap a word in the cloud to see what it does. Then meet the gym and its people. You are Suresh, the owner. **Try the simulation** takes you to the phones.
-2. Choose what happened, such as **A machine breaks**.
-3. Tap the button that glows in the phone. The agents answer for real, so it takes a few seconds.
-4. Watch **Inside Asset Saathi**, between the phones: which agent took it, which tool and memory it used, which rule applied, and who said yes. **Show technical names** adds the models and tools.
-5. Go on when the other phone's button glows: now you are the vendor.
+1. Press **Start**. The first story is **A machine breaks**. The others are under **More situations**.
+2. Tap the button that glows in the phone. The agents answer for real, so it takes a few seconds. The line above the phones always says what to do.
+3. Watch **Inside Asset Saathi**: one plain line for each step, such as "Found: Treadmill 3, covered by FitWorld warranty". Tap a line to see which agent, tool, memory or rule was behind it.
+4. Go on when the other phone's button glows: now you are the vendor.
+
+On a phone, the chat fills the screen, and you switch between the two people and Inside at the top. Below the simulation the page says what Asset Saathi is; tap a word there to see what it does.
 
 <p align="center">
-  <img src="docs/images/simulation-intro.png" width="860" alt="The top of the page: Every Asset. Every Task. Taken Care Of. Beside it is a word cloud, with AMC chosen. Below it: Imagine you own Pragati Gym, how it goes without Asset Saathi, and the four people in the story" /><br/>
-  <sub>What Asset Saathi is, then the gym and its people. The simulation follows.</sub>
+  <img src="docs/images/simulation-intro.png" width="860" alt="The top of the page: Every Asset. Every Task. Taken Care Of. A Start button, and right below it the first story, A machine breaks, with Ravi's phone, the steps inside Asset Saathi, and the vendor's phone" /><br/>
+  <sub>The first screen: one line on what it is, and the simulation is ready to start.</sub>
 </p>
+
+<p align="center">
+  <img src="docs/images/simulation-phone.png" width="860" alt="The simulation on a phone, four screens: the start page; Suresh's chat with the first suggestion; 4 hours later, FitWorld has given no day and BikeMitra is offered; and the steps inside Asset Saathi" /><br/>
+  <sub>The same on a phone: one screen at a time, with what to do always at the top.</sub>
+</p>
+
+<details>
+<summary><b>What the page says about Asset Saathi</b></summary>
+<br/>
+
+<img src="docs/images/simulation-about.png" width="860" alt="What is Asset Saathi? One message, your yes, the vendor is told. Beside it a word cloud, and below it five sayings from a shop, a clinic, a factory, an office and a fitness centre" />
+
+</details>
 
 <p align="center">
   <a href="https://getsaathi.azure.synergon.ai/simulation"><img src="docs/images/simulation-card.png" width="860" alt="The simulation after a photo of a warranty card: Treadmill 4 is on record, with its warranty until 4 December 2028" /></a><br/>
@@ -180,7 +195,7 @@ Three more things that can happen at the gym. Click a picture to see it larger:
 
 <table>
   <tr>
-    <td width="33%" valign="top"><a href="docs/images/simulation-silent.png"><img src="docs/images/simulation-silent.png" alt="The simulation: Suresh asks to remind FitWorld about exercise bike 1, says yes, and FitWorld gets the message in Hindi" /></a><br/><sub><b>The vendor is silent</b><br/>Suresh writes one line, and FitWorld is reminded in Hindi with every detail</sub></td>
+    <td width="33%" valign="top"><a href="docs/images/simulation-silent.png"><img src="docs/images/simulation-silent.png" alt="The simulation: FitWorld gave no day, was reminded by itself, and then Suresh said yes to BikeMitra, who comes tomorrow at 10" /></a><br/><sub><b>The vendor is silent</b><br/>FitWorld is reminded by itself. Still no day, so Suresh says yes to BikeMitra</sub></td>
     <td width="33%" valign="top"><a href="docs/images/simulation-call.png"><img src="docs/images/simulation-call.png" alt="The simulation: an example call, with the talk between Ravi and Saathi written out" /></a><br/><sub><b>Calling instead</b><br/>Ravi calls when his hands are full. This is the example for people without a microphone; with one, you talk to the voice agent</sub></td>
     <td width="33%" valign="top"><a href="docs/images/simulation-contract.png"><img src="docs/images/simulation-contract.png" alt="The simulation: the AMC of the hall AC ends in 7 days, Suresh says yes, and CoolCare is asked for the price" /></a><br/><sub><b>A contract ends</b><br/>Seven days before, Suresh is asked. After his yes, CoolCare is asked what a renewal costs</sub></td>
   </tr>
@@ -191,6 +206,7 @@ You can also write your own words, send a photo, record a voice note, or press *
 - As **Ravi**: `burning smell from treadmill 2`. A warning comes before anything else.
 - As **Ravi**: `treadmill is not starting`. It asks which one. Answer `the third`.
 - As **FitWorld**, after a repair was reported to them: `kaam ho gaya` ("the work is done").
+- As **Suresh**: `should we repair or replace treadmill 1?` Every number in the answer comes from the records.
 - Answer **No**, and see that nothing is saved or sent.
 
 **Why simulate at all?** In real life you hold one phone. Here you see both sides and what happens in between, nobody real is disturbed, and a week of waiting fits in a few taps.
@@ -290,7 +306,7 @@ To see it, open the simulation and pick **The week on one page**:
 | **Orchestrator** | Picks the agent, hands over between agents, and sets limits: 4 model calls and 25 seconds for each agent, with a second model in reserve | [graph.py](src/agentkit/graph.py), [agent.py](src/agentkit/agent.py) |
 | **AI agents** | Service, Records and General in chat; a Sarvam voice agent on calls; a Sarvam managed agent for the weekly report | [agents](src/saathi/app/agents), [voice](voice/AGENT.md), [report](src/saathi/modules/reports/agent) |
 | **Tools, over MCP** | One server for the chat agents. It checks the role at each use, and hides what is not allowed | [mcp](src/agentkit/mcp) |
-| **Guardrails out** | Drafts that wait for a yes, who pays, no false "done" or "safe", and no report with a number we did not count | [drafts.py](src/agentkit/drafts.py), [replies.py](src/saathi/app/replies.py), [reports](src/saathi/modules/reports/rules.py) |
+| **Guardrails out** | Drafts that wait for a yes, who pays, no false "done" or "safe", no number or date that nobody gave, and no report with a number we did not count | [drafts.py](src/agentkit/drafts.py), [truth.py](src/saathi/app/truth.py), [replies.py](src/saathi/app/replies.py), [reports](src/saathi/modules/reports/rules.py) |
 | **Memory** | The talk, the person and the records. The database keeps each place apart | [memory.py](src/agentkit/memory.py), [storage](src/agentkit/storage) |
 
 The same path as a flow:
@@ -310,7 +326,9 @@ flowchart LR
 
 - **In chat and the panel, nothing is saved without a yes.** The model can only prepare a draft. Code saves it, after a person agrees to the question they were sent.
 - **Code decides who pays,** from the contracts: warranty first, then AMC. The model never decides.
-- **Danger comes first.** Smoke, sparks or somebody hurt: a warning goes out before anything else.
+- **An agent's words are checked before they go out.** A false "done", "it is safe", or a number or date that no tool gave is held back. The agent is told why and gets one more try; if that is wrong too, the person reads that the answer was not sure. Numbers written as words are not checked, and calls do not have this check.
+- **Danger comes first.** Smoke, sparks or somebody hurt: a warning goes out before anything else. For somebody shut in a lift, or a patient on a machine, the advice is a different one.
+- **A silent vendor is not forgotten.** Code keeps the time, not a model: one reminder, then the admin decides.
 - **It asks when it is unsure,** one question at a time, in words. A yes or no can be tapped; there are no other menus.
 - **Every tool checks who is asking.** Agents are [LangGraph](https://docs.langchain.com/oss/python/langgraph/overview) nodes made from small YAML files. Their tools come from one [FastMCP](https://gofastmcp.com) server that checks the person's role each time.
 
@@ -384,6 +402,7 @@ Saathi chats in English and **thirteen Indian languages**, and answers in the la
 
 ## Limits, and what is not built yet
 
+- WhatsApp lets us write freely only within 24 hours of a person's last message. If a reminder to a vendor cannot be delivered, the admin is told to call.
 - WhatsApp is open only to numbers on an approved list. Voice notes there have been tried in English and Hindi, not yet in every language.
 - There is no telephone number for calls in or out.
 - A reply can be heard only in the simulation, not yet on WhatsApp. Bulbul has voices for eleven of the languages: not Urdu, Assamese or Nepali.
@@ -423,12 +442,12 @@ src/saathi/modules/   one folder for each subject:
 web/                  the admin panel, in Next.js
 voice/                how the Sarvam voice agent is set up
 sample/               made-up places to try
-evals/                messages that test the real models
+evals/                messages and whole talks that test the real models
 tests/                automated tests, no key needed
 docs/                 set-up, how the parts fit together, and progress
 ```
 
-The rules between these parts are in [docs/CONTRACT.md](docs/CONTRACT.md). Fifteen real talks, who answered each message, and what is still missing are in [docs/SCENARIOS.md](docs/SCENARIOS.md).
+The rules between these parts are in [docs/CONTRACT.md](docs/CONTRACT.md). Sixteen real talks, who answered each message, and what is still missing are in [docs/SCENARIOS.md](docs/SCENARIOS.md).
 
 ## Development
 
@@ -444,7 +463,8 @@ The app does not start if a file names a tool that is not there, or a tool does 
 ```bash
 docker run -d --name getsaathi-test-db -e POSTGRES_PASSWORD=test -p 127.0.0.1:55440:5432 postgres:16-alpine
 pip install -r requirements.txt pytest && PYTHONPATH=src python -m pytest -q     # no key needed
-python evals/run.py                                                               # real models; needs the key
+python evals/run.py                                                               # real models, 123 messages; needs the key
+python evals/talks.py                                                             # real models, 13 whole talks
 ```
 
 ## The research behind it

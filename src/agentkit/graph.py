@@ -14,9 +14,10 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.graph.message import REMOVE_ALL_MESSAGES, add_messages
 from langgraph.runtime import Runtime
 
-from agentkit.agent import Agent, AgentFailed, Answer, status
+from agentkit.agent import Agent, AgentFailed, Answer
 from agentkit.identity import Caller
 from agentkit.messages import Inbound, Outbound
+from agentkit.patience import status
 
 KEEP = 20
 HAND_ON_WITHIN = 20          # seconds: after this no further agent is asked, so a person does not wait for ever

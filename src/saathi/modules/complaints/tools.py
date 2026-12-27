@@ -11,7 +11,7 @@ from agentkit import drafts
 from agentkit.identity import Caller, caller
 from agentkit.mcp import policy
 from agentkit.mcp.server import DONE, aside
-from agentkit.storage.db import one, tx
+from agentkit.storage.db import one as first, tx
 from saathi.modules import assets, vendors
 from saathi.modules.complaints import cancel, days, money, queries, repair, rules
 from saathi.modules.complaints.ownership import ownership
@@ -41,6 +41,8 @@ async def report(
     if not machine.strip() and not problem.strip() and drafts.asking(me.said):
         return "Nothing is reported, for they asked a question. Look it up with complaints_mine and answer it."
     data = {"words": machine.strip(), "problem": problem.strip(), "part": part.strip(), "said": me.said}
+    if rules.urgent(me.said):
+        data["urgent"] = True
     async with tx(me.tenant) as c:
         if gone := await assets.gone(c, machine):
             return f"Nothing was reported. {gone}"
@@ -48,6 +50,13 @@ async def report(
         meant, named = ({a.id for a in assets.find(w, everything)} for w in (machine, me.said))
         if meant and named and not meant & named and meant <= set(await queries.broken(c)):      # the model took it from what it knows is open
             return aside("That one is reported already, and their message is about another. Report only the one they name.")
+        if "urgent" in data and len(one := meant | named) == 1 and (rules.vague(problem) or rules.MARK.search(me.said)):
+            if there := [x for x in await queries.open_on(c, *one) if x.status != "fixed"]:      # one that is reported cannot wait
+                x = there[0]
+                if me.role == "manager":
+                    await drafts.start(c, me, "complaints.ask", {"asset": x.asset, "words": machine.strip(), "urgent": True}, policy.nth.get())
+                    return DONE
+                data |= {"asset": x.asset, "problem": x.problem, "told": True}
         if rules.STILL.search(me.said) and not named:
             theirs = [x for x in await queries.unfinished(c, me) if me.id in (x.raised_by, *x.also)]
             if len(theirs) == 1:                         # "it is still not working": they have only one that it can be
@@ -110,10 +119,15 @@ async def ask(
     Also when there is no warranty or AMC. They see the whole message and agree before anything is sent.
     Not for a new fault, and not for asking the price of a renewal alone.
     """
-    data = {"words": machine.strip(), "vendor": vendor.strip(), "note": note.strip()[:200], "said": me.said[:400]}
+    data = {"words": machine.strip(), "vendor": vendor.strip(), "note": note.strip()[:200], "said": me.said[:400]} | ({"urgent": True} if rules.urgent(me.said) else {})
     async with tx(me.tenant) as c:
         meant = {a.id for a in assets.find(machine, await assets.everything(c))} if machine.strip() else set()
         firm = vendors.named(vendor, await vendors.everyone(c)) if vendor.strip() else None
+        if firm and not assets.find(me.said, await assets.everything(c)):      # "they have not replied, follow up": what they have to do, not what was last talked of
+            with_them = {x.asset for x in await queries.waiting(c, firm.id)}
+            if with_them and not meant & with_them:
+                meant, data["words"] = with_them, ""
+                data |= {"asset": next(iter(with_them))} if len(with_them) == 1 else {}
 
         def same(was: dict) -> bool:
             return bool(was.get("firm")) and (not meant or meant == {was.get("asset")}) and (not vendor.strip() or bool(firm) and firm.id == was["firm"])
@@ -142,12 +156,12 @@ async def mine(me: Caller = Depends(caller)) -> str:
     For "what happened to my complaint?" or "when are they coming?".
     """
     async with tx(me.tenant) as c:
-        here = ZoneInfo((await one(c, "select timezone from tenant where id = %s", me.tenant))["timezone"])
+        here = ZoneInfo((await first(c, "select timezone from tenant where id = %s", me.tenant))["timezone"])
         lines = []
         for x in await queries.recent(c, me):
             asset = await assets.get(c, x.asset)
             vendor = await vendors.get(c, x.vendor) if x.vendor else None
-            line = f"{asset.name}: {x.problem}. Reported {day(x.created_at.astimezone(here))}; {progress(x, vendor and vendor.name)}."
+            line = f"{asset.name}: {x.problem}.{' Urgent.' if x.urgent else ''} Reported {day(x.created_at.astimezone(here))}; {progress(x, vendor and vendor.name)}."
             if me.role == "manager" and x.amount is not None:
                 line += f" Cost: {money.say(x.amount)}."
             elif me.role == "manager" and x.quote is not None and x.status in ("told", "visit"):

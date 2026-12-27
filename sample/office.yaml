@@ -55,7 +55,7 @@ story:                           # who this is, for a visitor who has never hear
     - Laptop 11 is under LaptopCare’s warranty. Farhan says yes, and only then is LaptopCare asked for a day.
     - The repair is on record. When LaptopCare answers, it is clear which laptop they mean.
 question: What happened at the office?   # over the situations on the page
-scenes:                          # what a visitor can play. say, photo, call, morning: what happens when they tap
+scenes:                          # what a visitor can play. say, photo, call, morning, later: what happens when they tap. later: hours pass, and then this person hears something
   - name: A laptop breaks
     sub: Breakdown reporting
     left: farhan
@@ -70,12 +70,13 @@ scenes:                          # what a visitor can play. say, photo, call, mo
     sub: Service coordination
     left: anita
     right: printwell
-    end: One short message, and PrintWell is reminded with every detail.
+    end: Nobody had to remember. PrintWell was reminded, and Anita knows that no day came.
     hand: Two calls a day, and a colleague who asks each morning if the printer works.
     onward: What if a call is easier?
     moves:
       - {who: anita, tell: "The printer is stuck. First, PrintWell must be told.", say: the printer is jammed}
-      - {who: anita, tell: "Now imagine two days without an answer. The admin panel would show “No reply”.", say: remind PrintWell about the printer}
+      - {who: anita, later: printwell, tell: "PrintWell was asked, and nobody answers. Asset Saathi keeps count of the hours.", means: "Four hours pass, and nobody answers"}
+      - {who: anita, later: anita, tell: "PrintWell has just been reminded, and nobody had to think of it. What if they still do not answer?", means: "Four more hours pass"}
   - name: Calling instead
     sub: Voice, with no time to type
     left: farhan

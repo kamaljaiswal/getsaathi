@@ -1,6 +1,7 @@
 """What the router is asked about a message, besides which agent it is for."""
 from agentkit.sarvam.router import best
 
+SPECIAL = 0.7                   # else the usual warning
 CLEARLY = 0.3                   # by this much a correction must lead over "one more", for the open report is then dropped
 ANSWERS = {                      # a draft is waiting: what is this message about?
     "correction": "Says the report above is wrong: not that machine or not that problem, but a different one instead. "
@@ -14,9 +15,21 @@ DANGER = {
               "somebody hurt, fallen or stuck in a machine.",
     "none": "Anything else: a machine that is broken, noisy, leaking water, not starting or not cooling, a loose or torn part, "
             "a question such as where the first aid box or the fire extinguisher is, an answer, a greeting, what a repair cost, or what was wrong with something that is repaired now."}
+ADVICE = {                       # asked beside DANGER, never instead of it
+    "usual": "A machine burns, smokes, sparks, leaks or gives shocks, or caught somebody's hand, hair or clothes. Or it is no danger at all.",
+    "trapped": "People are shut in and cannot get out: stuck inside a lift, a room or a cabin.",
+    "life": "A sick patient is connected to this machine right now, for breathing, oxygen or the heart, and it fails or sounds an alarm."}
 
 NONE = ("None of these. It asks for something else, even about the same thing: how a repair or a thing stands now, who repairs it, what it cost, "
         "its warranty, or a vendor's number. Or it asks nothing: it only tells something, such as where a thing is kept, a name, a date or that something is done.")
+
+
+def peril_of(likely: dict[str, dict[str, float]], enough: float) -> str | None:
+    """Which danger, or None. The first question alone says if there is one; the second only chooses the advice, and only if it is sure."""
+    if likely.get("danger", {}).get("danger", 0) < enough:
+        return None
+    label, score = best(likely.get("advice", {}))
+    return label if label in ("trapped", "life") and score >= SPECIAL else "danger"
 
 
 def named(said: str, on_record: set[str]) -> set[str]:

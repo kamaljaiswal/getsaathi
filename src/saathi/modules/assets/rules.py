@@ -1,8 +1,9 @@
 """Which one a person means. When in doubt, more than one comes back, and we ask."""
 from dataclasses import dataclass
-from difflib import SequenceMatcher
 
 from agentkit.drafts import asking, split
+from saathi.modules.assets import letters
+from saathi.modules.assets.alike import like_any
 from saathi.modules.assets.fillers import CORRECTS, DENIED, FILLER, PLACES, POINTS
 from saathi.modules.assets.numbers import EITHER, LAST, digit, loosen, rows, said as numbers_in
 
@@ -54,12 +55,12 @@ def find(words: str, assets: list[Asset], said: str = "") -> list[Asset]:
 def _spelled_out(a: Asset, text: str) -> bool:
     """Its tag, or its whole name with its number."""
     words = loosen(split(text))
-    return _has_tag(a, words) or bool(_own_numbers(a.name)) and set(loosen(split(a.name))) <= set(words)
+    return _has_tag(a, words) or bool(letters.meant(text, [a])) or bool(_own_numbers(a.name)) and set(loosen(split(a.name))) <= set(words)
 
 
 def _in_a_row(a: Asset, text: str) -> bool:
     """"Fan 1 and 2" names both."""
-    return any(_own_numbers(a.name) & numbers and _like_any(before, _names(a) | {loosen(split(a.tag))[0]})
+    return any(_own_numbers(a.name) & numbers and like_any(before, _names(a) | {loosen(split(a.tag))[0]})
                for before, numbers in rows(loosen(split(text))))
 
 
@@ -86,14 +87,16 @@ def pick(text: str, options: list[Asset]) -> Asset | None:
     words = [PLACES.get(w, w) for w in words]
     spots = _spots(words, options)
     known = {w for a in options for w in _all_words(a)} | FILLER | LAST | {words[i] for i, _, _ in numbers_in(words)}
-    unknown = [w for w in words if w not in known and not _like_any(w, known)]
+    unknown = [w for w in words if w not in known and not like_any(w, known)]
     if asking(text) and unknown:
         return None
     tagged = [a for a in options if _has_tag(a, words)]
     if tagged:
         return tagged[0] if len(tagged) == 1 else None
+    if lettered := letters.answer(text, options):
+        return lettered[0] if len(lettered) == 1 else None
     shared = set.intersection(*(_all_words(a) for a in options)) if len(options) > 1 else set()
-    hits = {a.id: len({w for w in _names(a) - shared if _like_any(w, words)}) + (0 if _place(a) <= shared else _where(a, words)) for a in options}
+    hits = {a.id: len({w for w in _names(a) - shared if like_any(w, words)}) + (0 if _place(a) <= shared else _where(a, words)) for a in options}
     top = max(hits.values(), default=0)
     by_word = {i for i, n in hits.items() if n == top and top}
     spots = [s for s in spots if words[s[0]] != "one" or not (by_word or unknown)]
@@ -138,7 +141,7 @@ def _best(text: str, assets: list[Asset], strict: bool) -> list[Asset]:
     family = [a for a in assets if fits[a.id]]
     if not family:
         return []
-    near = {i for i, w in enumerate(words) if any(_like_any(w, _names(a)) for a in family)}
+    near = {i for i, w in enumerate(words) if any(like_any(w, _names(a)) for a in family)}
     spots = [(n, order) for i, n, order in _spots(words, family) if _beside(i, order, near, words)]
     if spots:
         numbered = set.union(*(_numbered(n, order, family, by_place=False) for n, order in spots))
@@ -146,19 +149,20 @@ def _best(text: str, assets: list[Asset], strict: bool) -> list[Asset]:
             family = [a for a in family if a.id in numbered]
         elif len(family) == 1:
             return []                                    # "the second one", and we have only one
+    family = letters.meant(text, family) or family
     top = max(fits[a.id] for a in family)
     return [a for a in family if fits[a.id] == top]
 
 
 def _score(a: Asset, words: list[str], pairs: list[str], strict: bool) -> int:
     """0: not this one. Its main word must be there; "hall" alone is not enough for the hall light."""
-    here = {w for w in _names(a) if _like_any(w, words) or _like_any(w, pairs)}
+    here = {w for w in _names(a) if like_any(w, words) or like_any(w, pairs)}
     if not here:
         return 0
     if not here & _core(a):
-        spoken = {i for i, w in enumerate(words) if _like_any(w, here)}
+        spoken = {i for i, w in enumerate(words) if like_any(w, here)}
         points = any(i + 1 < len(words) and words[i + 1] in POINTS for i in spoken)
-        other = [w for w in words if w not in FILLER and digit(w) is None and not _like_any(w, _all_words(a))]
+        other = [w for w in words if w not in FILLER and digit(w) is None and not like_any(w, _all_words(a))]
         if other if strict else not (points or not other):
             return 0
     return 2 * len(here) + _where(a, words)
@@ -166,7 +170,7 @@ def _score(a: Asset, words: list[str], pairs: list[str], strict: bool) -> int:
 
 def _where(a: Asset, words: list[str]) -> int:
     """How much of its place they said. A number counts only with its neighbour: "floor 2", "second floor"."""
-    plain = {w for w in _place(a) - _names(a) if not numbers_in([w]) and _like_any(w, words)}
+    plain = {w for w in _place(a) - _names(a) if not numbers_in([w]) and like_any(w, words)}
     return len(plain) + len(_place_numbers([a]) & set(zip(words, words[1:])))
 
 
@@ -237,14 +241,3 @@ def _has_tag(a: Asset, words: list[str]) -> bool:
     tag = loosen(split(a.tag))
     return bool(tag) and not (len(tag) == 1 and digit(tag[0]) is not None) and any(
         words[i:i + len(tag)] == tag for i in range(len(words)))
-
-
-def _like_any(word: str, others) -> bool:
-    return any(_like(word, o) for o in others)
-
-
-def _like(a: str, b: str) -> bool:
-    """The same word, one of many, or a small slip in a long one."""
-    if a == b or (len(a) > 3 and a in (b + "s", b + "es")) or (len(b) > 3 and b in (a + "s", a + "es")):
-        return True
-    return min(len(a), len(b)) >= 5 and SequenceMatcher(None, a, b).ratio() >= 0.85

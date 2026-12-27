@@ -1,8 +1,8 @@
 # Scenarios
 
-What people write, who answers, and the exact reply. These are real runs from 26 December 2026 on a made-up gym, with the real Sarvam models. A model may word an answer a little differently each time.
+What people write, who answers, and the exact reply. These are real runs from 26 December 2026, and number 16 from 27 December, on a made-up gym, with the real Sarvam models. A model may word an answer a little differently each time.
 
-**The people:** Suresh is the admin, Ravi is staff, FitWorld and CoolCare are vendors.
+**The people:** Suresh is the admin, Ravi is staff, FitWorld and CoolCare are vendors, and since 27 December BikeMitra too.
 
 **Who answers:**
 
@@ -277,3 +277,21 @@ None of these six is built yet. The rule for each is the same: one question, at 
 |---|---|---|
 | Regular service by chat | An admin sets it in the panel, and is reminded on WhatsApp when it is due. It cannot be set or marked done by chat or call | Let an admin write "every 3 months" in the chat, with a yes before it is saved |
 | Purchase requests | Not built | Staff ask, an admin says yes or no, and the thing is added when it arrives |
+
+## 16. The vendor names no day
+
+| Who | Writes | Answered by | Reply |
+|---|---|---|---|
+| Suresh, admin | exercise bike 1 is making a loud noise | Service agent: `complaints_report` | Exercise bike 1: making a loud noise. It is at cardio corner. Its tag is CB1. It is under FitWorld's warranty until 24 July 2028, except the pedals. Shall I tell FitWorld? |
+| Suresh, admin | yes | Code | *To FitWorld:* Hello FitWorld. This is from Pragati Gym. Exercise bike 1, cardio corner, needs a repair: making a loud noise. Which day can you come?<br>Done. I have told FitWorld. |
+| | *four hours pass* | Code | *To FitWorld:* Hello FitWorld. This is from Pragati Gym. Exercise bike 1, cardio corner, still needs a repair: making a loud noise. Which day can you come? |
+| | *four more hours pass* | Code | *To Suresh:* FitWorld has given no day for Exercise bike 1 (making a loud noise). I have reminded them once. Exercise bike 1 is under their warranty or AMC, so a call to them may save money.<br>*To Suresh:* Exercise bike 1: making a loud noise. It is not under BikeMitra's warranty or AMC, so they may charge. BikeMitra will get this message: "Hello BikeMitra. This is from Pragati Gym. Exercise bike 1, cardio corner, needs a repair: making a loud noise. Which day can you come?" Shall I send it? |
+| Suresh, admin | yes | Code | *To BikeMitra:* Hello BikeMitra. This is from Pragati Gym. Exercise bike 1, cardio corner, needs a repair: making a loud noise. Which day can you come?<br>Done. I have written to BikeMitra. |
+| BikeMitra, vendor | I can come tomorrow at 10 | Code | Exercise bike 1, Pragati Gym. You will come on Monday, 28 December at 10 am. Is that right? |
+| BikeMitra, vendor | yes | Code | Thank you. I have told them.<br>*To Suresh:* BikeMitra will come for Exercise bike 1 on Monday, 28 December at 10 am. |
+
+**What is kept:** When the vendor was asked and reminded, that the admin was told, and who comes instead. BikeMitra is offered because they repaired this bike before. Without such a vendor, Suresh is asked to call or to name one.
+
+| Missing | What happens now | How to close it |
+|---|---|---|
+| A vendor who cannot be reached on WhatsApp any more | The admin is told to call | Phone the vendor with the voice agent |

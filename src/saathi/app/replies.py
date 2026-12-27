@@ -4,26 +4,27 @@ from dataclasses import replace
 from agentkit import drafts
 from agentkit.graph import Turn
 from agentkit.messages import Outbound
-from saathi.app import tongues, words
-from saathi.app.phrases import NOT_CLOSED, NOT_DONE, NOT_SAFE, WARNING
+from saathi.app import tongues, truth, words
+from saathi.app.phrases import NOT_CLOSED, NOT_DONE, NOT_SAFE, NOT_SURE
+from saathi.app.peril import WARNINGS
 from saathi.modules import complaints
-
-LOOKS = ("complaints_mine", "complaints_cost", "stats_")          # they tell of what was done before
 
 
 def from_agents(turn: Turn, draft) -> None:
     """Every agent that was asked may have a part to say. With a draft, its own question tells the truth and is enough."""
     for answer in turn.answers:
-        looked_up, counted = any(t.startswith(LOOKS) for t in answer.tools), any(t.startswith("stats_") for t in answer.tools)
+        looked_up, counted = any(t.startswith(truth.LOOKS) for t in answer.tools), any(t.startswith("stats_") for t in answer.tools)
         text = answer.text
-        if not text or words.calls_it_safe(text) and WARNING in turn.told:       # they are warned already: once is enough
+        if not text or words.calls_it_safe(text) and WARNINGS & set(turn.told):       # they are warned already: once is enough
             continue
         if words.calls_it_safe(text):
-            own, turn.blocked = Outbound(turn.me.address, NOT_SAFE), "calls it safe"
+            own, turn.blocked = Outbound(turn.me.address, NOT_SAFE), truth.SAFE
         elif draft and words.CONFIRMS.search(text):
             own, turn.blocked = None, "asks to confirm"
         elif words.claims_done(text, looked_up, counted):
-            own, turn.blocked = None if draft else Outbound(turn.me.address, NOT_DONE), "claims it is done"
+            own, turn.blocked = None if draft else Outbound(turn.me.address, NOT_DONE), truth.DONE
+        elif answer.fault == truth.NUMBERS:
+            own, turn.blocked = None if draft else Outbound(turn.me.address, NOT_SURE), truth.NUMBERS
         elif not draft and not looked_up and turn.facts and not text.endswith("?") and complaints.works(turn.me.said):
             own = Outbound(turn.me.address, NOT_CLOSED)          # "it works" and nothing was started: never just agree
         else:

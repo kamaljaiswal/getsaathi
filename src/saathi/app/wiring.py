@@ -18,7 +18,7 @@ from agentkit.sarvam.translate import Translator
 from agentkit.storage import db, inbox, outbox, schema
 import saathi.modules
 from saathi.app.settings import settings
-from saathi.app import morning, reporter
+from saathi.app import morning, reporter, truth
 from saathi.app.speaking import Speaker
 from saathi.modules import guidance
 
@@ -58,7 +58,7 @@ async def build(chat=None, router=None, memory=None):
     manifests = [replace(m, prompt=f"{m.prompt}\n\n{rules}") for m in (Manifest.load(f) for f in sorted(AGENTS.glob("*.yaml")))]
     registry = server.build(MODULES, desks(manifests))
     await server.check(registry)
-    agents = {m.name: Agent(m, registry, (lambda name: chat()) if chat else sarvam_chat.model) for m in manifests}
+    agents = {m.name: Agent(m, registry, (lambda name: chat()) if chat else sarvam_chat.model, truth.review) for m in manifests}
     for agent in agents.values():
         await agent.check()
     return Conversation(registry, agents, router or sarvam_router.Decisions(), memory or InMemorySaver())

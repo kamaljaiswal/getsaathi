@@ -12,10 +12,10 @@ from agentkit.sarvam.documents import Reader
 from agentkit.sarvam.router import best
 from agentkit.sarvam.speech import Saaras
 from agentkit.storage import db, inbox, outbox
-from saathi.app import answers, correcting, header, hearing, manner, morning, numbers, papers, places, replies, vendor, words
+from saathi.app import alarm, answers, correcting, header, hearing, manner, morning, numbers, papers, peril, places, replies, vendor, words
 from saathi.app.phrases import (CHANGED, FAILED, MORE, NEXT, NOT_CLOSED, NOT_DONE, NOT_HEARD, NOT_SAFE, NOTHING, OFF_TOPIC, PARTLY, RESEND,  # noqa: F401
                                 STRANGER, UNCLEAR, WARNING)
-from saathi.app.questions import ANSWERS, DANGER, DETAILS, NONE, fits, named
+from saathi.app.questions import ADVICE, ANSWERS, DANGER, DETAILS, NONE, fits, named, peril_of
 from saathi.modules import assets, complaints, guidance, people, vendors
 
 SURE = 0.7                       # to answer without an agent
@@ -40,7 +40,7 @@ class Conversation:
     async def receive(self, m: Inbound) -> None:
         """What a channel calls. A danger is warned of here, not when the message's turn comes."""
         if await inbox.add(m) and m.kind in ("text", "photo") and words.danger(m.text) and (me := await people.at(m.sender)):
-            await self.warn(me, m)
+            await alarm.warn(me, m)
 
     async def handle(self, m: Inbound) -> list[Outbound]:
         me = await people.at(m.sender)
@@ -60,7 +60,7 @@ class Conversation:
         await kept.prune(self.memory, thread)
         async with db.tx(me.tenant) as c:
             await db.log(c, me, "turn", intent=turn.label, score=turn.score, path=turn.path, message=m.id, tools=list(seen),
-                         **{k: v for k, v in (("failed", turn.failed), ("blocked", turn.blocked)) if v},
+                         **{k: v for k, v in (("failed", turn.failed), ("blocked", turn.blocked), ("mended", ", ".join(a.mended for a in turn.answers if a.mended))) if v},
                          ms=round((time.perf_counter() - start) * 1000))
         return out + await morning.while_here(turn.me)
 
@@ -69,24 +69,12 @@ class Conversation:
     async def guard(self, turn: Turn) -> bool:
         me, text = turn.me, turn.me.said
         if words.danger(text):
-            await self.warn(me, turn.message)
-            turn.told.append(WARNING)
+            turn.told.append(await alarm.warn(me, turn.message, peril.kind(text)))
             return False
         if words.asks_if_safe(text):
             say(turn, NOT_SAFE)
             return len(words.split(text)) <= 8           # a longer message also says what is wrong
         return False
-
-    async def warn(self, me: Caller, m: Inbound) -> None:
-        """Goes ahead of all other messages. Once only, however often this runs."""
-        source = f"{m.id}:danger"
-        async with db.tx(me.tenant) as c:
-            await c.execute("select pg_advisory_xact_lock(hashtext(%s))", (source,))
-            if not await db.one(c, "select 1 as sent from outbound where source = %s limit 1", source):
-                await hearing.language(c, me, m.text, m.heard)
-                alarm = f"{me.name} wrote about a possible danger: \"{m.text[:300]}\". I asked them to stop using it and keep people away. Please check now."
-                others = [x for x in await people.managers(c) if x.id != me.id]
-                await outbox.put(c, me.tenant, source, [Outbound(me.address, WARNING), *(Outbound(x.address, alarm) for x in others)], urgent=True)
 
     async def load(self, turn: Turn) -> None:
         async with db.tx(turn.me.tenant) as c:
@@ -142,14 +130,15 @@ class Conversation:
         """One call to the router for all we want to know. It also sees dangers that the word list does not know."""
         if turn.likely or not turn.message.text.strip():
             return
-        questions = {"wants": self.labels, "danger": DANGER} | ({"answers": ANSWERS | (DETAILS if self._grows(turn) else {})} if turn.draft else {})
+        questions = {"wants": self.labels, "danger": DANGER, "advice": ADVICE} | ({"answers": ANSWERS | (DETAILS if self._grows(turn) else {})} if turn.draft else {})
         if turn.ready:
             questions["ready"] = {str(a.id): a.question for a in turn.ready} | {"none": NONE}
         turn.likely = await self.router.decide(turn.message.text, questions)
         paid = turn.draft and turn.draft.action == "complaints.close" and complaints.price(turn.message.text)
-        if turn.likely["danger"].get("danger", 0) >= (AFTER_REPAIR if paid else MAYBE_DANGER) and not turn.told:
-            await self.warn(turn.me, turn.message)
-            turn.told.append(WARNING)
+        kind = peril_of(turn.likely, AFTER_REPAIR if paid else MAYBE_DANGER)
+        if kind and (not turn.told or kind != "danger" and turn.told == [WARNING]):
+            words_say = peril.kind(turn.message.text)
+            turn.told.append(await alarm.warn(turn.me, turn.message, words_say if kind == "danger" else kind))
 
     async def route(self, turn: Turn) -> str | None:
         text = turn.message.text

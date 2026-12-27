@@ -14,14 +14,13 @@ from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import AIMessage, BaseMessage, SystemMessage
 from langchain_core.tools import StructuredTool
 
+from agentkit import patience
 from agentkit.identity import Caller, current_caller
 
 MODEL_CALLS = 4
 SECONDS = 25
-BUSY = (429, 503)                # the only failures worth another try
-WAITS = (1, 3, 5)                # seconds before each: the key is shared by all who write at the same time
+MENDS = 8                        # seconds for a second try at words that may not go out
 PLAIN_CALL = re.compile(r"</?\s*(function|tool_call|tool_response|parameter)\b", re.IGNORECASE)
-SLOW = 8                         # seconds: nearly every answer is there by now. This one is stuck, so the same is asked again beside it
 THINKING = re.compile(r"<think>.*?(</think>|\Z)", re.DOTALL)
 SAY_IT = "Now answer the person in words, from what you have looked up."
 USE_TOOLS = "Call a tool only through the tool interface. Never write a tool call as words."
@@ -51,17 +50,28 @@ class Manifest:
 
 
 @dataclass(frozen=True)
+class Fault:
+    """Why an agent's words may not go out, and what it is told so that it can say it better."""
+    what: str
+    say: str
+
+
+@dataclass(frozen=True)
 class Answer:
     text: str = ""
     ended: bool = False          # a tool finished the work: the code speaks next, not the model
     pass_to: tuple[str, ...] = ()        # the other agents that should answer too
     focus: str = ""              # what the talk is about now, if a tool was asked about something
     tools: tuple[str, ...] = ()  # what this agent itself used: another's look-up proves nothing that this one says
+    fault: str = ""              # what is still wrong with the text: it must not go out as it is
+    mended: str = ""             # what was wrong with its first try
 
 
 class Agent:
-    def __init__(self, manifest: Manifest, registry: FastMCP, model: Callable[[str], BaseChatModel]):
-        self.manifest, self.registry, self.model = manifest, registry, model
+    def __init__(self, manifest: Manifest, registry: FastMCP, model: Callable[[str], BaseChatModel],
+                 review: Callable[[str, tuple[str, ...], str], Fault | None] = lambda text, tools, known: None):
+        """review(text, tools used, all it was told and shown): what is wrong with the words, if anything."""
+        self.manifest, self.registry, self.model, self.review = manifest, registry, model, review
         self._prompt: str | None = None
 
     async def check(self) -> None:
@@ -89,12 +99,31 @@ class Agent:
             async with asyncio.timeout(SECONDS), Client(self.registry) as client:
                 agent = create_agent(self.model(self.manifest.model), await run.toolbox(client), system_prompt=prompt, middleware=[run])
                 done = await agent.ainvoke({"messages": talk})
+                last = done["messages"][-1]
+                text = last.text.strip() if isinstance(last, AIMessage) and not run.over else ""
+                text, fault, mended = await self._mended(run, prompt, done["messages"][:-1], text, "\n".join(m.text for m in messages))
         finally:
             current_caller.reset(token)
         if run.over:
             return Answer("", True, tuple(run.pass_to), run.focus, tuple(run.used))
-        last = done["messages"][-1]
-        return Answer(last.text.strip() if isinstance(last, AIMessage) else "", pass_to=tuple(run.pass_to), focus=run.focus, tools=tuple(run.used))
+        return Answer(text, pass_to=tuple(run.pass_to), focus=run.focus, tools=tuple(run.used), fault=fault, mended=mended)
+
+    async def _mended(self, run: "_Run", prompt: str, before: list, text: str, told: str) -> tuple[str, str, str]:
+        """The words, what is wrong with them, and what was wrong at first. Words that may not go out get one more try, without tools."""
+        known = "\n".join([told, *run.shown])
+        wrong = self.review(text, tuple(run.used), known) if text else None
+        if not wrong:
+            return text, "", ""
+        ask = [SystemMessage(f"{prompt}\n\nYou were about to say: \"{text}\"\nThat may not be said. {wrong.say} {SAY_IT}"), *before]
+        try:
+            async with asyncio.timeout(MENDS):
+                said = await patience.soon(lambda: self.model(self.manifest.model).ainvoke(ask), lambda: (run.backup or self.model(self.manifest.model)).ainvoke(ask))
+        except Exception:                                    # no time, or the model is busy: the first words are still held back
+            return text, wrong.what, ""
+        if not (better := run.clean(said.text)) or PLAIN_CALL.search(better):
+            return text, wrong.what, ""
+        still = self.review(better, tuple(run.used), known)
+        return better, still.what if still else "", wrong.what
 
 
 class _Run(AgentMiddleware):
@@ -107,6 +136,7 @@ class _Run(AgentMiddleware):
         self.calls, self.wrote_plain, self.silent = 0, False, False
         self.ended, self.looked, self.pass_to, self.focus = False, False, [], ""
         self.used: list[str] = []
+        self.shown: list[str] = []                           # what the tools returned
         self.passed, self.again, self.seen = set(), False, set()   # desks handed to; asked the same twice; look-ups made
 
     @property
@@ -125,6 +155,7 @@ class _Run(AgentMiddleware):
                 return "You have done that already. Answer now."
             got = await client.call_tool(tool.name, inputs, raise_on_error=False)
             text = "\n".join(c.text for c in got.content if getattr(c, "text", None))
+            self.shown.append(text)
             if got.is_error:
                 if text.startswith("Error calling tool"):
                     raise AgentFailed(f"{tool.name} broke")      # ours to mend: the model must not talk around it
@@ -168,21 +199,23 @@ class _Run(AgentMiddleware):
         return {"jump_to": "end"} if self.over else None
 
     async def awrap_model_call(self, request, handler):
-        waits = iter(WAITS)
+        waits = iter(patience.WAITS)
         if self.again:
             request = request.override(tools=[])
         while True:
             self.calls += 1
             if self.calls > MODEL_CALLS:
                 raise AgentFailed("too many model calls")
+            if self.calls == MODEL_CALLS and self.looked and request.tools:      # the last one: say what was found, or that it is not known
+                request = request.override(system_message=SystemMessage(f"{request.system_message.text}\n\n{SAY_IT}"), tools=[])
             try:
                 other = request.override(model=self.backup) if self.backup else request
-                response = await _soon(lambda: handler(request), lambda: handler(other))
+                response = await patience.soon(lambda: handler(request), lambda: handler(other))
             except Exception as e:
                 if self.backup and request.model is not self.backup:      # busy, down or gone: each model has its own limit
                     request, self.calls = other, self.calls - 1
                     continue
-                wait = next(waits, None) if status(e) in BUSY else None
+                wait = next(waits, None) if patience.status(e) in patience.BUSY else None
                 if wait is None:
                     raise
                 self.calls -= 1                          # it was not answered, so it does not count
@@ -206,6 +239,8 @@ class _Run(AgentMiddleware):
             response.result[-1] = said.model_copy(update={"content": text})
             return response
 
+    def clean(self, text: str) -> str:
+        return self._without_tool_talk(THINKING.sub("", text).strip())
 
     def _without_tool_talk(self, text: str) -> str:
         """A sentence that names a tool is the model talking about its work: no person is to read it."""
@@ -213,29 +248,3 @@ class _Run(AgentMiddleware):
             return text
         parts = re.split(r"(?<=[.!?।)])\s+", text)
         return " ".join(p for p in parts if not any(name in p for name in self.manifest.tools))
-
-
-async def _soon(ask: Callable, again: Callable):
-    """The first good answer. `again` starts beside `ask` if that is stuck: a model only finds words, so two do no harm."""
-    going = {asyncio.ensure_future(ask())}
-    try:
-        done, going = await asyncio.wait(going, timeout=SLOW)
-        if not done:
-            going.add(asyncio.ensure_future(again()))
-        while True:
-            for one in done:
-                if not one.exception() or not going:
-                    return one.result()
-            done, going = await asyncio.wait(going, return_when=asyncio.FIRST_COMPLETED)
-    finally:
-        for one in going:
-            one.cancel()
-
-
-def status(e: BaseException | None) -> int | None:
-    """The HTTP status, which may be on the error that caused this one."""
-    while e is not None:
-        if code := getattr(e, "status_code", None):
-            return code
-        e = e.__cause__
-    return None

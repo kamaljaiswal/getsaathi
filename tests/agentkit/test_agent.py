@@ -7,8 +7,8 @@ from fastmcp import FastMCP
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
 from langchain_sarvam.chat_models import ChatSarvamError
 
-from agentkit import agent as kit
-from agentkit.agent import Agent, AgentFailed, Manifest
+from agentkit import agent as kit, patience
+from agentkit.agent import Agent, AgentFailed, Fault, Manifest
 from agentkit.identity import Caller, current_caller
 from agentkit.mcp.policy import calls
 from agentkit.mcp.server import aside, build
@@ -224,7 +224,7 @@ def test_a_sentence_that_names_a_tool_is_not_sent():
 
 
 def test_a_stuck_call_is_asked_again(monkeypatch):
-    monkeypatch.setattr(kit, "SLOW", 0.05)
+    monkeypatch.setattr(patience, "SLOW", 0.05)
 
     async def work(*waits):
         asked, stopped = [], []
@@ -241,7 +241,7 @@ def test_a_stuck_call_is_asked_again(monkeypatch):
                 raise ValueError(n)
             return n
         try:
-            return await kit._soon(ask, ask), asked, stopped
+            return await patience.soon(ask, ask), asked, stopped
         except ValueError as e:
             await asyncio.sleep(0)
             return e.args[0], asked, stopped
@@ -256,8 +256,8 @@ def test_a_stuck_call_is_asked_again(monkeypatch):
 
 
 def test_a_backup_answers_when_the_first_is_busy_or_stuck(monkeypatch):
-    monkeypatch.setattr(kit, "WAITS", (0, 0, 0))
-    monkeypatch.setattr(kit, "SLOW", 0.05)
+    monkeypatch.setattr(patience, "WAITS", (0, 0, 0))
+    monkeypatch.setattr(patience, "SLOW", 0.05)
 
     class Stuck(Says):
         async def _agenerate(self, *args, **kwargs):
@@ -282,3 +282,50 @@ def test_two_desks_can_be_handed_a_part():
                   [AIMessage("", tool_calls=[{"name": "toy_look", "args": {"words": "T2"}, "id": "a"}, over[0]]), AIMessage("", tool_calls=over[1:]), "Done."]):
         a = Agent(Manifest("toy", "toys", "Be brief.", ALL), registry({"general": "questions", "records": "new things"}), lambda name, m=says(*steps): m)
         assert set(asyncio.run(a.answer(ME, [HumanMessage("three things")])).pass_to) == {"general", "records"}
+
+
+LOOK = AIMessage("", tool_calls=[{"name": "toy_look", "args": {"words": "T3"}, "id": "1"}])
+
+
+def reviewed(model, review):
+    a = Agent(Manifest("toy", "toys", "Be brief.", ALL, focus=("words",)), registry(), lambda name: model, review)
+    return asyncio.run(a.answer(ME, [SystemMessage("Reply in English."), HumanMessage("where is T3")]))
+
+
+def no_nine(text, tools, known):
+    assert tools == ("toy_look",) and "Reply in English." in known and "where is T3" in known and "T3 is by the door" in known
+    return Fault("a nine", "Leave the nine out.") if "9" in text else None
+
+
+def test_words_that_may_not_go_out_get_one_more_try():
+    model = says(LOOK, "T3 has 9 faults", "T3 is by the door")
+    got = reviewed(model, no_nine)
+    assert (got.text, got.fault, got.mended, got.tools) == ("T3 is by the door", "", "a nine", ("toy_look",)) and len(model.asked) == 3
+    assert "Leave the nine out." in model.asked[-1][0].text and "T3 has 9 faults" in model.asked[-1][0].text
+    assert all("9 faults" not in m.text for m in model.asked[-1][1:])
+
+
+@pytest.mark.parametrize("second", ["still 9", "", '<function=toy_look>{"words": "T3"}</function>', ValueError("down")])
+def test_a_second_try_that_is_no_better_is_not_tried_again(second):
+    model = says(LOOK, "T3 has 9 faults", second)
+    got = reviewed(model, no_nine)
+    assert got.fault == "a nine" and "9" in got.text and len(model.asked) <= 4
+
+
+def test_good_words_cost_no_second_call():
+    model = says(LOOK, "T3 is by the door")
+    got = reviewed(model, no_nine)
+    assert got.fault == got.mended == "" and len(model.asked) == 2
+
+
+def test_a_second_try_that_takes_too_long_leaves_the_fault(monkeypatch):
+    monkeypatch.setattr(kit, "MENDS", 0.05)
+
+    async def slow(ask, again):
+        await asyncio.sleep(1)
+    model, real = says(LOOK, "T3 has 9 faults", "better"), patience.soon
+
+    async def soon(ask, again):
+        return await (real if len(model.asked) < 2 else slow)(ask, again)
+    monkeypatch.setattr(patience, "soon", soon)
+    assert reviewed(model, no_nine).fault == "a nine"

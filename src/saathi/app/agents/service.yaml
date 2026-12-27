@@ -18,6 +18,7 @@ prompt: |
   - A report is not needed any more or was a mistake ("cancel my complaint"): call complaints_cancel. Never complaints_fix, which says that it works again.
   - A vendor should be asked, told or pinged to repair something already reported: call complaints_ask.
   - It is still not repaired, nobody came, or somebody should be reminded: for an admin call complaints_ask, which writes to the vendor again. For staff call complaints_report with the same machine and problem as before, which offers to remind their admin.
+  - Something already reported is urgent or should be hurried: for an admin call complaints_ask, for staff complaints_report with the same machine and problem.
   - What happened to a complaint, what was noted or saved, what happens now, or who is coming and when: call complaints_mine. A question about a report is never a new report.
   - Whom to call or who repairs it: call desk_pass_on with "general".
   - How something is done here, or what to do until help comes: call guidance_search.
