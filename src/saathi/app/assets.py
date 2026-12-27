@@ -4,7 +4,7 @@ from datetime import date
 from agentkit.identity import Caller
 from agentkit.storage import db
 from saathi.app import repairs
-from saathi.modules import assets, checks, complaints, cover, people, stats, vendors
+from saathi.modules import assets, checks, complaints, cover, people, stats, upkeep, vendors
 
 SOON = 30                        # days
 STATES = {"open": ("Reported", "bad"), "refused": ("Refused", "bad"), "told": ("With vendor", "warn"), "visit": ("Visit booked", "warn"),
@@ -99,6 +99,8 @@ async def one(c, me: Caller, id: int) -> dict | None:
     if me.role == "manager":
         out |= {"keeper_id": kept.keeper, "people": [{"id": i, "name": n} for i, n in names.items()],
                 "categories": sorted({p.category for p in (await assets.profiles(c)).values() if p.category})}
+    due = await upkeep.plan(c, id)
+    out["service"] = due and {"every": due.every, "due": due.due.isoformat(), "next": _day(due.due), "stands": upkeep.stands(due.due, today), "last": due.last and _day(due.last)}
     gone = next((x for x in await retired(c, me) if x["id"] == id), None)
     out["documents"] = [{"name": f"{p['title']} paper", "file": p["file"]} for p in out["papers"]]
     if me.role == "manager":                             # the bill and what is missing: admins only

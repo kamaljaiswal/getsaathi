@@ -8,6 +8,7 @@ import { Details } from "@/components/Details";
 import { Documents, Glance } from "@/components/Profile360";
 import { Nothing, PageHead, Row, Rows, Section, Tone } from "@/components/page";
 import { RepairCard } from "@/components/RepairCard";
+import { ServicePlan } from "@/components/ServicePlan";
 import { Shell } from "@/components/Shell";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -51,6 +52,7 @@ function One() {
             {a.papers.map((p, i) => <PaperCard key={i} p={p} />)}
             {!a.papers.length && <Rows><Nothing text="No warranty or AMC is on record." /></Rows>}
           </Section>
+          {!a.retired && <ServicePlan key={`service-${a.id}`} asset={a} on={on} />}
           <Details key={a.id} asset={a} on={on} />
           <Documents files={a.documents} missing={a.missing} />
           </div>

@@ -28,10 +28,11 @@ export type Money = {
   papers: { id: number; title: string; cost: number | null }[];
 };
 export type Fact = { k: string; v: string; amount?: number };
+export type Service = { every: number; due: string; next: string; stands: string; last: string | null };
 export type Asset = State & {
   id: number; tag: string; name: string; place: string; photo: string | null; call: string | null; why: string; papers: Paper[]; open: Repair[]; closed: Repair[]; spent?: number; money?: Money;
   model: string; serial: string; bought: string | null; life: Moment[];
-  documents: { name: string; file: number | null }[]; glance?: Fact[]; missing?: string[];      // the last two: for admins
+  service: Service | null; documents: { name: string; file: number | null }[]; glance?: Fact[]; missing?: string[];      // the last two: for admins
   retired: Gone | null; category: string; keeper: string; checks: Seen[]; keeper_id?: number | null; people?: { id: number; name: string }[]; categories?: string[];      // the last three: for admins
 };
 export type Moment = { on: string; what: string; tone: string; amount?: number | null };       // the amount: for admins
@@ -93,6 +94,8 @@ export const api = {
   mark: (check: number, asset: number, found: Finding, note = "") => call<Told>(`/api/checks/${check}/lines/${asset}`, { found, note }),
   settle: (check: number, asset: number) => call<Told>(`/api/checks/${check}/lines/${asset}/settle`, {}),
   endCheck: (check: number) => call<Told>(`/api/checks/${check}/end`, {}),
+  service: (id: number, every: number | null, due: string | null) => call<Told>(`/api/assets/${id}/service`, { every, due }),
+  serviced: (id: number) => call<Told>(`/api/assets/${id}/service/done`, {}),
   about: (id: number, given: { name: string; place: string; category: string; keeper: number | null }) => call<Told>(`/api/assets/${id}/about`, given),
   reports: () => call<Reports & { question: Question | null }>("/api/reports"),
   makeReport: () => call<Told>("/api/reports", {}),

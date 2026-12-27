@@ -12,7 +12,7 @@ from agentkit import drafts
 from agentkit.identity import Caller
 from agentkit.messages import Inbound, Outbound
 from agentkit.storage import db, files, outbox
-from saathi.app import answers, web, words
+from saathi.app import answers, web, words, upkeep
 from saathi.app import assets, repairs
 from saathi.app.home import home, question
 from saathi.app.signin import here, open_for, ours
@@ -20,6 +20,7 @@ from saathi.modules import assets as things
 from saathi.modules import complaints, cover, people
 
 router = APIRouter()
+router.include_router(upkeep.router)
 FIRST = "Please answer the question that is open first."
 NOT_READ = "I could not read that as an answer. Please try other words."
 ACTIONS = {"close": "complaints.close", "remind": "complaints.nudge", "ask": "complaints.ask", "add": "assets.register", "cover": "cover.record", "retire": "retire.thing"}

@@ -7,7 +7,7 @@ from zoneinfo import ZoneInfo
 
 from agentkit.identity import Caller
 from agentkit.storage import db
-from saathi.modules import assets, checks, complaints, cover, people, vendors
+from saathi.modules import assets, checks, complaints, cover, people, vendors, upkeep
 
 ALL = 1_000_000                  # no limit: what is counted is counted whole
 
@@ -107,6 +107,7 @@ async def life(c, me: Caller, asset: int) -> list[Event]:
     for x in await checks.of(c, asset, ALL):
         says = {"here": "Checked: here", "moved": f"Checked: moved, {x.note}", "missing": "Checked: not found", "damaged": f"Checked: damaged, {x.note}"}[x.found]
         out.append((4, Event(x.seen_at.astimezone(here).date(), f"{says} (by {names.get(x.seen_by, 'somebody who has left')})", tone="good" if x.found == "here" else "warn")))
+    out += [(4, Event(on, "Serviced", tone="good")) for on in await upkeep.history(c, asset)]
     gone = (await assets.left(c)).get(asset)
     if gone:
         out.append((6, Event(gone.on, f"Retired: {assets.HOW[gone.how]}", gone.amount if boss else None)))

@@ -5,4 +5,4 @@ from saathi.modules.stats.periods import period
 from saathi.modules.stats.tools import router
 
 __all__ = ["MODULE", "Event", "everything", "everything_repaired", "life", "most_repaired", "period"]
-MODULE = Module("stats", __path__[0], needs=("people", "vendors", "assets", "cover", "complaints", "checks"), tools=router)
+MODULE = Module("stats", __path__[0], needs=("people", "vendors", "assets", "cover", "complaints", "checks", "upkeep"), tools=router)

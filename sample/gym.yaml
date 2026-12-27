@@ -20,6 +20,10 @@ vendors:
   - {key: coolcare, name: CoolCare, language: en, messages_ok: true}
 assets: gym-assets.csv           # the things and their warranty or AMC; photos/CREDITS.md says whose the photos are
 
+services:                        # regular service: every so many months, next due so many days from today
+  - {asset: CB1, every: 3, due: -4}
+  - {asset: T1, every: 6, due: 10}
+  - {asset: W1, every: 3, due: 45}
 history:                         # repairs of the past, only in the simulation
   - {asset: T1, problem: belt slips, by: ravi, vendor: fitworld, reported: -300, closed: -296, cost: 2400}
   - {asset: T1, problem: display goes off, by: ravi, vendor: fitworld, reported: -130, closed: -127, cost: 1800}

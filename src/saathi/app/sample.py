@@ -76,6 +76,8 @@ def load(owner_url: str, path: Path, prefix: str = "console", visitor: str | Non
             new("insert into complaint (tenant, asset, problem, raised_by, vendor, status, amount, created_at, told_at, closed_at)"
                 " values (%s,%s,%s,%s,%s,'closed',%s, %s::date + time '10:00', %s::date + time '10:05', %s::date + time '16:00')",
                 t, assets[r["asset"]], r["problem"], staff[r["by"]], vendors.get(r.get("vendor")), r.get("cost"), after(r["reported"]), after(r["reported"]) if r.get("vendor") else None, after(r["closed"]))
+        for s in place.get("services", []):
+            c.execute("insert into service_plan (tenant, asset, every, due) values (%s, %s, %s, %s)", (t, assets[s["asset"]], s["every"], after(s["due"])))
         for f in place.get("answers", []):
             c.execute("insert into faq (tenant, question, answer) values (%s, %s, %s)", (t, f["question"], f["answer"]))
     return t
