@@ -26,7 +26,8 @@ def test_keys():
         assert not leakcheck.KEY.search(line)
 
 
-def test_an_address_is_let_through_for_one_commit_only():
-    [known] = leakcheck.AUTHOR_IS_FINE
-    assert len(known) == 40 and not leakcheck.authors([f"{known} me@example.com", f"{'a' * 40} 1+me@users.noreply.github.com"])
+def test_an_address_is_let_through_for_three_old_commits_only():
+    known = leakcheck.AUTHOR_IS_FINE
+    assert {k[:7] for k in known} == {"62fb712", "e2e0f07", "6f63d9d"} and all(len(k) == 40 for k in known)
+    assert not leakcheck.authors([*(f"{k} me@example.com" for k in known), f"{'a' * 40} 1+me@users.noreply.github.com"])
     assert leakcheck.authors([f"{'a' * 40} me@example.com"]) == ["an earlier commit: author me@example.com"]

@@ -17,7 +17,10 @@ NUMBER = re.compile(r"(?<![\d.])\d(?:[\s./()-]{0,3}\d){9,}(?!\d)")
 DATE = re.compile(r"\b\d{4}-\d\d-\d\d([ T]\d\d:\d\d(:\d\d)?)?|\b0\.\d+")
 KEY = re.compile(r"\b(sk|pk|rk|key|token)[_-](?=\w*\d)\w{16,}|\bEAA[A-Za-z0-9]{40,}")
 SKIP = {"requirements.txt"}
-AUTHOR_IS_FINE = {"62fb71260b3019db0ad59adff4b0e0d9df537ab1"}     # its author chose to leave their address public. Only the author: all else in it is checked
+# Their author chose to leave their address public. Only the author: all else in them is checked.
+AUTHOR_IS_FINE = {"62fb71260b3019db0ad59adff4b0e0d9df537ab1",
+                  "e2e0f078ee6e64b536fbae05ab9ec8a219c22119",
+                  "6f63d9d83aae6ea2cd40e78a35d64a5959bbae1d"}
 
 
 def git(*args: str) -> str:
