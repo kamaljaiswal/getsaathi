@@ -24,6 +24,7 @@ services:                        # regular service: every so many months, next d
   - {asset: CB1, every: 3, due: -4}
   - {asset: T1, every: 6, due: 10}
   - {asset: W1, every: 3, due: 45}
+  - {asset: T3, every: 6, due: 182}
 history:                         # repairs of the past, only in the simulation
   - {asset: T1, problem: belt slips, by: ravi, vendor: fitworld, reported: -300, closed: -296, cost: 2400}
   - {asset: T1, problem: display goes off, by: ravi, vendor: fitworld, reported: -130, closed: -127, cost: 1800}

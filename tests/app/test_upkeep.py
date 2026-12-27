@@ -28,20 +28,20 @@ def test_set_done_and_stopped(site, run):  # noqa: F811
     async def work():
         async with browser() as b:
             await begin(b)
-            id, page = await one(b, "Treadmill 3")
+            id, page = await one(b, "Treadmill 2")
             assert page["service"] is None
             assert (await b.post(f"/api/assets/{id}/service/done", json={})).status_code == 409
             assert (await b.post(f"/api/assets/{id}/service", json={"every": 6})).status_code == 200
-            _, page = await one(b, "Treadmill 3")
+            _, page = await one(b, "Treadmill 2")
             assert page["service"]["due"] == upkeep.after(TODAY, 6).isoformat() and page["service"]["stands"] == "On time"
             for _ in range(2):                                       # twice on a day is once
                 assert (await b.post(f"/api/assets/{id}/service/done", json={})).status_code == 200
             await b.post(f"/api/assets/{id}/service/done", json={"on": "2026-11-01"})     # written down late
-            _, page = await one(b, "Treadmill 3")
+            _, page = await one(b, "Treadmill 2")
             assert page["service"]["due"] == upkeep.after(TODAY, 6).isoformat()
             assert [e["what"] for e in page["life"]].count("Serviced") == 2
             await b.post(f"/api/assets/{id}/service", json={"every": None})
-            _, page = await one(b, "Treadmill 3")
+            _, page = await one(b, "Treadmill 2")
             assert page["service"] is None and "Serviced" in [e["what"] for e in page["life"]]
     run(work())
 
@@ -74,7 +74,7 @@ def test_staff_may_not_set_it_and_another_place_is_not_seen(site, run):  # noqa:
         async with browser() as b:
             tenant = await begin(b)
             async with db.tx(tenant) as c:
-                assert len(await upkeep.plans(c)) == 3
+                assert len(await upkeep.plans(c)) == 4
                 ravi = next(p for p in await people.everyone(c) if p.name == "Ravi")
                 assert await stats.life(c, ravi, next(iter(await upkeep.plans(c))))
             with pytest.raises(HTTPException) as no:
