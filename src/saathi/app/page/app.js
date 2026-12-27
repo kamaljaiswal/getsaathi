@@ -66,6 +66,8 @@ function drawStory() {
   $("title").textContent = s.title;
   $("tale").textContent = s.tale;
   $("trouble").replaceChildren(...s.trouble.map((t) => el("li", { textContent: t })));
+  $("follow").textContent = s.follow;
+  document.querySelectorAll(".here").forEach((line, i) => { line.textContent = s.inside[i]; });
   $("cast").replaceChildren(...place.people.map((p) => el("div", {}, el("span", { className: "face letter " + p.role, textContent: p.name[0], ariaHidden: "true" }),
     el("div", {}, el("dt", { textContent: p.name }), el("dd", { textContent: s.cast[p.key] })))));
 }

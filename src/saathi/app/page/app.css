@@ -38,13 +38,23 @@ h1 { font-size: clamp(30px, 3.5vw, 50px); text-wrap: balance; line-height: 1.1; 
 .scene h2 { margin: 0; font-size: clamp(27px, 2.8vw, 38px); }
 .hero { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 26px 56px; align-items: center; padding: 18px 0 22px; }
 .hero .lead { max-width: 56ch; margin: 14px 0 0; font-size: 19px; }
+.hero .what { font-size: 21px; color: #fff; }
+h1 span { display: inline-block; }
 .big { margin-top: 22px; min-height: 52px; padding: 0 26px; font-size: 18px; }
-.does { background: #fff; color: var(--ink); border-radius: 18px; padding: 8px 24px; }
-.does div { padding: 13px 0; }
-.does div + div { border-top: 1px solid #d5dcd4; }
-.does dt { font-size: 19px; font-weight: 700; }
-.does dd { color: var(--soft); font-size: 17px; }
-.does .yes dt { color: var(--brand); }
+.cloud { --thing: #0f6e63; --paper-word: #1f4fa8; --wrong: #b4420c; background: #f7f8f3; color: var(--ink); border-radius: 20px; padding: 20px 22px; }
+.scene .cloud h2 { font-size: 17px; font-weight: 600; letter-spacing: 0; text-align: center; color: var(--soft); }
+.words { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0 4px; margin: 8px 0 12px; }
+.words button { min-height: 40px; border: 0; border-radius: 12px; background: none; padding: 0 9px; font-weight: 700; letter-spacing: -.02em; line-height: 1.25; transition: background-color .25s, color .25s; }
+.thing { color: var(--thing); } .paper { color: var(--paper-word); } .wrong { color: var(--wrong); }
+.size2 { font-size: 20px; } .size3 { font-size: 26px; } .size4 { font-size: 34px; } .size5 { font-size: 44px; }
+.words button:hover { background: #e3e8dd; }
+.words .thing[aria-pressed=true] { background: var(--thing); } .words .paper[aria-pressed=true] { background: var(--paper-word); } .words .wrong[aria-pressed=true] { background: var(--wrong); }
+.words button[aria-pressed=true] { color: #fff; }
+.cloud :focus-visible { outline-color: #16181d; }
+.answer { min-height: 122px; background: #fff; border: 2px solid currentColor; border-radius: 14px; padding: 13px 18px; }
+.answer p { color: var(--ink); font-size: 18px; }
+.answer .they { font-weight: 700; margin-bottom: 3px; }
+.key { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 20px; margin-top: 12px; font-size: 14px; font-weight: 600; }
 #play { padding-top: 32px; }
 .sort { font-size: 16px; font-weight: 600; color: var(--brand); }
 .scene .sort { color: #ffc49f; }
@@ -144,7 +154,7 @@ h1 { font-size: clamp(30px, 3.5vw, 50px); text-wrap: balance; line-height: 1.1; 
 .inside code { font-size: 13px; color: #0b4f47; overflow-wrap: anywhere; }
 .kind { align-self: start; display: inline-block; text-align: center; border-radius: 8px; padding: 5px 10px; font-size: 14px; line-height: 1.34; white-space: nowrap; }
 .inside .kind { padding: 5px 4px; }
-.kind.way { background: #dfe6ea; color: #22313a; } .kind.code { background: #cdebdd; color: #08432f; }
+.kind.way, .kind.auto { background: #dfe6ea; color: #22313a; } .kind.plan { background: #f8d3e4; color: #6d1240; } .kind.code { background: #cdebdd; color: #08432f; }
 .kind.agent { background: #d9d3f5; color: #33217a; } .kind.memory { background: #fbeab0; color: #5b4300; }
 .kind.tool { background: #cfe4fa; color: #0b3d73; } .kind.person { background: #fbd9c4; color: #6a2600; }
 .record { background: #fffdf5; border-radius: 18px; padding: 20px; overflow-y: auto; }
@@ -169,9 +179,20 @@ h3 { font-size: 19px; }
 .two.middle { align-items: center; }
 .three { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 16px 28px; }
 .three p { color: var(--soft); }
-.three.team { grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 14px; }
-.team > div { background: #fff; border-radius: 14px; padding: 18px; }
-.team h3 { margin-top: 10px; }
+.layers, .harness { display: grid; gap: 26px; }
+.layer { position: relative; display: grid; grid-template-columns: 158px minmax(0, 1fr); gap: 16px; align-items: center; padding: 0 20px; }
+.layer .kind { align-self: center; padding: 9px 8px; }
+.layer ul { list-style: none; margin: 0; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; }
+.layer li { background: #fff; border-radius: 12px; padding: 11px 14px; line-height: 1.35; }
+.layer li > * { display: block; }
+.layer li span { color: var(--soft); font-size: 15px; }
+.layer li code { margin-top: 4px; font-size: 13px; color: #0b4f47; overflow-wrap: anywhere; }
+.here { grid-column: 2; margin-top: -8px; font-size: 16px; font-weight: 600; color: #7a3208; }
+.here:empty { display: none; }
+.built { margin-top: 24px; font-size: 17px; }
+.harness { border: 2px solid var(--brand); border-radius: 20px; padding: 16px 0 20px; background: #d6e4dc; }
+.harness-name { padding: 0 20px; font-size: 18px; font-weight: 700; color: var(--brand); }
+.harness .layer + .layer::before, .harness + .layer::before { content: ""; position: absolute; left: 92px; top: -20px; width: 14px; height: 14px; border: solid var(--brand); border-width: 0 3px 3px 0; transform: rotate(45deg) scale(.8); }
 .others > div { border-top: 1px solid #c3cbc4; padding-top: 12px; }
 .others dt, .doors dt { font-size: 19px; font-weight: 700; }
 .doors dt span { font-size: 15px; font-weight: 600; color: #0b5a3a; }
@@ -210,6 +231,15 @@ h3 { font-size: 19px; }
   .inside, .record { height: auto; max-height: 520px; }
   .scenes { grid-template-columns: 1fr 1fr; }
   .top nav { gap: 6px; }
+  .layer { grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 0 12px; }
+  .layer .kind { justify-self: start; padding: 6px 12px; }
+  .layer ul { grid-auto-flow: row; }
+  .harness-name { padding: 0 12px; }
+  .cloud { padding: 16px 12px; }
+  .size3 { font-size: 23px; } .size4 { font-size: 28px; } .size5 { font-size: 35px; }
+  .answer { min-height: 178px; }
+  .here { grid-column: 1; margin-top: 0; }
+  .harness .layer + .layer::before, .harness + .layer::before { display: none; }
   .top nav .pill { padding: 0 13px; }
   .top nav a:not(.pill) { padding: 0 4px 0 0; font-size: 15px; }
   .scenes button { min-height: 60px; padding: 9px 12px; }

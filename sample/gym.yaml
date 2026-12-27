@@ -42,6 +42,15 @@ story:                           # who this is, for a visitor who has never hear
     ravi: Looks after the machines. He writes in Kannada.
     fitworld: Repairs the gym machines. They write in Hindi.
     coolcare: Services the hall AC, with a yearly contract.
+  follow: "Ravi’s message “the treadmill near the door is not starting”"
+  inside:                        # that message, in each layer of the picture: channels, guardrails in, orchestrator, agents, tools, guardrails out, memory
+    - Ravi writes it on WhatsApp, in Kannada.
+    - The number is Ravi’s, so he is staff. Nothing in it sounds dangerous.
+    - It is about a fault, so the Service agent gets it.
+    - The Service agent understands the Kannada and asks for a repair report.
+    - Near the door is Treadmill 3. A report for FitWorld is prepared, and nothing is sent.
+    - Treadmill 3 is under FitWorld’s warranty. Ravi says yes, and only then is FitWorld asked for a day.
+    - The repair is on record. When FitWorld answers, it is clear which treadmill they mean.
 question: What happened at the gym?   # over the situations on the page
 scenes:                          # what a visitor can play. say, photo, call, morning: what happens when they tap
   - name: A new machine arrives

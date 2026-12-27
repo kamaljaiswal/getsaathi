@@ -4,7 +4,11 @@
 
 <h1 align="center">Asset Saathi</h1>
 
-<p align="center"><b>Every day someone says "I'll call them tomorrow". Send one message, and the repair gets done.</b></p>
+<p align="center"><b>Every Asset. Every Task. Taken Care Of.</b></p>
+
+<p align="center">Asset Saathi looks after the things a business owns, from the day they are bought to the day they go:<br/>
+records, warranties, contracts, repairs, vendors, checks and costs.<br/>
+Every day someone says "I'll call them tomorrow". Here, one message and your yes are enough, and the vendor is told.</p>
 
 <p align="center">
   Say what is broken, in your own language. Saathi finds the machine, checks who must repair it,<br/>
@@ -151,14 +155,14 @@ These are screenshots of one repair on 26 December 2026:
 
 Open the **[live demo](https://getsaathi.azure.synergon.ai/simulation)**. You play everybody. Nothing can reach a real phone, and your copy is deleted after 24 hours.
 
-1. The page first says what Asset Saathi is, and who works at the gym. You are Suresh, the owner. **Try the simulation** takes you to the phones.
+1. The page first says what Asset Saathi is. Tap a word in the cloud to see what it does. Then meet the gym and its people. You are Suresh, the owner. **Try the simulation** takes you to the phones.
 2. Choose what happened, such as **A machine breaks**.
 3. Tap the button that glows in the phone. The agents answer for real, so it takes a few seconds.
 4. Watch **Inside Asset Saathi**, between the phones: which agent took it, which tool and memory it used, which rule applied, and who said yes. **Show technical names** adds the models and tools.
 5. Go on when the other phone's button glows: now you are the vendor.
 
 <p align="center">
-  <img src="docs/images/simulation-intro.png" width="860" alt="The top of the page: Asset Saathi looks after the things your business owns. Below it: Imagine you own Pragati Gym, how it goes without Asset Saathi, and the four people in the story" /><br/>
+  <img src="docs/images/simulation-intro.png" width="860" alt="The top of the page: Every Asset. Every Task. Taken Care Of. Beside it is a word cloud, with AMC chosen. Below it: Imagine you own Pragati Gym, how it goes without Asset Saathi, and the four people in the story" /><br/>
   <sub>What Asset Saathi is, then the gym and its people. The simulation follows.</sub>
 </p>
 
@@ -245,7 +249,20 @@ We compared seven model settings of Token Factory on the same questions before e
 
 ## How it works
 
-**AI understands. Code decides.**
+**AI understands. Code decides.** The agents work inside a **harness**: the code around the models that decides what an agent sees, which tools it gets, and what may really happen. This is the picture on the [simulation page](https://getsaathi.azure.synergon.ai/simulation), with one message of the gym in every layer. All of it is built and running:
+
+<p align="center"><img src="docs/images/harness.png" width="860" alt="The layers of Asset Saathi, from top to bottom: channels, guardrails in, orchestrator, AI agents, tools over MCP, guardrails out, and memory. Under each layer is what happens there with Ravi's message that the treadmill near the door is not starting" /></p>
+
+| Layer | What it does | Code |
+|---|---|---|
+| **Guardrails in** | Finds the person's role, warns of danger, and reads a yes or no without an agent | [steps.py](src/saathi/app/steps.py) |
+| **Orchestrator** | Picks the agent, hands over between agents, and sets limits: 4 model calls and 25 seconds for each agent, with a second model in reserve | [graph.py](src/agentkit/graph.py), [agent.py](src/agentkit/agent.py) |
+| **AI agents** | Service, Records and General in chat; a Sarvam voice agent on calls | [agents](src/saathi/app/agents), [voice](voice/AGENT.md) |
+| **Tools, over MCP** | One server for the chat agents. It checks the role at each use, and hides what is not allowed | [mcp](src/agentkit/mcp) |
+| **Guardrails out** | Drafts that wait for a yes, who pays, and no false "done" or "safe" | [drafts.py](src/agentkit/drafts.py), [replies.py](src/saathi/app/replies.py) |
+| **Memory** | The talk, the person and the records. The database keeps each place apart | [memory.py](src/agentkit/memory.py), [storage](src/agentkit/storage) |
+
+The same path as a flow:
 
 ```mermaid
 flowchart LR

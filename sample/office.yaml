@@ -45,6 +45,15 @@ story:                           # who this is, for a visitor who has never hear
     farhan: Works on laptop 11. He writes in Hindi.
     laptopcare: Repairs the laptops, under their warranty.
     printwell: Services the printer. They write in Kannada.
+  follow: "Farhan’s message “laptop 11 is not turning on”"
+  inside:                        # that message, in each layer of the picture: channels, guardrails in, orchestrator, agents, tools, guardrails out, memory
+    - Farhan writes it on WhatsApp, in Hindi.
+    - The number is Farhan’s, so he is staff. Nothing in it sounds dangerous.
+    - It is about a fault, so the Service agent gets it.
+    - The Service agent understands the Hindi and asks for a repair report.
+    - Laptop 11 is found. A report for LaptopCare is prepared, and nothing is sent.
+    - Laptop 11 is under LaptopCare’s warranty. Farhan says yes, and only then is LaptopCare asked for a day.
+    - The repair is on record. When LaptopCare answers, it is clear which laptop they mean.
 question: What happened at the office?   # over the situations on the page
 scenes:                          # what a visitor can play. say, photo, call, morning: what happens when they tap
   - name: A laptop breaks

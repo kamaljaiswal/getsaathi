@@ -44,13 +44,14 @@ def test_every_situation_on_the_page_can_be_played(site, run, monkeypatch):  # n
             assert place["question"] and place["scenes"] and (place["name"] != got["place"] or keys == cast)
             story = place["story"]
             assert all(story[k] for k in ("sort", "title", "tale", "trouble")) and set(story["cast"]) == keys
+            assert story["follow"] and len(story["inside"]) == (web.PAGE / "index.html").read_text(encoding="utf-8").count('class="here"')
             for s in place["scenes"]:
                 assert all(s[k] for k in ("name", "sub", "end", "hand", "onward")) and {s["left"], s.get("right", s["left"])} <= keys
                 assert s.get("thing", next(iter(tags))) in tags
                 for m in s["moves"]:
                     assert m["tell"] and m["who"] in (s["left"], s.get("right")) and sum(k in m for k in ("say", "photo", "call", "morning")) == 1
                     assert "photo" not in m or (await b.get(f"/demo/papers/{m['photo']}")).status_code == 200
-        for part in ("scene.js", "inside.js", "mark.svg", "real-test.png", "panel.png"):
+        for part in ("scene.js", "inside.js", "cloud.js", "mark.svg", "real-test.png", "panel.png"):
             assert (await b.get(f"/page/{part}")).status_code == 200
         assert not [r for r in got["board"]["repairs"] if r["status"] == "closed"]       # the past is not this story
     open_(run, monkeypatch, work)

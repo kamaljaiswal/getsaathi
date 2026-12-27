@@ -1,6 +1,6 @@
 "use strict";
 // The middle of the page: which agent, tool, memory or rule worked on each message. Only what the server says it did.
-const KINDS = { way: "Channel", code: "Code rule", agent: "AI agent", memory: "Memory", tool: "Tool", person: "Person" };
+const KINDS = { way: "Channel", code: "Guardrail", auto: "Code", agent: "AI agent", memory: "Memory", tool: "Tool", person: "Person" };
 const ROAD = [
   ["way", "A message, a voice note, a photo or a call", "All to one number"],
   ["code", "Who is this, and what may they do?", "Staff, admin or vendor"],
@@ -52,7 +52,7 @@ function linesOf(talk, people) {
     const who = people.find((p) => p.key === m.who);
     if (!who) continue;
     if (!m.mine) {
-      if (!speaker) { add("code", "Every morning, end dates are checked", "30, 7 and 1 days before, the admin hears of it", "cover: due"); speaker = m.who; }
+      if (!speaker) { add("auto", "Every morning, end dates are checked", "30, 7 and 1 days before, the admin hears of it", "cover: due"); speaker = m.who; }
       else if (m.who !== speaker && !answers(m)) add("way", `${who.name} is told`, "In their own chat and language", "outbox, mayura:v1");
       continue;
     }
@@ -67,7 +67,7 @@ function linesOf(talk, people) {
     met.add(m.who);
     if (m.waiting) { add("way", "Working on it", "This takes a few seconds"); lines[lines.length - 1].busy = true; continue; }
     if (!m.did) continue;
-    if (!m.did.agents.length && !m.did.tools.length && who.role !== "vendor") add("code", "It answers the open question", "Code reads it, so no agent is needed");
+    if (!m.did.agents.length && !m.did.tools.length && who.role !== "vendor") add("auto", "It answers the open question", "Code reads it, so no agent is needed");
     for (const a of new Set(m.did.agents)) if (AGENTS[a]) add("agent", ...AGENTS[a]);
     const tools = [...new Set(m.did.tools)];
     if (tools.some((t) => KNOWS[t])) add("memory", "Which asset do they mean?", "Found from the talk so far and the records", "last 20 messages, asset records");

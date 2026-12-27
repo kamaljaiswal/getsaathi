@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Asset Saathi looks after the things a business owns: their warranties, repairs and vendors, on WhatsApp and by phone. Try it in a made-up place.">
-<title>Asset Saathi: repairs, warranties and vendors on WhatsApp</title>
+<meta name="description" content="Asset Saathi looks after the things a business owns, from the day they are bought to the day they go: records, warranties, contracts, repairs, vendors, checks and costs. Try it in a made-up place.">
+<title>Asset Saathi: all your assets, on WhatsApp and by call</title>
 <link rel="icon" href="/page/mark.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/page/app.css">
 </head>
 <body>
 <div class="scene"><div class="wide">
   <header class="top">
-    <div class="brand"><span class="face"><img src="/page/mark.svg" alt=""></span><div><strong>Asset Saathi</strong><small>Repairs, warranties and vendors, on WhatsApp</small></div></div>
+    <div class="brand"><span class="face"><img src="/page/mark.svg" alt=""></span><div><strong>Asset Saathi</strong><small>All your assets, on WhatsApp and by call</small></div></div>
     <nav aria-label="Asset Saathi">
       <a href="https://youtu.be/WiSCEqj4toI" target="_blank" rel="noopener">Watch the real test</a>
       <button type="button" id="panel" class="pill">Admin panel</button>
@@ -20,17 +20,18 @@
   </header>
   <div class="hero">
     <div>
-      <h1>Asset Saathi looks after the things your business owns</h1>
-      <p class="lead">Machines come with warranties, yearly contracts and vendors who repair them. Asset Saathi keeps track of all that. Your staff and vendors only send a WhatsApp message or call, in their own language. AI agents do the rest.</p>
+      <h1><span>Every Asset.</span> <span>Every Task.</span> <span>Taken Care Of.</span></h1>
+      <p class="lead what"><b>Asset Saathi looks after the things your business owns, from the day you buy them to the day they go:</b> records, warranties, contracts, repairs, vendors, checks and costs.</p>
+      <p class="lead">People send a message, a photo or a voice note on WhatsApp, or talk on a call, in their own language. AI agents do the work, and you see it all in the admin panel.</p>
       <p class="lead">“Saathi” is Hindi for companion.</p>
       <a class="pill full big" href="#play">Try the simulation</a>
     </div>
-    <dl class="does">
-      <div><dt>A machine stops</dt><dd>Asset Saathi finds who has to repair it, asks them for a day, and tells you when they come.</dd></div>
-      <div><dt>A warranty card arrives</dt><dd>You send a photo. It reads the card and remembers the dates.</dd></div>
-      <div><dt>A contract is about to end</dt><dd>It tells you in time, and asks the vendor what a renewal costs.</dd></div>
-      <div class="yes"><dt>You decide</dt><dd>It asks for a yes before it saves a record or writes to a vendor.</dd></div>
-    </dl>
+    <div class="cloud">
+      <h2>Tap a word. What does Asset Saathi do?</h2>
+      <div id="words" class="words"></div>
+      <div id="answer" class="answer"></div>
+      <p class="key"><span class="thing">Things and people</span> <span class="paper">Records and money</span> <span class="wrong">What goes wrong</span></p>
+    </div>
   </div>
 </div></div>
 
@@ -96,19 +97,52 @@
   </div>
 </div></section>
 
-<section class="band tint"><div class="wide">
-  <h2>One WhatsApp number, a team of AI agents behind it</h2>
-  <p>Each agent has one job, and only the tools for that job.</p>
-  <div class="three team">
-    <div><b class="kind agent">AI agent</b><h3>Records agent</h3><p>New assets, warranty cards, yearly contracts, renewals and retiring.</p></div>
-    <div><b class="kind agent">AI agent</b><h3>Service agent</h3><p>Faults, vendors, visits, reminders and cancelling.</p></div>
-    <div><b class="kind agent">AI agent</b><h3>General agent</h3><p>Questions: where it is, who covers it, what it cost, and the rules of the place.</p></div>
-    <div><b class="kind agent">AI agent</b><h3>Voice agent</h3><p>Talks on a call: how a repair stands, a new fault, or the day a vendor can come.</p></div>
-    <div><b class="kind memory">Memory</b><h3>Three kinds of memory</h3><p>The talk: the last 20 messages, and its topic for an hour. The person: role and language. The records: assets, papers and repairs.</p></div>
-    <div><b class="kind tool">Tool</b><h3>What agents work with</h3><p>Reading a card, turning voice into words, finding who has to repair it, writing to a vendor.</p></div>
-    <div><b class="kind code">Code rule</b><h3>What no agent may do</h3><p>Agents cannot save or send. Code checks the role, decides who pays, and acts only after a yes.</p></div>
-    <div><b class="kind person">Person</b><h3>What stays with people</h3><p>Saying yes or no, trying out the repair, agreeing to a price and closing.</p></div>
+<section class="band tint" id="harness"><div class="wide">
+  <h2>What has been built: AI agents inside a harness</h2>
+  <p>An AI model can only suggest. The harness is the code around it: it decides what an agent sees, which tools it gets, and what may really happen. Follow <b id="follow"></b> from top to bottom.</p>
+  <div class="layers">
+    <div class="layer"><b class="kind way">Channels</b><ul>
+      <li><strong>WhatsApp</strong><span>Text, voice notes and photos</span></li>
+      <li><strong>Voice call</strong><span>From a button on the page. There is no telephone number yet</span></li>
+      <li><strong>Simulation</strong><span>This page. The same agents, no real phones</span></li>
+      <li><strong>Admin panel</strong><span>Repairs, papers, people and costs</span></li>
+    </ul><p class="here"></p></div>
+    <div class="harness"><p class="harness-name">The Asset Saathi harness</p>
+    <div class="layer"><b class="kind code">Guardrails in</b><ul>
+      <li><strong>Who is this?</strong><span>The role comes from the phone number. No agent reads a stranger’s message</span></li>
+      <li><strong>Danger first</strong><span>Smoke, sparks or somebody hurt: a warning goes out before anything else</span></li>
+      <li><strong>Is it a yes or no?</strong><span>Code reads the answer to an open question, not an agent</span></li>
+    </ul><p class="here"></p></div>
+    <div class="layer"><b class="kind plan">Orchestrator</b><ul>
+      <li><strong>Picks the agent</strong><span>One quick decision for each message</span><code>LangGraph, sarvam-prism</code></li>
+      <li><strong>Hands over</strong><span>One message can need two agents. Each does its part</span></li>
+      <li><strong>Sets limits</strong><span>At most 4 model calls and 25 seconds for each agent. A second model steps in when one is stuck</span></li>
+    </ul><p class="here"></p></div>
+    <div class="layer"><b class="kind agent">AI agents</b><ul>
+      <li><strong>Records agent</strong><span>New assets, warranty cards, contracts, retiring</span><code>sarvam-105b</code></li>
+      <li><strong>Service agent</strong><span>Faults, vendors, visits, reminders</span><code>sarvam-105b</code></li>
+      <li><strong>General agent</strong><span>Questions: where it is, who covers it, what it cost</span><code>deepseekv4.1-flash-1214</code></li>
+      <li><strong>Voice agent</strong><span>Talks on calls. It has its own few tools, outside MCP</span><code>Sarvam voice agent</code></li>
+    </ul><p class="here"></p></div>
+    <div class="layer"><b class="kind tool">Tools, over MCP</b><ul>
+      <li><strong>Look up</strong><span>An asset, its cover, its repairs, the rules of the place</span></li>
+      <li><strong>Prepare</strong><span>A repair, a record or a message, as a draft that waits</span></li>
+      <li><strong>Skills</strong><span>Short written guides: how to report a fault, how to keep records</span></li>
+      <li><strong>Role check</strong><span>Each use is checked. A tool that is not allowed stays hidden</span><code>FastMCP</code></li>
+    </ul><p class="here"></p></div>
+    <div class="layer"><b class="kind code">Guardrails out</b><ul>
+      <li><strong>A person says yes</strong><span>In a chat, a draft is saved and sent only after that</span></li>
+      <li><strong>Code decides who pays</strong><span>Warranty first, then the yearly contract. Never the model</span></li>
+      <li><strong>No false “done”</strong><span>If an agent claims that something is done or safe and it is not known, those words are not sent</span></li>
+    </ul><p class="here"></p></div>
+    </div>
+    <div class="layer"><b class="kind memory">Memory</b><ul>
+      <li><strong>The talk</strong><span>The last 20 messages, read again before each answer</span></li>
+      <li><strong>The person</strong><span>Role and language</span></li>
+      <li><strong>The records</strong><span>Assets, papers and repairs. The database keeps each place apart</span><code>PostgreSQL</code></li>
+    </ul><p class="here"></p></div>
   </div>
+  <p class="built"><b>All of this is built and running.</b> Not built yet: reminders for regular service, a telephone number, and opening an account by yourself.</p>
 </div></section>
 
 <section class="band"><div class="wide">
@@ -131,5 +165,6 @@
 <script src="/page/inside.js" defer></script>
 <script src="/page/scene.js" defer></script>
 <script src="/page/app.js" defer></script>
+<script src="/page/cloud.js" defer></script>
 </body>
 </html>
