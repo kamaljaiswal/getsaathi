@@ -161,6 +161,16 @@ Open the **[live demo](https://getsaathi.azure.synergon.ai/simulation)**. You pl
   <sub>A photo of a warranty card became a record. "By hand" below it is our example, not a measurement.</sub>
 </p>
 
+The other three things that can happen at the gym. Click a picture to see it larger:
+
+<table>
+  <tr>
+    <td width="33%" valign="top"><a href="docs/images/simulation-silent.png"><img src="docs/images/simulation-silent.png" alt="The simulation: Suresh asks to remind FitWorld about exercise bike 1, says yes, and FitWorld gets the message in Hindi" /></a><br/><sub><b>The vendor is silent</b><br/>Suresh writes one line, and FitWorld is reminded in Hindi with every detail</sub></td>
+    <td width="33%" valign="top"><a href="docs/images/simulation-call.png"><img src="docs/images/simulation-call.png" alt="The simulation: an example call, with the talk between Ravi and Saathi written out" /></a><br/><sub><b>Calling instead</b><br/>Ravi calls when his hands are full. This is the example for people without a microphone; with one, you talk to the voice agent</sub></td>
+    <td width="33%" valign="top"><a href="docs/images/simulation-contract.png"><img src="docs/images/simulation-contract.png" alt="The simulation: the AMC of the hall AC ends in 7 days, Suresh says yes, and CoolCare is asked for the price" /></a><br/><sub><b>A contract ends</b><br/>Seven days before, Suresh is asked. After his yes, CoolCare is asked what a renewal costs</sub></td>
+  </tr>
+</table>
+
 You can also write your own words, send a photo, record a voice note, or press **Call** to talk to the voice agent. Some things to try:
 
 - As **Ravi**: `burning smell from treadmill 2`. A warning comes before anything else.
