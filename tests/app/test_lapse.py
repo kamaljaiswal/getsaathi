@@ -1,5 +1,6 @@
 """Nobody answers: the one asked is reminded, the one waiting is told. An agent fails: one honest line, and it is logged."""
 import psycopg
+import pytest
 from test_steps import CHAT, Talk
 
 from agentkit import drafts
@@ -20,6 +21,12 @@ async def begin():
 async def do(gym, sql, *args):
     async with db.tx(gym) as c:
         await c.execute(sql, args or None)
+
+
+@pytest.fixture(autouse=True)
+def no_service(gym, run):
+    """These are about questions nobody answers; service reminders are in test_upkeep."""
+    run(do(gym, "update service_plan set every = null, due = null"))
 
 
 async def older(gym, hours):

@@ -14,3 +14,8 @@ def after(day: date, months: int) -> date:
 def stands(due: date, today: date) -> str:
     days = (due - today).days
     return "Overdue" if days < 0 else "Due soon" if days <= SOON else "On time"
+
+
+def stage(due: date, today: date) -> str | None:
+    """What there is to tell the admin about it. None: it is not near yet."""
+    return {"Overdue": "overdue", "Due soon": "soon"}.get(stands(due, today))

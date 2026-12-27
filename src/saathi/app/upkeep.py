@@ -38,7 +38,9 @@ async def schedule(id: int, given: Schedule, who: Caller = Depends(admin)) -> di
         await _here(c, id)
         today = await db.today(c)
         due = None if given.every is None else given.due or upkeep.after(today, given.every)
-        if due and not today <= due <= upkeep.after(today, 120):
+        now = await upkeep.plan(c, id)
+        kept = now and due == now.due                    # an overdue date left as it was
+        if due and not kept and not today <= due <= upkeep.after(today, 120):
             raise HTTPException(422, "The next service date must be today or later, within ten years.")
         await upkeep.schedule(c, who, id, given.every, due)
         await db.log(c, who, "service", asset=id, every=given.every)

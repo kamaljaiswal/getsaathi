@@ -1,11 +1,12 @@
 """Regular service: the dates, who may set them, and where they show."""
-from datetime import date
+from datetime import date, datetime
 
 import pytest
 from fastapi import HTTPException
 
-from agentkit.storage import db
-from saathi.app import costs
+from agentkit.messages import Receipt
+from agentkit.storage import db, outbox
+from saathi.app import costs, morning
 from saathi.modules import people, stats, upkeep
 
 from conftest import TODAY
@@ -66,6 +67,80 @@ def test_home_shows_what_is_due(site, run):  # noqa: F811
             coming = (await b.get("/api/home")).json()["coming"]
             assert coming[0]["title"] == "Exercise bike 1: service due" and coming[0]["when"].startswith("Overdue")
             assert any(x["title"] == "Treadmill 1: service due" for x in coming)
+    run(work())
+
+
+async def wake(gym, channel):
+    await morning.every_place(datetime(2026, 12, 28, 9))
+    while await outbox.send_one({"console": channel}, morning.lost):
+        pass
+    sent, channel.sent = channel.sent, []
+    return sent
+
+
+class Phone:
+    """WhatsApp that refuses while `shut`, as Meta does after 24 hours of silence."""
+    def __init__(self):
+        self.sent, self.shut = [], False
+
+    async def send(self, message, ref):
+        self.sent.append(message)
+        return Receipt("failed", error="131047") if self.shut else Receipt("accepted", f"id-{ref}")
+
+
+async def mine(gym, sql="update contract set ends = ends + 1000"):
+    async with db.tx(gym) as c:
+        await c.execute(sql)
+
+
+def test_the_admin_is_told_once_and_again_when_overdue(gym, run, monkeypatch):
+    async def work():
+        await mine(gym)                                  # no renewal question in the way
+        phone = Phone()
+        [m] = await wake(gym, phone)
+        assert m.to == "console:suresh" and m.text.splitlines() == [
+            "Regular service to arrange:", "- Exercise bike 1: overdue since 24 December", "- Treadmill 1: due on 7 January",
+            "When it is done, mark it on its page in the admin panel."]
+        assert await wake(gym, phone) == []
+        monkeypatch.setattr(db, "_fixed_today", date(2027, 1, 8))
+        [m] = await wake(gym, phone)
+        assert "- Treadmill 1: overdue since 7 January" in m.text and "Exercise bike" not in m.text
+    run(work())
+
+
+def test_a_retired_one_is_not_told_of(gym, run):
+    async def work():
+        await mine(gym)
+        await mine(gym, "update asset set retired_on = '2026-12-01', retired_how = 'sold' where tag in ('CB1', 'T1')")
+        assert await wake(gym, Phone()) == []
+    run(work())
+
+
+def test_what_did_not_arrive_goes_when_they_write(gym, run):
+    async def work():
+        await mine(gym)
+        phone = Phone()
+        phone.shut = True
+        assert len(await wake(gym, phone)) == 1
+        assert await wake(gym, phone) == []              # not tried again and again
+        async with db.tx(gym) as c:
+            boss = (await people.managers(c))[0]
+        [again] = await morning.while_here(boss)
+        assert "Exercise bike 1" in again.text and "Treadmill 1" in again.text
+        assert await morning.while_here(boss) == []
+    run(work())
+
+
+def test_an_overdue_date_may_stay_when_only_the_months_change(site, run):  # noqa: F811
+    async def work():
+        async with browser() as b:
+            await begin(b)
+            id, page = await one(b, "Exercise bike 1")
+            due = page["service"]["due"]
+            assert (await b.post(f"/api/assets/{id}/service", json={"every": 4, "due": due})).status_code == 200
+            _, page = await one(b, "Exercise bike 1")
+            assert (page["service"]["every"], page["service"]["due"], page["service"]["stands"]) == (4, due, "Overdue")
+            assert (await b.post(f"/api/assets/{id}/service", json={"every": 4, "due": "2026-01-01"})).status_code == 422
     run(work())
 
 

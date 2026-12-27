@@ -8,7 +8,8 @@ from agentkit import drafts
 from agentkit.identity import Caller
 from agentkit.messages import Outbound
 from agentkit.storage import db, outbox
-from saathi.modules import complaints, cover, people
+from saathi.app import servicing
+from saathi.modules import complaints, cover, people, upkeep
 
 HOURS = range(9, 19)             # nobody is disturbed early or late
 AFTER = timedelta(hours=6)     # a day has at least this much daytime left when the reminder goes
@@ -54,7 +55,7 @@ async def waiting(c) -> list[Outbound]:
 async def one_place(tenant: int) -> int:
     """How many messages it put in the queue."""
     async with db.tx(tenant) as c:
-        out = await waiting(c) + await ask(c)
+        out = await waiting(c) + await servicing.remind(c) + await ask(c)       # a question stays last
         await outbox.put(c, tenant, f"morning:{tenant}:{await db.today(c)}", out)
     return len(out)
 
@@ -73,13 +74,18 @@ async def every_place(now: datetime | None = None) -> None:
 
 
 async def while_here(me: Caller) -> list[Outbound]:
-    """A question that could not reach them, now that they write to us."""
+    """A reminder or a question that could not reach them, now that they write to us."""
     if me.role != "manager":
         return []
     async with db.tx(me.tenant) as c:
-        return await ask(c, me) if await cover.missed(c) and not await drafts.current(c, me) else []
+        out = await servicing.remind(c, me)
+        return out + (await ask(c, me) if await cover.missed(c) and not await drafts.current(c, me) else [])
 
 
 async def lost(c, message: Outbound, certain: bool) -> list[Outbound]:
     """A message did not arrive. Who must hear of it?"""
+    if "service" in message.about:
+        if certain:                                      # what may have arrived is not said twice
+            await upkeep.not_told(c, message.about["service"])
+        return []
     return await (cover if "renewal" in message.about else complaints).not_told(c, message, certain)

@@ -52,7 +52,7 @@ function linesOf(talk, people) {
     const who = people.find((p) => p.key === m.who);
     if (!who) continue;
     if (!m.mine) {
-      if (!speaker) { add("auto", "Every morning, end dates are checked", "30, 7 and 1 days before, the admin hears of it", "cover: due"); speaker = m.who; }
+      if (!speaker) { add("auto", "Every morning, dates are checked", "Cover that ends and service that is due: the admin hears of it", "cover: due, upkeep"); speaker = m.who; }
       else if (m.who !== speaker && !answers(m)) add("way", `${who.name} is told`, "In their own chat and language", "outbox, mayura:v1");
       continue;
     }

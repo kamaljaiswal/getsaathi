@@ -13,6 +13,12 @@ FIRST = "Hall AC: the AMC with CoolCare ends on 4 January, which is in 7 days. S
 CHAT = [(r"renewed", ("cover_record", {"thing": "hall ac", "kind": "amc", "until": "1 year"})), (r"renew", ("cover_renew", {"words": "hall ac"})), (r"ac is", ("complaints_report", {"machine": "hall ac", "problem": "not cooling"}))]
 
 
+@pytest.fixture(autouse=True)
+def no_service(gym, run):
+    """These are about cover; service reminders are in test_upkeep."""
+    run(do(gym, "update service_plan set every = null, due = null"))
+
+
 @pytest.fixture
 def on(monkeypatch):
     """Sets the day."""

@@ -63,7 +63,7 @@ Our example is **Pragati Gym**, a made-up gym with 18 assets: treadmills, exerci
 | **"How was the week?"** | Bills added up on a Sunday evening, or not at all | One tap, or by itself every Monday: a PDF with the gym's name, logo and colour | Report agent writes the words; code counts and checks |
 | **"What did repairs cost this year?"** | Adding up old bills | One question. Staff do not get the answer | General agent; code adds it up |
 
-**Preventive maintenance is not there yet.** Contracts are watched, but there are no reminders for regular service.
+**Preventive maintenance is a start.** A thing can have a regular service schedule, and the admin gets a WhatsApp reminder when it is due. No vendor is asked for a visit day.
 
 ### The same agents in another industry
 
@@ -386,7 +386,8 @@ Saathi chats in English and **thirteen Indian languages**, and answers in the la
 - People and vendors can be changed in the panel, not yet added or removed there.
 - The weekly report is in English and only as a PDF. It is not sent by email or WhatsApp.
 - Asset checks are done in the panel, not yet by chat. There are no QR labels.
-- Reminders for regular service, purchase requests and book value are not built.
+- A regular service is set and marked done in the panel, not yet by chat or call.
+- Purchase requests and book value are not built.
 - The fine print of a warranty paper is not searched: its dates, parts and exclusions are kept.
 
 **Where data goes:** what people write, their voice notes, photos of papers, and bills added in the admin panel (when a workflow is set) are sent to Sarvam to be understood. For a weekly report, its figures and your brand kit are sent too. Sarvam keeps the files its workflows read. Records are kept in your own Postgres database. The sound of a voice note is not kept there, only its words.

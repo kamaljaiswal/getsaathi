@@ -31,6 +31,11 @@ class Translator:
     async def __call__(self, text: str, language: str, own_letters: bool = True, names: tuple[str, ...] = ()) -> str:
         """own_letters: False writes Hindi or Kannada in English letters. names: must stay as they are written.
         Raises on any failure."""
+        if "\n- " in text:                  # a list: translated whole, its lines run into one
+            async def line(one: str) -> str:
+                mark, words = ("- ", one[2:]) if one.startswith("- ") else ("", one)
+                return mark + await self(words, language, own_letters, names) if words.strip() else one
+            return "\n".join(await asyncio.gather(*map(line, text.split("\n"))))
         key = text, language, own_letters, names
         if key not in self.seen:
             body = {"source_language_code": "en-IN", "target_language_code": f"{language}-IN", "numerals_format": "international"}
