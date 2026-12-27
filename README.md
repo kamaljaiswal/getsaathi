@@ -111,6 +111,9 @@ Then it follows the repair to the end, so nobody has to remember it.
     <td width="50%"><img src="docs/images/panel-home.png" alt="The admin panel's Home page: 18 assets, 1 open repair, 1 cover ending in 30 days, what is coming up, and what was paid for repairs" /><br/><sub><b>Admin panel, Home</b><br/>What needs you, what is coming up, and what was paid</sub></td>
     <td width="50%"><img src="docs/images/panel-asset.png" alt="The page of Treadmill 3: call FitWorld first, the visit that is booked, what the warranty covers, and its history since it was bought" /><br/><sub><b>One asset</b><br/>Who to call first, what is covered, and its whole history</sub></td>
   </tr>
+  <tr>
+    <td colspan="2"><img src="docs/images/panel-reports.png" alt="The admin panel's Reports page: the report for 21 to 27 December 2026 is ready to review, with View and Download, and below it the brand kit with name, colour, logo and a line at the bottom" /><br/><sub><b>Weekly reports</b><br/>Each report to view or download, and the brand kit that every new one wears</sub></td>
+  </tr>
 </table>
 
 ## Tested on real phones
