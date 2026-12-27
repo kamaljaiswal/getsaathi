@@ -93,8 +93,15 @@ async def _report(said: Fault) -> dict:
         await outbox.put(c, me.tenant, source, out, after=HOLD if new else 0)
         await db.log(c, me, REPORT.name, by="voice", **({"source": source, "complaint": out[0].about["complaint"]} if new else {}))
         silent = not new and any(x.id == ready.data["complaint"] and x.status == "open" for x in await complaints.open_on(c, ready.data["asset"]))
-    say = next((o.text for o in out if o.to == me.address), "Done.") + (" No vendor has been told yet." if silent else "")
+    say = next((o.text for o in out if o.to == me.address), "Done.") + (_no_vendor(me) if silent else "")
+    if new and me.role not in voice_ask.ASK.roles and not ready.data["vendor"]:
+        say += _no_vendor(me)
     return {"done": True, "say": _about(ready.data["name"], say) if new else say, "draft": ""}
+
+
+def _no_vendor(me: Caller) -> str:
+    """Staff may have asked for the vendor in the same breath: they must not hang up thinking that one was called."""
+    return " No vendor has been told yet" + ("." if me.role in voice_ask.ASK.roles else ": only an admin can ask one.")
 
 
 def _about(name: str, say: str) -> str:
@@ -104,7 +111,7 @@ def _about(name: str, say: str) -> str:
 
 async def _last(c, me: Caller) -> dict | None:
     """The newest fault they reported on a call; `just`: only now."""
-    return await db.one(c, "select detail ->> 'source' as source, x.id, x.asset, x.problem, a.name, y.at > now() - %s::interval as just from activity y"
+    return await db.one(c, "select detail ->> 'source' as source, x.id, x.asset, x.problem, x.status, x.vendor, a.name, y.at > now() - %s::interval as just from activity y"
                            " join complaint x on x.id = (detail ->> 'complaint')::int join asset a on a.id = x.asset"
                            " where y.person = %s and y.kind = %s and detail ? 'source' and x.status <> 'cancelled' order by y.id desc limit 1", TWICE, me.id, REPORT.name)
 
@@ -118,7 +125,8 @@ async def _again(c, me: Caller, said: Fault, slip: dict | None, last: dict | Non
     if said.machine and last["asset"] not in {a.id for a in assets.find(said.machine, await assets.everything(c))}:
         return None
     told = await db.one(c, "select body ->> 'text' as text from outbound where source = %s and recipient = %s limit 1", last["source"], me.address)
-    return _about(last["name"], told["text"]) if told else None
+    silent = last["status"] == "open" and not last["vendor"] and me.role not in voice_ask.ASK.roles
+    return _about(last["name"], told["text"]) + (_no_vendor(me) if silent else "") if told else None
 
 
 async def _not_that_one(c, me: Caller, said: Fault, slip: dict | None, last: dict | None) -> dict | None:

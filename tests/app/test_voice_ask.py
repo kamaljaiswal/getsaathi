@@ -2,7 +2,7 @@
 import pytest
 
 from agentkit.storage import db
-from saathi.app import names, voice as voice_side
+from saathi.app import names, voice as voice_side, voice_report
 from saathi.modules.complaints.ask import _says_more, names_nobody
 
 from test_voice import KEY, STAFF, VENDOR, logged, ring, voice  # noqa: F401
@@ -160,6 +160,53 @@ def test_joining_a_report_does_not_sound_as_if_a_vendor_knows(call):
         first = await x.say("report", **fault)
         assert "No vendor" not in (await x.say("report", draft=first["draft"], yes="yes"))["say"]
     call(work)
+
+
+STAFF_HEARS = "No vendor has been told yet: only an admin can ask one."
+
+
+def test_staff_hear_that_no_vendor_was_called(call):
+    """Ravi: "It is not working. Can you call the vendor?" He heard only that Suresh was told."""
+    async def work(x):
+        fault = {"machine": "treadmill 1", "problem": "not working"}
+        first = await x.say("report", x.ravi, **fault)
+        assert "No vendor" not in first["say"]                                           # the question stays short
+        done = await x.say("report", x.ravi, draft=first["draft"], yes="yes")
+        assert done["say"] == f"Done. Treadmill 1: I have noted the fault and told Suresh. {STAFF_HEARS}"
+        assert await x.say("report", x.ravi, draft=first["draft"], yes="yes") == done    # "yes ... yes"
+        told = await x.ask(machine="treadmill 1")
+        assert (await x.ask(draft=told["draft"], yes="yes"))["done"] is True
+        late = await x.say("report", x.ravi, draft=first["draft"], yes="yes")            # Suresh has asked FitWorld by now
+        assert late["done"] is True and "No vendor" not in late["say"]
+    call(work, report=False)
+
+
+def test_staff_who_remind_hear_it_too(call, monkeypatch):
+    monkeypatch.setattr(voice_report, "TWICE", "0 seconds")      # the first report was some time ago
+
+    async def work(x):
+        first = await x.say("report", x.ravi, machine="treadmill 1", problem="not working")
+        done = await x.say("report", x.ravi, draft=first["draft"], yes="yes")
+        assert done["done"] is True and done["say"].endswith(STAFF_HEARS) and done["say"].count("No vendor") == 1
+    call(work)
+
+
+def test_staff_do_not_hear_it_if_the_vendor_was_told(call):
+    """Treadmill 3 is under FitWorld's AMC: FitWorld hears of it at once."""
+    async def work(x):
+        await make(x.t, "update complaint set status = 'closed' where asset = (select id from asset where name = %s)", "Treadmill 3")
+        first = await x.say("report", x.ravi, machine="treadmill 3", problem="makes a noise")
+        assert "Shall I tell FitWorld?" in first["say"]
+        assert (await x.say("report", x.ravi, draft=first["draft"], yes="yes"))["say"] == "Done. Treadmill 3: I have told FitWorld."
+    call(work, report=False)
+
+
+def test_an_admin_hears_it_once(call):
+    async def work(x):
+        first = await x.say("report", machine="treadmill 1", problem="not working")
+        say = (await x.say("report", draft=first["draft"], yes="yes"))["say"]
+        assert say.count("No vendor has been told yet") == 1 and "only an admin" not in say
+    call(work, report=False)
 
 
 @pytest.mark.parametrize("note, more", [
