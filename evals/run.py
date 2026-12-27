@@ -39,7 +39,7 @@ async def main() -> int:
     from agentkit.sarvam.router import best
     from saathi.app import header, manner, sample, steps, vendor, wiring, words
     from saathi.app.settings import settings
-    from saathi.modules import assets, people
+    from saathi.modules import assets, guidance, people
     prefix = f"eval-{int(time.time())}"
     sample.load(settings().owner_url, ROOT / "sample" / "gym.yaml", prefix)
     await db.open_pool()
@@ -57,6 +57,13 @@ async def main() -> int:
             if "vendor" in case:
                 says, score = best((await app.router.decide(case["say"], {"says": vendor.SAYS}))["says"])
                 return says == case["vendor"], f"{'ok  ' if says == case['vendor'] else 'MISS'} {time.time() - start:4.1f}s  {says:9} {score:<18.2f} {case['say']}"
+            if "written" in case:                        # may the admin's own answer be sent for this? Part of its question, or none
+                me = await people.at(f"{prefix}:suresh")
+                async with db.tx(me.tenant) as c:
+                    ready = {str(a.id): a.question for a in await guidance.answers(c)}
+                got, score = best((await app.router.decide(case["say"], {"ready": ready | {"none": steps.NONE}}))["ready"])
+                sent = ready.get(got, "none") if score >= steps.SURE else "none"
+                return case["written"] in sent, f"{'ok  ' if case['written'] in sent else 'MISS'} {time.time() - start:4.1f}s  {sent[:28]:28} {case['say']}"
             if "waiting" in case:                        # a report waits for a yes: is it wrong, or is this one more?
                 got = (await app.router.decide(case["say"], {"wants": app.labels, "danger": steps.DANGER, "answers": steps.ANSWERS}))["answers"]
                 me = await people.at(f"{prefix}:suresh")

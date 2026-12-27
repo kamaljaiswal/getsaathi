@@ -128,6 +128,9 @@ def test_one_more_of_a_kind_we_have(gym, run):
         await t.say("", "suresh", "photo")
         assert await t.say("it is a new one", "suresh") == ["Where is Treadmill 4 kept?"]
         assert "with the tag T4" in (await t.say("near the stairs", "suresh"))[0]
+        assert "Saved: Treadmill 4" in (await t.say("yes", "suresh"))[0]
+        assert await t.say("Near the stairs.", "suresh") == ["On record there: Treadmill 4. What do you need for it?"]      # said again: no fifth one
+        assert len(await rows(gym, "select 1 from asset where name like 'Treadmill%%'")) == 4
     run(work())
 
 

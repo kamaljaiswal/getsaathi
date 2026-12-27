@@ -34,6 +34,9 @@ def test_money(text, cost):
 @pytest.mark.parametrize("text, works", [
     ("it is working again", True), ("koi problem nahi, theek hai", True), ("yes it is working fine", True), ("ho gaya, sari aytu", True),
     ("it is still not working", False), ("chal nahi raha", False), ("start aagtilla", False), ("same problem", False), ("it works but it is noisy", False),
-    ("nahi, sab theek hai", None), ("will it start tomorrow", None), ("is it working?", None), ("it will be working tomorrow", None), ("hello", None)])
+    ("nahi, sab theek hai", None), ("will it start tomorrow", None), ("is it working?", None), ("it will be working tomorrow", None), ("hello", None),
+    ("haudu, kelasa maadtide", True), ("kelsa madta ide", True), ("haudu, chennagide", True), ("ಹೌದು, ಕೆಲಸ ಮಾಡ್ತಿದೆ", True), ("kelasa maadtilla", False),
+    ("illa innu haage ide", False), ("ಕೆಲಸ ಮಾಡುತ್ತಿಲ್ಲ", False), ("haudu, sound maadtide", None), ("kelasa maadtideya", None),
+    ("nahi abhi bhi band hai", False), ("नहीं अभी भी बंद है", False), ("no still broken", False), ("no problem", True), ("nahi koi problem nahi", True)])
 def test_does_it_work(text, works):
     assert state.works(text) is works

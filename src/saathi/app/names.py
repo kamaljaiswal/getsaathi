@@ -12,10 +12,11 @@ SOON = 3                         # seconds; somebody is waiting on the line
 log = logging.getLogger("saathi")
 
 
-async def in_english(name: str) -> str:
-    """As it is, if it is in English letters already or cannot be translated now: then we ask which one."""
-    language = next((code for code, letters in tongues.NATIVE.items() if letters.search(name)), None)
-    if not language:
+async def in_english(name: str, typed_in: str | None = None) -> str:
+    """As it is, if it is English already or cannot be translated now: then we ask again.
+    typed_in: the language of words that are in English letters, such as "kitki hattira"."""
+    language = next((code for code, letters in tongues.NATIVE.items() if letters.search(name)), typed_in)
+    if not language or language == "en":
         return name
     try:
         async with asyncio.timeout(SOON):

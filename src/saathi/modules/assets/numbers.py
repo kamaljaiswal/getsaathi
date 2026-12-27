@@ -49,10 +49,16 @@ def digits(text: str) -> str:
     return " ".join(str(_CARDINAL[w]) if w in _CARDINAL and not w.isascii() else w for w in text.split())
 
 
+_HINDI_VERBS = set("hai hain he ho pada padi pade tha thi hi raha rahi gaya gayi".split())
+
+
 def loosen(words: list[str]) -> list[str]:
-    """"t3" becomes "t", "3", so that "T3", "T-3" and "t 3" are the same. "3rd" stays."""
+    """"t3" becomes "t", "3", so that "T3", "T-3" and "t 3" are the same. "3rd" stays.
+    The Hindi "band hai", it is off, is left out: it names no band."""
     out = []
-    for w in words:
+    for i, w in enumerate(words):
+        if w == "band" and i + 1 < len(words) and words[i + 1] in _HINDI_VERBS:
+            continue
         out += [w] if w in _ORDINAL else re.findall(r"\d+|\D+", w)
     return [str(int(w)) if digit(w) is not None else unicodedata.normalize("NFC", w) for w in out]
 

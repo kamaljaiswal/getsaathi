@@ -12,7 +12,7 @@ from agentkit.sarvam.documents import Reader
 from agentkit.sarvam.router import best
 from agentkit.sarvam.speech import Saaras
 from agentkit.storage import db, inbox, outbox
-from saathi.app import answers, correcting, header, hearing, manner, morning, numbers, papers, replies, vendor, words
+from saathi.app import answers, correcting, header, hearing, manner, morning, numbers, papers, places, replies, vendor, words
 from saathi.app.phrases import (CHANGED, FAILED, MORE, NEXT, NOT_CLOSED, NOT_DONE, NOT_HEARD, NOT_SAFE, NOTHING, OFF_TOPIC, PARTLY, RESEND,  # noqa: F401
                                 STRANGER, UNCLEAR, WARNING)
 from saathi.app.questions import ANSWERS, DANGER, DETAILS, NONE, fits, named
@@ -112,7 +112,11 @@ class Conversation:
             return True
         yes, no = answers.plain(m)
         if not draft and m.kind != "tap":
-            return (yes or no) and await self._to_nothing(turn)
+            if yes or no:
+                return await self._to_nothing(turn)
+            if there := await places.known(turn):
+                say(turn, there)
+            return bool(there)
         if m.kind != "tap" and not yes and not no:
             await self._look(turn)                       # an answer may tell of a danger too
             if self._written(turn):

@@ -110,3 +110,12 @@ def test_a_place_from_the_model_and_the_machine_from_the_person():
 def test_several_named_and_other_scripts(words, said, want):
     """Named one by one, each report is about its own. What the model adds by itself is still asked about."""
     assert find(words, ALL, said) == want
+
+
+def test_band_hai_is_off_and_no_band():
+    from saathi.modules.assets.rules import names_another
+    bands = Asset(20, "GB1", "Gym balls and bands", "studio corner")
+    all_ = [T1, T2, T3, bands]
+    assert find("treadmill", all_, "treadmill band hai") == [T1, T2, T3]
+    assert not names_another("nahi abhi bhi band hai", T3, all_)
+    assert find("bands", all_, "one of the bands is torn") == [bands] and names_another("no, the bands", T3, all_)

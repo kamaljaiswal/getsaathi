@@ -5,7 +5,8 @@ from agentkit.messages import Inbound, Outbound
 from agentkit.storage import outbox
 from saathi.app import names, words
 
-CHOICES = {"asset", "complaint", "vendor", "firm", "kind", "how"}       # one of a few, which we keep in English: an answer in other letters is translated
+CHOICES = {"asset", "complaint", "vendor", "firm", "kind", "how"}       # one of a few, which we keep in English: an answer in another language is translated
+WORKS = "works"                  # "is it working now?": the same. Nothing is closed by it, a manager is asked first
 STALE = "That question is already closed."
 STALE_NEXT = "That one is answered already. This one is still open:"
 
@@ -40,8 +41,8 @@ async def settle(c, me: Caller, m: Inbound, draft: drafts.Draft | None) -> list[
         return [drafts.show(draft, me.address)]                      # a bare yes names no fault, place or date: ask again
     if asks and (decides or not no):
         out = await drafts.answer(c, me, draft, "yes" if yes and decides else "no" if no and decides else m.text)
-        if out is None and asks.field in CHOICES and m.kind != "tap":
-            english = await names.in_english(m.text)
+        if out is None and asks.field in CHOICES | {WORKS} and m.kind != "tap":
+            english = await names.in_english(m.text, words.language(m.text, me.language))
             if english != m.text:
                 out = await drafts.answer(c, me, draft, english)
         return out

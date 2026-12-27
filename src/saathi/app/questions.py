@@ -16,7 +16,7 @@ DANGER = {
             "a question such as where the first aid box or the fire extinguisher is, an answer, a greeting, what a repair cost, or what was wrong with something that is repaired now."}
 
 NONE = ("None of these. It asks for something else, even about the same thing: how a repair or a thing stands now, who repairs it, what it cost, "
-        "its warranty, or a vendor's number.")
+        "its warranty, or a vendor's number. Or it asks nothing: it only tells something, such as where a thing is kept, a name, a date or that something is done.")
 
 
 def named(said: str, on_record: set[str]) -> set[str]:
