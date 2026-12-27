@@ -3,6 +3,8 @@
 // A situation is in the place's own sample file. Nothing is counted: what comes next is read from the chats.
 const PATIENCE = 12000;    // ms: longer than this we do not wait for a reply
 let scene = 0, lastMove = "", callDone = false, onExample = false, dawn = 0;
+let alone = false;         // the visitor closed the suggestions, to write or speak in their own words
+let calls = [];            // each call in this situation: who rang, and the last message before it
 const kept = () => JSON.parse(sessionStorage.getItem("scenes") || "{}");
 const from = () => kept()[scene];
 const keep = (all) => sessionStorage.setItem("scenes", JSON.stringify(all));
@@ -16,13 +18,14 @@ function beginScene() {
 
 function pickScene(i) {
   hangUp(); stopNote(false);
-  scene = i; lastMove = ""; callDone = onExample = false; dawn = 0;
+  scene = i; lastMove = ""; callDone = onExample = false; dawn = 0; calls = []; alone = false;
   if (state && (!from() || whatNow().over)) beginScene();
   showSides();
   draw();
   lookReport();
 }
 
+const rang = (key) => { const talk = state ? state.talk : []; calls.push({ key, at: talk.length ? talk[talk.length - 1].at : "" }); };
 const since = () => { const b = from(); return state && b ? state.talk.filter((m) => m.at > b.at) : []; };
 const question = (key) => { const last = state && state.talk.filter((m) => m.who === key).pop(); return last && !last.mine && (last.buttons || []).length ? last : null; };
 
@@ -72,7 +75,8 @@ async function doMove(move) {
 async function exampleCall(part) {
   const panel = part.phone.panel, lines = sceneNow().example, quick = matchMedia("(prefers-reduced-motion: reduce)").matches;
   hangUp();
-  onExample = true;
+  const mine = onExample = {};
+  rang(part.key);
   panel.replaceChildren(callee());
   panel.hidden = false;
   panel.closest(".chat").classList.add("calling");
@@ -80,7 +84,7 @@ async function exampleCall(part) {
   draw();
   for (const [i, text] of lines.entries()) {
     if (!quick) await new Promise((done) => setTimeout(done, i ? 1900 : 700));
-    if (!panel.isConnected || !onExample) return;       // they went on to something else
+    if (!panel.isConnected || onExample !== mine) return;       // they went on to something else
     line(panel, `${i % 2 ? "You" : "Saathi"}: ${text}`);
   }
   line(panel, "The example has ended.", "state");
@@ -88,6 +92,10 @@ async function exampleCall(part) {
   onExample = false; callDone = true;
   draw();
 }
+
+document.addEventListener("leftcall", () => { if (!onExample) return; onExample = false; calls.pop(); draw(); });
+
+const showOffers = (yes) => { alone = !yes; draw(); };
 
 function drawScenes() {
   $("scenes").replaceChildren(...place.scenes.map((s, i) => {

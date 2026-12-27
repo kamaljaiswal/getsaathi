@@ -47,7 +47,7 @@ async function ready() {
 function forget() {
   hangUp(); stopNote(false); clearTimeout(timer); asked++;
   clearTimeout(reportTimer); report = null;
-  state = null; scene = 0; lastMove = ""; callDone = onExample = false; dawn = 0;
+  state = null; scene = 0; lastMove = ""; callDone = onExample = false; dawn = 0; calls = [];
   sessionStorage.removeItem("scenes");
 }
 
@@ -99,7 +99,7 @@ function phoneOf(box, people) {
   part.clear = () => { input.value = ""; sendIt.hidden = true; };
   part.phone = callButton(() => part.key, "this person");
   box.replaceChildren(el("header", { className: "owner" }, part.face, el("div", {}, part.pick, part.role)),
-    el("div", { className: "chat phone" }, el("header", {}, el("span", { className: "face" }, el("img", { src: "/page/mark.svg", alt: "" })), el("div", {}, el("strong", { textContent: "Asset Saathi" }), el("small", { textContent: "WhatsApp business" })), part.phone.button),
+    el("div", { className: "chat phone" }, el("header", {}, el("span", { className: "face" }, el("img", { src: "/page/mark.svg", alt: "" })), el("div", {}, el("strong", { textContent: "Asset Saathi" }), el("small", { textContent: "WhatsApp business" })), part.phone.button, part.phone.close),
       part.phone.panel, log, offer, el("form", { onsubmit: async (e) => { e.preventDefault(); if (input.value.trim() && await ready()) send(part, input.value); } }, input, attach(part), voice.button, sendIt, voice.bar)));
   return part;
 }
@@ -192,8 +192,7 @@ function draw() {
   for (const part of Object.values(chats)) drawChat(part, now);
   if (isReport()) drawReport();
   else if (!sceneNow().right) drawRecord($("right"));
-  const caller = sceneNow().moves.some((m) => m.call) && (live || onExample || callDone) ? callLines(place.people.find((p) => p.key === sceneNow().left).name) : [];
-  const lines = isReport() ? reportLines() : [...linesOf(since(), place.people), ...caller];
+  const lines = isReport() ? reportLines() : linesOf(since(), place.people, calls, sceneNow().moves.some((m) => m.morning));
   drawInside(lines);
   document.querySelector(".stage").classList.toggle("going", lines.length > 0);
   drawOver(now);
@@ -207,8 +206,8 @@ function shown(text) {
 
 function drawChat(part, now) {
   const me = place.people.find((p) => p.key === part.key), talk = state ? state.talk.filter((m) => m.who === me.key) : [];
-  const offer = now.next && now.next.who === me.key ? now.next : null, waiting = Boolean(now.working && talk.length && talk[talk.length - 1].mine);
-  const drawn = JSON.stringify([me.key, talk, offer, busy, waiting, canCall, state && state.speak]);
+  const step = now.next && now.next.who === me.key ? now.next : null, offer = alone ? null : step, waiting = Boolean(now.working && talk.length && talk[talk.length - 1].mine);
+  const drawn = JSON.stringify([me.key, talk, step, alone, busy, waiting, canCall, state && state.speak]);
   if (drawn === part.drawn) return;
   part.drawn = drawn;
   part.face.textContent = me.name[0];
@@ -231,7 +230,7 @@ function drawChat(part, now) {
   part.log.replaceChildren(...rows);
   part.log.scrollTop = part.log.scrollHeight;
   const example = offer && offer.call && el("button", { type: "button", className: "quiet", textContent: "No microphone? See an example call", onclick: () => exampleCall(part) });
-  part.offer.replaceChildren(...(offer && offer.call && !canCall ? [example] : offer ? [el("button", { type: "button", onclick: () => doMove(offer) },
+  part.offer.replaceChildren(...(offer ? [crossButton("Close the suggestion", () => { showOffers(false); part.input.focus({ preventScroll: true }); })] : step ? [el("button", { type: "button", className: "again", textContent: "Show suggestions", onclick: () => showOffers(true) })] : []), ...(offer && offer.call && !canCall ? [example] : offer ? [el("button", { type: "button", onclick: () => doMove(offer) },
     el("span", { textContent: offer.call ? "Tap to phone" : offer.photo ? "Tap to send this photo" : offer.morning ? "Tap to let the day begin" : `Tap to write it as ${me.name}` }),
     el("strong", { textContent: offer.call ? "Call Asset Saathi" : offer.say ? `“${offer.say}”` : offer.means }), offer.say && offer.means && el("span", { textContent: `In English: ${offer.means}` })), ...(example ? [example] : [])] : []));
 }
@@ -247,8 +246,8 @@ $("reset").onclick = () => {
   forget(); choose(place.id);
 };
 $("places").onchange = () => { if (busy) { $("places").value = place.id; return; } forget(); choose($("places").value); };
-document.addEventListener("calling", draw);
-document.addEventListener("hungup", (e) => { callDone = callDone || e.detail; draw(); });
+document.addEventListener("calling", () => { if (live) rang(live.who); draw(); });
+document.addEventListener("hungup", (e) => { callDone = callDone || e.detail; if (!e.detail) calls.pop(); draw(); });   // nobody talked: it was no call
 document.addEventListener("visibilitychange", () => { if (!document.hidden && state) look(); });
 (async () => {
   places = await call("/demo/places");

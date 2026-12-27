@@ -43,16 +43,22 @@ function isTap(m, talk) {
   return Boolean(m.mine && !m.photo && before && !before.mine && (before.buttons || []).some((b) => [b.title, b.id.split(":")[0]].some((w) => w.toLowerCase() === m.text.toLowerCase())));
 }
 
-function linesOf(talk, people) {
+// `calls`: a call leaves no message of its own, so what follows it is told after it. `morning`: here the day itself begins the talk.
+function linesOf(talk, people, calls = [], morning = false) {
   const lines = [], met = new Set();
   const answers = (m) => { const before = talk.filter((x) => x.who === m.who && x.at < m.at).pop(); return before && before.mine; };
   let speaker = null;
   const add = (kind, what, more = "", tech = "") => lines.push({ kind, what, more, tech });
+  const left = [...calls];
+  const callsBefore = (at) => {
+    while (left.length && left[0].at < at) { const c = left.shift(); speaker = c.key; lines.push(...callLines(people.find((p) => p.key === c.key).name)); }
+  };
   for (const m of talk) {
+    callsBefore(m.at);
     const who = people.find((p) => p.key === m.who);
     if (!who) continue;
     if (!m.mine) {
-      if (!speaker) { add("auto", "Every morning, dates are checked", "Cover that ends and service that is due: the admin hears of it", "cover: due, upkeep"); speaker = m.who; }
+      if (!speaker && morning) { add("auto", "Every morning, dates are checked", "Cover that ends and service that is due: the admin hears of it", "cover: due, upkeep"); speaker = m.who; }
       else if (m.who !== speaker && !answers(m)) add("way", `${who.name} is told`, "In their own chat and language", "outbox, mayura:v1");
       continue;
     }
@@ -74,6 +80,7 @@ function linesOf(talk, people) {
     for (const t of tools) lines.push(toolLine(t));
     lines[lines.length - 1].ms = m.did.ms;
   }
+  callsBefore("\uffff");
   return lines;
 }
 

@@ -2,6 +2,7 @@
 // Talking to Saathi from the page. Sound goes to our server only; it knows who you are from the chat you press it in.
 let live = null;          // the one call: { socket, audio, stream, ... }
 let canCall = false;
+let asking = 0;           // the newest try to ring: an older one, still waiting for the microphone, gives up
 fetch("/demo/voice").then((r) => r.json()).then((got) => { canCall = got.on && !!navigator.mediaDevices; document.querySelectorAll(".call").forEach((b) => { b.hidden = !canCall; }); document.dispatchEvent(new Event("calling")); }).catch(() => {});
 
 // The microphone, drawn here: the page loads nothing from anywhere else.
@@ -51,7 +52,23 @@ function callButton(who, title) {
   label(button, "Call");
   button.setAttribute("aria-label", `Call Asset Saathi as ${title}`);
   button.onclick = async () => { if (live && live.button === button) hangUp(); else if (await ready()) ring(who(), button, panel); };
-  return { button, panel };
+  const close = crossButton("Close the call and go back to the chat", () => { leaveCall(panel); button.focus(); });
+  return { button, panel, close };
+}
+
+function crossButton(title, onclick) {
+  const cross = document.createElement("button");
+  Object.assign(cross, { type: "button", className: "cross", textContent: "\u00d7", title, onclick });
+  cross.setAttribute("aria-label", title);
+  return cross;
+}
+
+// Out of the call at any moment, also while it rings or an example plays.
+function leaveCall(panel) {
+  if (!live || live.panel === panel) hangUp();
+  panel.hidden = true;
+  panel.closest(".chat").classList.remove("calling");
+  document.dispatchEvent(new Event("leftcall"));
 }
 
 // Who is on the other end.
@@ -73,6 +90,7 @@ function line(panel, text, className = "") {
 }
 
 function hangUp(why) {
+  asking++;
   const call = live;
   if (!call) return;
   live = null;
@@ -91,13 +109,15 @@ function hangUp(why) {
 function backToChat(panel) {
   const back = document.createElement("button");
   Object.assign(back, { type: "button", className: "back", textContent: "Back to chat",
-    onclick: () => { panel.hidden = true; panel.closest(".chat").classList.remove("calling"); } });
+    onclick: () => leaveCall(panel) });
   panel.append(back);
   panel.scrollTop = panel.scrollHeight;
 }
 
 async function ring(who, button, panel) {
   hangUp();
+  document.dispatchEvent(new Event("leftcall"));       // a real call ends the example
+  const mine = asking;
   panel.replaceChildren();
   panel.hidden = false;
   panel.closest(".chat").classList.add("calling");
@@ -109,12 +129,14 @@ async function ring(who, button, panel) {
   } catch (e) {
     if (stream) stream.getTracks().forEach((t) => t.stop());
     audio.close();
+    if (mine !== asking) return;
     line(panel, "I need your microphone to talk. Please allow it, or write instead.", "state");
     return backToChat(panel);
   }
+  if (mine !== asking) { stream.getTracks().forEach((t) => t.stop()); return void audio.close(); }
   const socket = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/demo/call?who=${encodeURIComponent(who)}`);
   socket.binaryType = "arraybuffer";
-  const call = live = { socket, audio, stream, button, panel, rate: 16000, next: 0, playing: new Set() };
+  const call = live = { who, socket, audio, stream, button, panel, rate: 16000, next: 0, playing: new Set() };
   label(button, "End call");
   button.classList.add("live");
   call.meter = voiceMeter();
