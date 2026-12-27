@@ -4,6 +4,7 @@ import { type FormEvent, useState } from "react";
 import { Nothing, PageHead, Row, Rows, Section } from "@/components/page";
 import { Shell } from "@/components/Shell";
 import { Upload } from "@/components/Upload";
+import { VoiceReplies } from "@/components/VoiceReplies";
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -33,6 +34,7 @@ export default function GuidancePage() {
       };
       return <>
         <PageHead title="Guidance" sub="What Saathi may tell people about how things are done here. It answers from this, and says so when it does not know." />
+        {admin && <VoiceReplies />}
         {admin && <Try />}
         <div className="grid items-start gap-6 xl:grid-cols-2">
           <Section title={`Common questions (${answers.length})`} sub="A question that matches gets your answer in your words."

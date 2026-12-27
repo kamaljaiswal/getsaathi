@@ -66,7 +66,8 @@ class Translator:
 
 async def into_english(text: str, language: str, transport=None) -> str:
     """A few words, such as a name. One try: somebody is waiting. Raises on any failure."""
-    body = {"input": text, "source_language_code": f"{language}-IN", "target_language_code": "en-IN", "model": "mayura:v1", "mode": "formal"}
+    body = {"input": text, "source_language_code": f"{language}-IN", "target_language_code": "en-IN", "mode": "formal",
+            "model": "mayura:v1" if language in EVERYDAY else "sarvam-translate:v1"}
     async with httpx.AsyncClient(timeout=SECONDS, transport=transport) as http:
         got = await http.post(URL, headers={"api-subscription-key": os.environ["SARVAM_API_KEY"]}, json=body)
     got.raise_for_status()

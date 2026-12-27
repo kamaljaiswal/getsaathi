@@ -99,6 +99,7 @@ h1 span { display: inline-block; }
 .msg.photo { width: 210px; min-height: 110px; padding: 4px; flex: none; }
 .msg.typing { color: var(--soft); }
 .english { display: block; margin-top: 4px; font-size: 13px; color: #45553f; }
+.hear { display: inline-flex; min-height: 36px; margin-top: 6px; align-items: center; border: 1px solid #b9c4bd; border-radius: 18px; background: #fff; color: #00695c; font-size: 13px; font-weight: 600; padding: 0 12px; }
 .spoken { display: flex; align-items: center; gap: 4px; font-size: 13px; color: #45553f; }
 .answers { display: flex; flex-wrap: wrap; border-top: 1px solid #dfe0dc; margin: 7px -10px -7px; }
 .answers button { flex: 1 1 40%; min-height: 46px; border: 0; border-radius: 0 0 10px 0; background: none; color: #00695c; font-weight: 600; }

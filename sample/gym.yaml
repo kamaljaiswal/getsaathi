@@ -112,7 +112,7 @@ scenes:                          # what a visitor can play. say, photo, call, mo
     hand: The contract runs out quietly. They notice in April, when the hall gets hot.
     onward: What did the week cost?
     moves:
-      - {who: suresh, morning: true, tell: "Nobody has asked, but the yearly contract (AMC) of the hall AC ends in a week.", means: A new morning at the gym}
+      - {who: suresh, morning: true, tell: "Nobody has asked. Asset Saathi lists the services that are due, then asks about the hall AC: its yearly contract (AMC) ends in a week.", means: A new morning at the gym}
   - name: The week on one page
     sub: Weekly report by a managed agent
     left: suresh

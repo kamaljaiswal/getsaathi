@@ -217,6 +217,7 @@ flowchart LR
 | **It understands and picks a tool:** Service and Records agents | Token Factory, chat | `sarvam-105b` | [chat.py](src/agentkit/sarvam/chat.py) |
 | **It answers questions:** General agent. If one chat model is busy or stuck, the other answers | Token Factory, chat | `deepseekv4.1-flash-1214` | [chat.py](src/agentkit/sarvam/chat.py) |
 | **It answers in your language,** thirteen Indian ones, in the letters you write in | Mayura and Sarvam-Translate | `mayura:v1`; `sarvam-translate:v1` for Urdu, Assamese and Nepali | [translate.py](src/agentkit/sarvam/translate.py) |
+| **You hear the answer,** in the simulation: off until an admin switches it on in the panel; then, after a voice note, tap **Hear it** | Bulbul, text to speech | `bulbul:v4-flash` | [aloud.py](src/agentkit/sarvam/aloud.py) |
 | **You send a photo** of a warranty card or AMC paper | Document AI | extract jobs | [documents.py](src/agentkit/sarvam/documents.py) |
 | **You add a bill** in the admin panel | Document AI | a workflow, when one is named in `.env` | [flow.py](src/agentkit/sarvam/flow.py) |
 | **It finds a rule** in the documents an admin added | Token Factory, embeddings | `embeddinggemma-2`, on `/v2/embeddings` | [embed.py](src/agentkit/sarvam/embed.py) |
@@ -385,6 +386,7 @@ Saathi chats in English and **thirteen Indian languages**, and answers in the la
 
 - WhatsApp is open only to numbers on an approved list. Voice notes there have been tried in English and Hindi, not yet in every language.
 - There is no telephone number for calls in or out.
+- A reply can be heard only in the simulation, not yet on WhatsApp. Bulbul has voices for eleven of the languages: not Urdu, Assamese or Nepali.
 - People and vendors can be changed in the panel, not yet added or removed there.
 - The weekly report is in English and only as a PDF. It is not sent by email or WhatsApp.
 - Asset checks are done in the panel, not yet by chat. There are no QR labels.
@@ -392,7 +394,7 @@ Saathi chats in English and **thirteen Indian languages**, and answers in the la
 - Purchase requests and book value are not built.
 - The fine print of a warranty paper is not searched: its dates, parts and exclusions are kept.
 
-**Where data goes:** what people write, their voice notes, photos of papers, and bills added in the admin panel (when a workflow is set) are sent to Sarvam to be understood. For a weekly report, its figures and your brand kit are sent too. Sarvam keeps the files its workflows read. Records are kept in your own Postgres database. The sound of a voice note is not kept there, only its words.
+**Where data goes:** what people write, their voice notes, photos of papers, and bills added in the admin panel (when a workflow is set) are sent to Sarvam to be understood. A reply that is read aloud is sent too. For a weekly report, its figures and your brand kit are sent. Sarvam keeps the files its workflows read. Records are kept in your own Postgres database. The sound of a voice note is not kept there, only its words.
 
 **Planned next for reports,** not built: a monthly report, the figures as an Excel file, slides, and other languages.
 

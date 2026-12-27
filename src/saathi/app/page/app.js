@@ -146,6 +146,14 @@ async function sendNote(part, sound) {
   if (await act(() => call(`/demo/voice-note?${new URLSearchParams({ who: part.key })}`, sound))) note("");
 }
 
+// One sound at a time. A second tap on the same message starts it again.
+let playing = null;
+async function hear(id) {
+  if (playing) playing.pause();
+  playing = new Audio(`/demo/speech/${encodeURIComponent(id)}`);
+  try { await playing.play(); } catch (e) { note("This could not be read aloud just now."); }
+}
+
 const send = (part, text, tap = false) => act(async () => {
   await call("/demo/send", { who: part.key, text, tap });
   if (!tap) part.clear();
@@ -200,7 +208,7 @@ function shown(text) {
 function drawChat(part, now) {
   const me = place.people.find((p) => p.key === part.key), talk = state ? state.talk.filter((m) => m.who === me.key) : [];
   const offer = now.next && now.next.who === me.key ? now.next : null, waiting = Boolean(now.working && talk.length && talk[talk.length - 1].mine);
-  const drawn = JSON.stringify([me.key, talk, offer, busy, waiting, canCall]);
+  const drawn = JSON.stringify([me.key, talk, offer, busy, waiting, canCall, state && state.speak]);
   if (drawn === part.drawn) return;
   part.drawn = drawn;
   part.face.textContent = me.name[0];
@@ -208,11 +216,14 @@ function drawChat(part, now) {
   part.box.setAttribute("aria-label", `${me.name}’s phone`);
   part.camera.hidden = me.role === "vendor";
   const open = question(me.key), rows = [];
+  let spoke = false;                                  // whoever sent a voice note can also hear the answers
   for (const m of talk) {
+    if (m.mine && !m.tapped) spoke = m.heard;
     if (m.photo) rows.push(el("img", { className: "msg mine photo", src: `/demo/photo/${encodeURIComponent(m.photo)}`, alt: "A photo that was sent" }));
     const english = m.english && !m.text.endsWith(m.english);
     if (m.text) rows.push(el("div", { className: m.mine ? "msg mine" : "msg", dir: "auto" }, m.heard && el("small", { className: "spoken" }, micIcon(), "Voice note"), el("div", {}, ...shown(m.text)),
       english && el("small", { className: "english", dir: "ltr", textContent: `In English: ${m.english}` }),
+      !m.mine && spoke && state.speak && el("button", { type: "button", className: "hear", dir: "ltr", textContent: "\u25b6 Hear it", onclick: () => hear(m.id) }),
       m === open && el("div", { className: "answers" }, ...m.buttons.map((b, i) => el("button", { type: "button", className: i ? "" : "first", disabled: busy, textContent: b.title, onclick: () => send(part, b.id, true) })))));
   }
   if (waiting) rows.push(el("div", { className: "msg typing", textContent: "typing…" }));

@@ -34,7 +34,7 @@ PHOTOS = 5                       # of these. Each costs about a rupee to read
 PHOTOS_A_DAY = 150
 ENDED = "This copy has ended. Please start again."
 A_DAY = 1500                     # messages from all visitors: what we are ready to pay for
-SAFE = {"Content-Security-Policy": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self';"
+SAFE = {"Content-Security-Policy": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; media-src 'self';"
                                    " base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
         "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer", "Cache-Control": "no-cache"}
 PRIVATE = {"Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff", "Content-Security-Policy": "default-src 'none'"}
@@ -218,7 +218,7 @@ async def state(request: Request, response: Response, seen: str = "") -> dict:
         mark = await web.mark(c, addresses)
         if mark == seen:
             return {"started": True, "same": True}
-        place = await db.one(c, "select name, brand from tenant where id = %s", tenant)
+        place = await db.one(c, "select t.name, t.brand, s.voice_replies from tenant t left join place_setting s on s.tenant = t.id where t.id = %s", tenant)
         name = place["name"]
         talk = await web.talk(c, addresses)
         manager = (await people.managers(c))[0]
@@ -226,7 +226,7 @@ async def state(request: Request, response: Response, seen: str = "") -> dict:
     key = lambda address: address.rsplit(":", 1)[1]  # noqa: E731
     sample_ = next((p for p in places().values() if p["place"] == name), {})
     tries = sample_.get("try", {})
-    return {"started": True, "mark": mark, "place": name, "brand": place["brand"], "board": shown, "left": MESSAGES - sum(m["mine"] for m in talk),
+    return {"started": True, "mark": mark, "place": name, "brand": place["brand"], "speak": bool(place["voice_replies"]), "board": shown, "left": MESSAGES - sum(m["mine"] for m in talk),
             "people": [{"key": key(p["address"]), "name": p["name"], "role": p["role"], "try": tries.get(key(p["address"]), [])} for p in cast],
             "talk": [m | {"who": key(m["who"])} for m in talk]}
 

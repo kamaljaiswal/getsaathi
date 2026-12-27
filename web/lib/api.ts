@@ -82,6 +82,8 @@ export const api = {
   team: () => call<Team & { question: Question | null }>("/api/team"),
   changePerson: (id: number, given: { name: string; language: string; rank: string; number: string | null }) => call<Told>(`/api/team/people/${id}`, given),
   changeVendor: (id: number, given: { name: string; language: string; number: string | null; messages: boolean; calls: boolean }) => call<Told>(`/api/team/vendors/${id}`, given),
+  voiceReplies: () => call<{ on: boolean }>("/api/voice-replies"),
+  setVoiceReplies: (on: boolean) => call<{ on: boolean }>("/api/voice-replies", { on }),
   addAnswer: (question: string, answer: string) => call<Told>("/api/guidance/answers", { question, answer }),
   addAnswers: (file: File) => call<Told>(`/api/guidance/answers/csv?name=${encodeURIComponent(file.name)}`, file),
   addDocument: (file: File) => call<Told>(`/api/guidance/documents?name=${encodeURIComponent(file.name)}`, file),
