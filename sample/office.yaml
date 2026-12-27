@@ -31,16 +31,51 @@ history:                         # repairs of the past, only in the simulation
   - {asset: P1, problem: faded print, by: anita, vendor: printwell, reported: -20, closed: -17, cost: 900}
   - {asset: L12, problem: keyboard keys stuck, by: anita, vendor: laptopcare, reported: -90, closed: -86, cost: 1500}
 
-tour:                            # the life of one thing, step by step. say: what to write, and as whom
-  - {stage: Buy and register, who: anita, say: "we got a new projector, it is in the meeting room", then: "Saathi gives it a tag. Say yes."}
-  - {stage: Cover, who: anita, say: "the projector has a warranty from LaptopCare for 1 year from today, nothing left out", then: "Check the dates it read, then say yes."}
-  - {stage: Assign, who: anita, say: "what does Farhan keep?", then: "To name a keeper, open the thing in the admin panel and press Edit details."}
-  - {stage: Track, page: checks, then: "In the admin panel, start an asset check and mark what is here, moved, missing or damaged."}
-  - {stage: Report a fault, who: farhan, say: "the projector is not turning on", then: "It finds the warranty and asks before it tells the vendor. Say yes."}
-  - {stage: Vendor visit, who: laptopcare, say: "tomorrow at 11", then: "The day is read back. Say yes, and everybody hears it."}
-  - {stage: Repair and close, who: laptopcare, say: "it is repaired", then: "Say yes. Farhan is asked if it works, and Anita what it cost."}
-  - {stage: Cost and statistics, who: anita, say: "how much did we spend on repairs this year?", then: "Code adds it up. Home in the admin panel shows the same figures."}
-  - {stage: Retire, who: anita, say: "we sold the projector for 9000", then: "Say yes. Its history stays under Retired on the Assets page."}
+question: What happened at the office?   # over the situations on the page
+scenes:                          # what a visitor can play. say, photo, call, morning: what happens when they tap
+  - name: A laptop breaks
+    sub: Breakdown reporting
+    left: farhan
+    right: laptopcare
+    end: LaptopCare has given a day, and everybody knows it.
+    hand: A message in a group, a search for the bill, and a day that nobody wrote down.
+    onward: What if the vendor never answers?
+    moves:
+      - {who: farhan, tell: "Laptop 11 is dead. Farhan takes out his phone.", say: "laptop 11 on nahi ho raha", means: Laptop 11 is not turning on}
+      - {who: laptopcare, tell: "Now you are LaptopCare. The message is on your phone.", say: will come tomorrow}
+  - name: The vendor is silent
+    sub: Service coordination
+    left: anita
+    right: printwell
+    end: One short message, and PrintWell is reminded with every detail.
+    hand: Two calls a day, and a colleague who asks each morning if the printer works.
+    onward: What if a call is easier?
+    moves:
+      - {who: anita, tell: "The printer is stuck. First PrintWell has to know.", say: the printer is jammed}
+      - {who: anita, tell: "Imagine two days without an answer. The admin panel would show “No reply”.", say: remind PrintWell about the printer}
+  - name: Calling instead
+    sub: Voice, with no time to type
+    left: farhan
+    thing: L11
+    end: Farhan knows more, and nobody else was disturbed.
+    hand: Farhan asks Anita, Anita calls LaptopCare, and then she calls Farhan back.
+    onward: And before a contract ends?
+    example:                     # a made-up call, for whoever has no microphone. Asset Saathi speaks first, then in turns
+      - Hello Farhan. What can I do for you?
+      - When are they coming for laptop 11?
+      - LaptopCare comes for Laptop 11 tomorrow. Anything else?
+      - No, thank you.
+    moves:
+      - {who: farhan, call: true, tell: "A call is a real talk, a voice note only a recording. Ask: when are they coming for laptop 11?"}
+  - name: A contract ends
+    sub: Warranty and AMC tracking
+    left: anita
+    right: printwell
+    end: PrintWell is asked before the contract ends.
+    hand: The contract runs out quietly. They notice at the next paper jam.
+    onward: Back to the broken laptop
+    moves:
+      - {who: anita, morning: true, tell: "Nobody asked anything. The printer’s yearly contract ends in 12 days.", means: A new morning at the office}
 
 answers:
   - {question: "What should I do if something gives a spark or a burning smell?", answer: "Stop using it, keep people away and tell the manager at once. Do not try to repair it."}

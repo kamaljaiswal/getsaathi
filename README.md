@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="src/saathi/app/page/mark.svg" width="84" alt="The Saathi mark: a tick inside a chat bubble" />
+  <img src="src/saathi/app/page/mark.svg" width="84" alt="The Asset Saathi icon: a price tag that is also a chat bubble, with a tick" />
 </p>
 
 <h1 align="center">Asset Saathi</h1>
@@ -14,8 +14,10 @@
 
 <p align="center">
   <a href="https://getsaathi.azure.synergon.ai/simulation"><b>Open the live demo →</b></a> ·
-  <a href="https://youtu.be/WiSCEqj4toI"><b>Watch it on WhatsApp (2:44)</b></a> ·
+  <a href="https://youtu.be/WiSCEqj4toI"><b>Watch it on WhatsApp (2:44)</b></a>, also in <a href="https://youtu.be/GGYe5xZwhS8">हिन्दी</a> and <a href="https://youtu.be/f62Vb1D398Q">বাংলা</a> ·
   Full web demo (3:34): <a href="https://youtu.be/lA6TkGrjWRs">English</a>, <a href="https://youtu.be/hmHaWWqGoaA">हिन्दी</a> ·
+  <a href="#one-gym-from-start-to-finish">The gym</a> ·
+  <a href="#tested-on-real-phones">Real test</a> ·
   <a href="#try-it-in-two-minutes">Try it</a> ·
   <a href="#how-sarvam-is-used">How Sarvam is used</a> ·
   <a href="#how-it-works">How it works</a>
@@ -28,16 +30,48 @@
 </p>
 
 <p align="center">
-  <a href="https://getsaathi.azure.synergon.ai/simulation"><img src="docs/images/simulation.png" width="860" alt="The simulation. Ravi, a staff member, reports that treadmill 3 is not starting. FitWorld, the vendor, answers in Hindi that they come tomorrow at 11. Suresh, the manager, is told both. A strip above shows the repair going from Reported to Closed." /></a>
+  <a href="https://getsaathi.azure.synergon.ai/simulation"><img src="docs/images/simulation.png" width="860" alt="The simulation. On the left phone Ravi reports a treadmill in Kannada, on the right phone FitWorld, the vendor, says in Hindi when they come. Between them, each agent, tool, rule and yes is listed as it happens." /></a>
 </p>
 
-<p align="center"><sub>One repair, three people. The gym, its people and its vendors are made up.</sub></p>
+<p align="center"><sub>The simulation: one repair, both phones, and what the agents do in between. The gym, its people and its vendors are made up.</sub></p>
 
 ## The problem
 
 A treadmill stops. Somebody means to call the vendor. Nobody knows if the warranty is still on, or where the card is. A week later it is still broken, or the place has paid for a repair that was free.
 
 Most places keep repairs and warranties in memory, WhatsApp groups and paper. So the call is put off, and the record is never up to date.
+
+## One gym, from start to finish
+
+Our example is **Pragati Gym**, a made-up gym with 18 assets: treadmills, exercise bikes, a cable machine, the hall AC, a water purifier, lockers and more. Four parties use one WhatsApp number:
+
+- **Suresh**, owner and admin, approves and sees the costs.
+- **Ravi**, maintenance staff, reports what is broken. He never sees costs.
+- **FitWorld** repairs the machines, and **CoolCare** the AC. They answer in their own chat.
+
+| What happens | Often, by hand | With Asset Saathi | Who does the work |
+|---|---|---|---|
+| **A new treadmill arrives** | The warranty card goes into a drawer | Suresh sends a photo of the card. It is read, he says where the treadmill is kept, and says yes | Document AI, Records agent |
+| **A treadmill breaks** | A line in a register, then a search for the card | Ravi says so in Kannada. The right machine and its warranty are found, and FitWorld is asked for a day | Service agent; code decides who pays |
+| **The vendor does not answer** | Call, call again, explain it all once more | After two days the admin panel shows "No reply". Suresh writes "remind FitWorld", reads the exact words and says yes | Service agent |
+| **Ravi's hands are full** | He asks Suresh, who calls FitWorld | He calls from the page and asks | Voice agent |
+| **The AC contract is ending** | They notice when the hall gets hot | 30, 7 and 1 days before, Suresh is asked whether to write to CoolCare | Code finds the date; no agent needed |
+| **"What did repairs cost this year?"** | Adding up old bills | One question. Staff do not get the answer | General agent; code adds it up |
+
+**Preventive maintenance is not there yet.** Contracts are watched, but there are no reminders for regular service.
+
+### The same agents in another industry
+
+Nothing in the code knows what a gym is, and a [test](tests/test_architecture.py) keeps it so. A place is one file with its assets, people and vendors. The simulation has two: [the gym](sample/gym.yaml) and [an office](sample/office.yaml) with laptops and a printer. These are examples of what others could write:
+
+| Place | The message | What it needs to know |
+|---|---|---|
+| Hospital | "the patient monitor in ward 2 shows no display" | who services it, and until when |
+| Factory | "the compressor is losing pressure" | which contract covers it |
+| Hotel | "the geyser in room 204 is not heating" | which of forty geysers it is |
+| School | "the projector in class 8 is blurred" | whether the lamp is under warranty |
+
+We have tried only the gym and the office. A hospital or a factory may also have rules of its own to follow, and those are not built.
 
 ## What Saathi does
 
@@ -73,35 +107,125 @@ Then it follows the repair to the end, so nobody has to remember it.
   </tr>
 </table>
 
+## Tested on real phones
+
+The simulation needs no phone. We also ran the gym on **real WhatsApp, with two phones**: one for the admin and one for the vendor. The gym and FitWorld are made up; the phones, the messages and the agents are real.
+
 <p align="center">
   <a href="https://youtu.be/WiSCEqj4toI"><img src="docs/images/whatsapp-hindi.png" width="860" alt="A frame of our demo video. On WhatsApp, a voice note says treadmill 3 is not working. Saathi answers in Hindi that it is under FitWorld's warranty until 27 June 2027, except the belt, and asks whether to tell FitWorld, with Yes and No buttons." /></a><br/>
-  <sub><b>The same thing on WhatsApp</b>, with a voice note, in Hindi. <a href="https://youtu.be/WiSCEqj4toI">Watch the whole repair, on two phones (2:44)</a></sub>
+  <sub><b><a href="https://youtu.be/WiSCEqj4toI">Watch the whole repair, on two phones (2:44)</a></b></sub>
 </p>
+
+These are screenshots of one repair on 26 December 2026:
+
+<table>
+  <tr>
+    <td width="50%" valign="top"><b>1. FitWorld is asked, 3:00 pm</b><br/><sub>Vendor's phone. In Hindi: "This is from Pragati Gym. Treadmill 3, near the door, needs a repair: not working. Which day can you come?"</sub><br/><br/><img src="docs/images/real-1-asked.png" alt="WhatsApp on the vendor's phone: the request to repair Treadmill 3, in Hindi" /></td>
+    <td width="50%" valign="top"><b>2. The day is read back, 3:02 pm</b><br/><sub>Vendor's phone. "You will come on Saturday, 26 December at 4 pm. Is that right?" Only after the yes is the gym told.</sub><br/><br/><img src="docs/images/real-2-day.png" alt="WhatsApp on the vendor's phone: the vendor answers Yes to the day, and gets: Thank you. I have told them." /></td>
+  </tr>
+  <tr>
+    <td valign="top"><b>3. A one-second voice note, 3:03 pm</b><br/><sub>Vendor's phone. FitWorld says that it is done. Saathi checks, in Bengali: "Treadmill 3 of Pragati Gym has been repaired. Yes, right?"</sub><br/><br/><img src="docs/images/real-3-done.png" alt="WhatsApp on the vendor's phone: a voice note, the question in Bengali whether Treadmill 3 is repaired, and the answer yes" /></td>
+    <td valign="top"><b>4. The admin hears both, 3:02 and 3:04 pm</b><br/><sub>Admin's phone. In Hindi: FitWorld comes at 4 pm. Then: FitWorld says that it works, it is under their warranty, did they charge anything? "I will close it after your answer."</sub><br/><br/><img src="docs/images/real-4-admin.png" alt="WhatsApp on the admin's phone: the day of the visit, then the question whether FitWorld charged anything, in Hindi" /></td>
+  </tr>
+</table>
+
+<details>
+<summary><b>Another talk: what it all cost, and what has no cover</b></summary>
+<br/>
+
+<img src="docs/images/real-5-cost.png" width="420" alt="WhatsApp on the admin's phone: Total cost, answered with Rs 914,800, and a list of the 11 assets without a warranty or yearly contract" />
+
+</details>
+
+<sub>The chat is called "HisabAI" because the test number still carries the name of an earlier project. We cut the pictures to the messages and covered a profile photo.</sub>
+
+**Who can use what today**
+
+| | Open to |
+|---|---|
+| [Simulation](https://getsaathi.azure.synergon.ai/simulation) | everyone, without an account |
+| Admin panel, with the made-up records of your simulation | everyone, from the **Admin panel** button |
+| Real WhatsApp, and signing in to the panel | approved numbers only. There is no self sign-up yet |
 
 ## Try it in two minutes
 
-Open the **[live demo](https://getsaathi.azure.synergon.ai/simulation)** and pick **Pragati Gym**. You play everybody. Nothing can reach a real phone, and your copy is deleted after 24 hours.
+Open the **[live demo](https://getsaathi.azure.synergon.ai/simulation)**. You play everybody. Nothing can reach a real phone, and your copy is deleted after 24 hours.
 
-1. As **Ravi** (staff), write `treadmill is not starting`. Saathi asks which one. Write `the third`, then `yes`.
-2. As **FitWorld** (vendor), write `kal 11 baje aa jaunga` ("I will come tomorrow at 11"), then `yes`. Everyone hears the day.
-3. As **FitWorld**, write `kaam ho gaya` ("the work is done"), then `yes`. Ravi is asked if it works. Answer `yes it is working`, and Suresh, the manager, is asked what it cost before it is closed.
-4. As **Ravi**, write `burning smell from treadmill 2`. A warning comes before anything else.
-5. Tick **Which agent and tool answered** to see who did what.
-6. Press **Admin panel** to see the same repairs as their manager does.
+1. Pick what happened at the gym, such as **A machine breaks**.
+2. Tap the button that glows in the phone. The agents answer for real, so it takes a few seconds.
+3. Watch **Inside Asset Saathi**, between the phones: which agent took it, which tool and memory it used, which rule applied, and who said yes. **Show technical names** adds the models and tools.
+4. Go on when the other phone's button glows: now you are the vendor.
 
-Want the whole story? **The life of one asset, step by step**, at the top of the page, leads through nine steps from buying to retiring, and writes each message for you. More real talks, with every reply and the gaps we found, are in [docs/SCENARIOS.md](docs/SCENARIOS.md).
+<p align="center">
+  <a href="https://getsaathi.azure.synergon.ai/simulation"><img src="docs/images/simulation-card.png" width="860" alt="The simulation after a photo of a warranty card: Treadmill 4 is on record, with its warranty until 4 December 2028" /></a><br/>
+  <sub>A photo of a warranty card became a record. "By hand" below it is our example, not a measurement.</sub>
+</p>
+
+You can also write your own words, send a photo, record a voice note, or press **Call** to talk to the voice agent. Some things to try:
+
+- As **Ravi**: `burning smell from treadmill 2`. A warning comes before anything else.
+- As **Ravi**: `treadmill is not starting`. It asks which one. Answer `the third`.
+- As **FitWorld**, after a repair was reported to them: `kaam ho gaya` ("the work is done").
+- Answer **No**, and see that nothing is saved or sent.
+
+**Why simulate at all?** In real life you hold one phone. Here you see both sides and what happens in between, nobody real is disturbed, and a week of waiting fits in a few taps.
+
+More real talks, with every reply and the gaps we found, are in [docs/SCENARIOS.md](docs/SCENARIOS.md).
 
 ## How Sarvam is used
 
-| Sarvam product | Model or API the code calls | Does | Code |
+Every AI model in Saathi is called through Sarvam. The rest is ordinary code: who may do what, who pays, dates and sums.
+
+**One voice note, step by step.** Ravi says in Kannada that a treadmill is not starting:
+
+```mermaid
+flowchart LR
+  A[Voice note] --> B["<b>Saaras</b><br>speech to words"] --> C["<b>Prism</b><br>which agent? any danger?"]
+  C --> D["<b>sarvam-105b</b><br>Service agent picks the tool"] --> E[Code: which machine,<br>who pays] --> F["<b>Mayura</b><br>the answer in Kannada"]
+  F --> G[Ravi says yes] --> H[FitWorld is asked]
+```
+
+| Where you meet it | Sarvam product | Model or API the code calls | Code |
 |---|---|---|---|
-| [Token Factory](https://docs.sarvam.ai/api/token-factory) | `sarvam-105b` for the Service and Records agents, `deepseekv4.1-flash-1214` for the General agent, on `/v2/chat/completions` | understands the message and picks the tool. If one is busy or stuck, the other answers | [chat.py](src/agentkit/sarvam/chat.py) |
-| Token Factory | `sarvam-prism`, with `clef` behind it, on the Decisions API (`/v2/systemone`) | chooses which agent should answer, sees when you are correcting it, and watches for danger | [router.py](src/agentkit/sarvam/router.py) |
-| Token Factory | `embeddinggemma-2`, on `/v2/embeddings` | finds the passage of a document by what it means | [embed.py](src/agentkit/sarvam/embed.py) |
-| Mayura and Sarvam-Translate | `mayura:v1`, and `sarvam-translate:v1` for Urdu, Assamese and Nepali | says our answers in thirteen Indian languages, in the letters the person writes in | [translate.py](src/agentkit/sarvam/translate.py) |
-| Saaras | `saaras:v4` | turns a voice note, on WhatsApp or in the simulation, of up to 30 seconds into words | [speech.py](src/agentkit/sarvam/speech.py) |
-| Document AI | extract jobs, and a workflow for bills | reads a warranty card or AMC paper from its photo, and a bill when a workflow is named in `.env` | [documents.py](src/agentkit/sarvam/documents.py), [flow.py](src/agentkit/sarvam/flow.py) |
-| Voice agents | Sarvam's voice agent service | talk with staff, managers and vendors | [calls.py](src/saathi/app/calls.py), [voice/AGENT.md](voice/AGENT.md) |
+| **You speak** a voice note of up to 30 seconds, on WhatsApp or in the simulation | Saaras, speech to text | `saaras:v4` | [speech.py](src/agentkit/sarvam/speech.py) |
+| **The right agent answers.** It also sees when you correct it, and watches for danger | Token Factory, Decisions API | `sarvam-prism`, with `clef` if it fails, on `/v2/systemone` | [router.py](src/agentkit/sarvam/router.py) |
+| **It understands and picks a tool:** Service and Records agents | Token Factory, chat | `sarvam-105b` | [chat.py](src/agentkit/sarvam/chat.py) |
+| **It answers questions:** General agent. If one chat model is busy or stuck, the other answers | Token Factory, chat | `deepseekv4.1-flash-1214` | [chat.py](src/agentkit/sarvam/chat.py) |
+| **It answers in your language,** thirteen Indian ones, in the letters you write in | Mayura and Sarvam-Translate | `mayura:v1`; `sarvam-translate:v1` for Urdu, Assamese and Nepali | [translate.py](src/agentkit/sarvam/translate.py) |
+| **You send a photo** of a warranty card or AMC paper | Document AI | extract jobs | [documents.py](src/agentkit/sarvam/documents.py) |
+| **You add a bill** in the admin panel | Document AI | a workflow, when one is named in `.env` | [flow.py](src/agentkit/sarvam/flow.py) |
+| **It finds a rule** in the documents an admin added | Token Factory, embeddings | `embeddinggemma-2`, on `/v2/embeddings` | [embed.py](src/agentkit/sarvam/embed.py) |
+| **You call** and talk | Voice agents | Sarvam's voice agent service, with our own tools | [calls.py](src/saathi/app/calls.py), [voice/AGENT.md](voice/AGENT.md) |
+
+We compared seven model settings of Token Factory on the same questions before each agent got its model.
+
+### Sarvam around the project
+
+| Step | Sarvam product | What came out of it |
+|---|---|---|
+| **Research** before the code | CoWork | the [article](https://www.linkedin.com/pulse/beyond-asset-tracking-how-multi-agent-ai-can-kamal-jaiswal-eddwc/) on multi-agent AI and the asset lifecycle, and [the rest of the research](#the-research-behind-it) |
+| **Articles, posts and infographics** | CoWork | two LinkedIn articles, [Beyond Asset Tracking](https://www.linkedin.com/pulse/beyond-asset-tracking-how-multi-agent-ai-can-kamal-jaiswal-eddwc/) and [The Asset Record Nobody Keeps](https://www.linkedin.com/pulse/asset-record-nobody-keeps-kamal-jaiswal-nqkic/), and a [post](https://lnkd.in/p/gDeyzf2B), with drafts and pictures for social media |
+| **Videos** in more than one language | Content Studio, Dubbing | the WhatsApp demo in [Hindi](https://youtu.be/GGYe5xZwhS8) and [Bengali](https://youtu.be/f62Vb1D398Q), and the full web demo in [Hindi](https://youtu.be/hmHaWWqGoaA), all dubbed from English |
+
+**What CoWork made for this project**
+
+<table>
+  <tr>
+    <td width="60%" valign="top"><img src="docs/images/cowork-post.png" alt="A social media picture made with Sarvam CoWork: Every asset has a lifecycle. Every stage needs a record. It shows eight stages of asset management and two loops, repair and checking" /><br/><sub><b>A picture for social media.</b> It shows asset management in general. What Saathi does today is under <a href="#the-research-behind-it">the research</a>.</sub></td>
+    <td width="40%" valign="top"><img src="docs/images/cowork.png" alt="The list of outputs in Sarvam CoWork: LinkedIn articles, infographics, social media posts and a sketch of the simulation page" /><br/><sub><b>Its list of outputs:</b> articles, infographics and posts</sub></td>
+  </tr>
+</table>
+
+**Our videos, and what Content Studio dubbed**
+
+<img src="docs/images/content-studio.png" width="860" alt="The Dubbing page of Sarvam Content Studio: two English demo videos, each dubbed into Hindi and Bengali, all completed" />
+
+| Video on YouTube | Length | Watch |
+|---|---|---|
+| The real WhatsApp test, on two phones | 2:44 | [English](https://youtu.be/WiSCEqj4toI) · [हिन्दी](https://youtu.be/GGYe5xZwhS8) · [বাংলা](https://youtu.be/f62Vb1D398Q) |
+| Full web demo | 3:34 | [English](https://youtu.be/lA6TkGrjWRs) · [हिन्दी](https://youtu.be/hmHaWWqGoaA) |
+| Asset Saathi in a minute | 1:00 | [Watch](https://youtu.be/UxE4FHJqgiQ) |
+| Saaras in 15 seconds | 0:15 | [Watch](https://youtu.be/voSlHbugzfU) |
 
 ## How it works
 
@@ -257,6 +381,7 @@ python evals/run.py                                                             
 The research was done with Sarvam CoWork:
 
 - Article: [Beyond Asset Tracking: How Multi-Agent AI Can Transform Asset Lifecycle Management](https://www.linkedin.com/pulse/beyond-asset-tracking-how-multi-agent-ai-can-kamal-jaiswal-eddwc/)
+- Article: [The Asset Record Nobody Keeps](https://www.linkedin.com/pulse/asset-record-nobody-keeps-kamal-jaiswal-nqkic/)
 - Post: [the research behind it](https://lnkd.in/p/gDeyzf2B)
 
 <details>

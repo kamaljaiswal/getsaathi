@@ -136,7 +136,7 @@ def test_the_page_is_locked_down(site, run):
         async with visitor() as v:
             page = await v.get("/simulation")
             assert page.status_code == 200 and "script-src 'self'" in page.headers["content-security-policy"]
-            assert (await v.get("/page/journey.js")).status_code == (await v.get("/page/app.js")).status_code == (await v.get("/page/app.css")).status_code == 200
+            assert (await v.get("/page/scene.js")).status_code == (await v.get("/page/app.js")).status_code == (await v.get("/page/app.css")).status_code == 200
             assert (await v.get("/page/index.html")).status_code == (await v.get("/page/..%2fmain.py")).status_code == 404
             assert [p["id"] for p in (await v.get("/demo/places")).json()] == ["gym", "office"]
             cookie = (await v.post("/demo/start", json={"place": "gym"})).headers["set-cookie"].lower()

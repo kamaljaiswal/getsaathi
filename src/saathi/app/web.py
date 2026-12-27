@@ -90,14 +90,15 @@ async def page() -> FileResponse:
 
 @router.get("/page/{name}")
 async def part(name: str) -> FileResponse:
-    if name not in ("app.js", "app.css", "mark.svg", "call.js", "mic.js", "note.js", "journey.js", "tour.js"):
+    if name not in ("app.js", "app.css", "mark.svg", "call.js", "mic.js", "note.js", "scene.js", "inside.js", "real-test.png", "panel.png"):
         raise HTTPException(404)
     return FileResponse(PAGE / name, headers=SAFE)
 
 
 @router.get("/demo/places")
 async def choices() -> list[dict]:
-    return [{"id": id, "name": p["place"], "about": p.get("about", ""), "things": len(p["assets"]), "logo": p.get("brand", {}).get("logo")} for id, p in places().items()]
+    return [{"id": id, "name": p["place"], "about": p.get("about", ""), "things": len(p["assets"]), "question": p.get("question", ""), "scenes": p.get("scenes", []),
+             "people": [{"key": w["key"], "name": w["name"], "role": w.get("role", "vendor")} for w in [*p["people"], *p.get("vendors", [])]]} for id, p in places().items()]
 
 
 @router.post("/demo/start")
@@ -225,7 +226,7 @@ async def state(request: Request, response: Response, seen: str = "") -> dict:
     key = lambda address: address.rsplit(":", 1)[1]  # noqa: E731
     sample_ = next((p for p in places().values() if p["place"] == name), {})
     tries = sample_.get("try", {})
-    return {"started": True, "mark": mark, "place": name, "brand": place["brand"], "board": shown, "tour": sample_.get("tour", []), "left": MESSAGES - sum(m["mine"] for m in talk),
+    return {"started": True, "mark": mark, "place": name, "brand": place["brand"], "board": shown, "left": MESSAGES - sum(m["mine"] for m in talk),
             "people": [{"key": key(p["address"]), "name": p["name"], "role": p["role"], "try": tries.get(key(p["address"]), [])} for p in cast],
             "talk": [m | {"who": key(m["who"])} for m in talk]}
 

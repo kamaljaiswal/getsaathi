@@ -35,11 +35,20 @@ def test_the_life_of_one_thing(site, run, monkeypatch):  # noqa: F811
     open_(run, monkeypatch, work)
 
 
-def test_every_step_of_the_story_can_be_played(site, run, monkeypatch):  # noqa: F811
+def test_every_situation_on_the_page_can_be_played(site, run, monkeypatch):  # noqa: F811
     async def work(b):
         got = (await b.get("/demo/state")).json()
         cast = {p["key"] for p in got["people"]}
-        assert len(got["tour"]) == 9 and all(s["stage"] and s["then"] and (s.get("page") == "checks" or s["who"] in cast and s["say"]) for s in got["tour"])
-        assert (await b.get("/page/tour.js")).status_code == 200
+        for place in (await b.get("/demo/places")).json():
+            keys, tags = {p["key"] for p in place["people"]}, {a["tag"] for a in web.places()[place["id"]]["assets"]}
+            assert place["question"] and place["scenes"] and (place["name"] != got["place"] or keys == cast)
+            for s in place["scenes"]:
+                assert all(s[k] for k in ("name", "sub", "end", "hand", "onward")) and {s["left"], s.get("right", s["left"])} <= keys
+                assert s.get("thing", next(iter(tags))) in tags
+                for m in s["moves"]:
+                    assert m["tell"] and m["who"] in (s["left"], s.get("right")) and sum(k in m for k in ("say", "photo", "call", "morning")) == 1
+                    assert "photo" not in m or (await b.get(f"/demo/papers/{m['photo']}")).status_code == 200
+        for part in ("scene.js", "inside.js", "mark.svg", "real-test.png", "panel.png"):
+            assert (await b.get(f"/page/{part}")).status_code == 200
         assert not [r for r in got["board"]["repairs"] if r["status"] == "closed"]       # the past is not this story
     open_(run, monkeypatch, work)

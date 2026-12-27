@@ -2,7 +2,7 @@
 // Talking to Saathi from the page. Sound goes to our server only; it knows who you are from the chat you press it in.
 let live = null;          // the one call: { socket, audio, stream, ... }
 let canCall = false;
-fetch("/demo/voice").then((r) => r.json()).then((got) => { canCall = got.on && !!navigator.mediaDevices; document.querySelectorAll(".call").forEach((b) => { b.hidden = !canCall; }); }).catch(() => {});
+fetch("/demo/voice").then((r) => r.json()).then((got) => { canCall = got.on && !!navigator.mediaDevices; document.querySelectorAll(".call").forEach((b) => { b.hidden = !canCall; }); document.dispatchEvent(new Event("calling")); }).catch(() => {});
 
 // The microphone, drawn here: the page loads nothing from anywhere else.
 function micIcon() {
@@ -32,7 +32,7 @@ function voiceMeter() {
 function meterSays(call, state) {
   if (call.meter.dataset.state === state) return;
   call.meter.dataset.state = state;
-  call.meter.lastChild.textContent = { waiting: "Calling…", listening: "Listening to you", speaking: "Saathi is speaking" }[state];
+  call.meter.lastChild.textContent = { waiting: "Calling…", listening: "Listening to you", speaking: "Asset Saathi is speaking" }[state];
 }
 
 function loudness(data) {
@@ -49,9 +49,19 @@ function callButton(who, title) {
   panel.setAttribute("aria-live", "polite");
   Object.assign(button, { type: "button", className: "call", hidden: !canCall });
   label(button, "Call");
-  button.setAttribute("aria-label", `Call Saathi as ${title.toLowerCase()}`);
-  button.onclick = () => (live && live.button === button ? hangUp() : ring(who(), button, panel));
+  button.setAttribute("aria-label", `Call Asset Saathi as ${title}`);
+  button.onclick = async () => { if (live && live.button === button) hangUp(); else if (await ready()) ring(who(), button, panel); };
   return { button, panel };
+}
+
+// Who is on the other end.
+function callee() {
+  const face = document.createElement("div"), mark = document.createElement("img"), name = document.createElement("strong");
+  face.className = "callee";
+  Object.assign(mark, { src: "/page/mark.svg", alt: "" });
+  name.textContent = "Asset Saathi";
+  face.append(mark, name);
+  return face;
 }
 
 function line(panel, text, className = "") {
@@ -74,6 +84,7 @@ function hangUp(why) {
   call.button.classList.remove("live");
   line(call.panel, why || "The call has ended.", "state");
   backToChat(call.panel);
+  document.dispatchEvent(new CustomEvent("hungup", { detail: Boolean(call.answered) }));
 }
 
 // A call has the whole chat to itself, until you go back.
@@ -107,8 +118,9 @@ async function ring(who, button, panel) {
   label(button, "End call");
   button.classList.add("live");
   call.meter = voiceMeter();
-  panel.append(call.meter);
+  panel.append(callee(), call.meter);
   meterSays(call, "waiting");
+  document.dispatchEvent(new Event("calling"));
   socket.onmessage = (m) => {
     if (live !== call) return;
     if (typeof m.data !== "string") return play(call, m.data);
@@ -126,6 +138,7 @@ async function ring(who, button, panel) {
     }
     if (got.rate) call.rate = got.rate;
     if (got.stop) { call.playing.forEach((s) => s.stop()); call.next = 0; meterSays(call, "listening"); }
+    if (got.text && got.role === "user") call.answered = true;      // they talked, not only rang
     if (got.text) line(panel, `${got.role === "user" ? "You" : "Saathi"}: ${got.text}`);
   };
   socket.onclose = () => { if (live === call) hangUp(); };

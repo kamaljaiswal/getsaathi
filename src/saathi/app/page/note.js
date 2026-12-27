@@ -9,7 +9,7 @@ function noteButton(title, sent) {
   const cancel = document.createElement("button"), says = document.createElement("span"), send = document.createElement("button");
   Object.assign(button, { type: "button", className: "clip mic", hidden: !navigator.mediaDevices });
   button.append(micIcon());
-  button.setAttribute("aria-label", `Record a voice note as ${title.toLowerCase()}`);
+  button.setAttribute("aria-label", `Record a voice note as ${title}`);
   button.title = "Voice note";
   bar.className = "taping";
   bar.hidden = true;
