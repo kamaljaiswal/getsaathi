@@ -121,3 +121,13 @@ def test_a_warranty_card_in_an_odd_shape():
     assert cover.meaning(card | {"not_covered": "water damage", "parts": 7}, 1)["exclusions"] == "water damage"
     assert cover.meaning(card | {"not_covered": [["x"], "belt"], "parts": {"part": "motor", "months": 24}}, 1)["periods"] == [["motor", 24]]
     assert cover.meaning(None, 1) is None
+
+
+@pytest.mark.parametrize("said", ["14/03/2026", "14-03-2026", "14.03.2026", "2026-03-14", "14 March 2026", "14 Mar, 2026", "14-Mar-2026"])
+def test_a_date_as_bills_write_it(said):
+    assert bills.suggest({"purchase_invoice_number": ["7"], "purchase_invoice_date": [said]})[0]["bought"] == "2026-03-14"
+
+
+@pytest.mark.parametrize("said", ["14/03/26", "03/14/2026", "31-02-2026", "last week"])
+def test_a_date_we_cannot_be_sure_of_is_left_empty(said):
+    assert not bills.suggest({"purchase_invoice_number": ["7"], "purchase_invoice_date": [said]})[0].get("bought")

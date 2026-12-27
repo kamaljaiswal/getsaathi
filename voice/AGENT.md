@@ -41,8 +41,8 @@ If the role is unknown, empty or unclear: the first reply must tell the user tha
 
 If the role is vendor:
 1. The call has already opened by greeting the user by name and asking about the visit. Never greet or repeat that. If they have not said a day, ask which day they can come. Stop and wait.
-2. Read the day back in the user's own words, such as Tuesday or tomorrow, together with the hour if they said one, and ask if that is right. Never work out or say a calendar date before the tool gives it. Stop and wait.
-3. Only after a clear yes, call tool:visit_day with the day, and the hour if they said one. Tell the user what the tool returns. If it returns a question, such as that the hour has already passed, nothing is recorded: ask that question, stop and wait, then go back to step 2. Never say it is recorded unless the tool confirms it.
+2. If the day or the hour is not clear, ask until it is. Never work out or say a calendar date yourself: the tool does.
+3. Call tool:visit_day with the day, and the hour if they said one, without yes. It saves nothing and returns a question: your very next words are that question. Stop and wait.\n4. Only after a clear yes, call tool:visit_day again with the same day and hour and with yes set to yes, and tell what it returns. If it returns a question, such as that the hour has already passed, nothing is recorded: ask that question, stop and wait, then go back to step 3. Never say it is recorded unless the tool confirms it.
 - The user cannot come: confirm once that they cannot do this repair, then call tool:visit_refused .
 - The user will tell later or is not sure: ask once for a rough day, then call tool:visit_unsure .
 - The number is not the vendor's: apologise, say nothing more about the place, call tool:wrong_number , then call end_interaction .
@@ -79,7 +79,7 @@ holding the value of `VOICE_TOOL_KEY`. Turn off "send to the model" for `pass` i
 | Tool | When | Path | Body |
 |---|---|---|---|
 | `caller` | on start | `/voice/caller` | `number`: User Identifier (a phone number, or the call button's pass) |
-| `visit_day` | during | `/voice/visit_day` | `pass`; `day` (their own words); `at` (optional hour); `machine` (only if asked which one) |
+| `visit_day` | during | `/voice/visit_day` | `pass`; `draft` (agent variable); `day` (their own words); `at` (optional hour); `machine` (only if asked which one); `yes` (after their yes) |
 | `visit_refused` | during | `/voice/visit_refused` | `pass`; `words`; `machine` (optional) |
 | `visit_unsure` | during | `/voice/visit_unsure` | `pass`; `words` |
 | `wrong_number` | during | `/voice/wrong_number` | `pass` |
@@ -89,7 +89,7 @@ holding the value of `VOICE_TOOL_KEY`. Turn off "send to the model" for `pass` i
 `caller` saves six fields of its reply: `greeting`, `role`, `name` and `pass` under the same names, `language` as
 `caller_language`, and `open` as `open_items`. Without `greeting`, everybody on a phone hears only "Namaste, main Saathi." For an unknown number the
 reply has `role`, `say` and `greeting` only. The other tools reply with `done` and `say`.
-`report` also returns `draft`: save it to the variable `draft`. Without it, and a yes, nothing is saved.
+`report` and `visit_day` also return `draft`: save it to the variable `draft`. Without it, and a yes, nothing is saved.
 
 When a tool fails, it must not promise anything, as nobody has been told:
 

@@ -169,10 +169,15 @@ def test_a_vendor_names_a_day(voice, run):
             t = await begin(b)
             token = (await ring(b, t, VENDOR))["pass"]
             post = lambda name, **said: b.post(f"/voice/{name}", json={"pass": token} | said, headers=KEY)  # noqa: E731
-            assert (await post("visit_day", day="soon")).json() == {"done": False, "say": "Which day can you come?"}
+            assert (await post("visit_day", day="soon")).json() == {"done": False, "say": "Which day can you come?", "draft": ""}
             assert (await post("visit_day", day="tomorrow", machine="bench press")).json()["done"] is False
-            booked = (await post("visit_day", day="Mangalwar", at="11 am")).json()
-            assert booked["done"] is True and booked["say"].startswith("Noted for Tuesday ") and " at 11 am. " in booked["say"]
+            asked = (await post("visit_day", day="Mangalwar", at="11 am")).json()
+            assert asked["done"] is False and " You will come on Tuesday, " in asked["say"] and " at 11 am. Is that right?" in asked["say"]
+            assert (await post("visit_day", yes="yes")).json()["done"] is False                      # a yes with no slip saves nothing
+            other = (await post("visit_day", day="Mangalwar", at="5 pm", yes="yes", draft=asked["draft"])).json()
+            assert other["done"] is False and " at 5 pm. Is that right?" in other["say"]             # another hour is asked first
+            assert await logged(t, "complaints.visit") == 0
+            assert (await post("visit_day", day="Mangalwar", at="11 am", yes="हाँ", draft=asked["draft"])).json()["done"] is True
             async with db.tx(t) as c:
                 got = await db.one(c, "select status, extract(isodow from visit_day) as weekday, visit_time from complaint")
             assert (got["status"], got["weekday"], got["visit_time"].hour) == ("visit", 2, 11)
@@ -311,7 +316,8 @@ def test_a_name_in_other_letters(voice, run, monkeypatch):
             first = await ask("report", machine="ट्रेडमिल एक", problem="belt is torn")
             assert first["say"].startswith("Treadmill 1: belt is torn.") and first["draft"]
             assert (await ask("report", machine="ट्रेडमिल एक", draft=first["draft"], yes="हाँ"))["done"] is True
-            assert (await ask("visit_day", firm, machine="ट्रेडमिल तीन", day="tomorrow"))["done"] is True
+            due = await ask("visit_day", firm, machine="ट्रेडमिल तीन", day="tomorrow")
+            assert (await ask("visit_day", firm, yes="हाँ", draft=due["draft"]))["done"] is True
             assert ("ट्रेडमिल 3", "hi") in asked and ("ಬೈಕ್ 1", "kn") in asked and "Treadmill" not in str(asked)
             before = len(asked)
             await ask("things", machine="treadmill 1")
@@ -400,5 +406,5 @@ def test_the_hour_is_not_lost(voice, run, day, at, hour):
         async with browser() as b:
             token = (await ring(b, await begin(b), VENDOR))["pass"]
             got = (await b.post("/voice/visit_day", json={"pass": token, "day": day, "at": at}, headers=KEY)).json()
-            assert got["done"] is True and f" December{hour}. I have" in got["say"]
+            assert got["done"] is False and f" December{hour}. Is that right?" in got["say"]
     run(work())

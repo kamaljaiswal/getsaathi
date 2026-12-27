@@ -9,6 +9,7 @@ STAYS = "The file stays here as the bill until you add another one."
 COVER = "To add its cover, send its photo in the chat, or press Add warranty or AMC."
 OTHERS = {"warranty_card": "a warranty card", "amc_contract": "an AMC paper", "service_report": "a service report"}
 EMPTY = (None, "", [], {})
+DAYS = ("%d/%m/%Y", "%d-%m-%Y", "%d.%m.%Y", "%Y-%m-%d", "%d %B %Y", "%d %b %Y", "%d-%b-%Y")
 
 
 def _all(data: dict, field: str) -> list:
@@ -29,11 +30,14 @@ def _lines(data: dict) -> list:
 
 
 def _day(text) -> str | None:
-    """The workflow writes day/month/year."""
-    try:
-        return datetime.strptime(str(text).strip(), "%d/%m/%Y").date().isoformat()
-    except ValueError:
-        return None
+    """The workflow writes day/month/year, and sometimes as the bill has it. Never month before day."""
+    said = " ".join(str(text).replace(",", " ").split())
+    for how in DAYS:
+        try:
+            return datetime.strptime(said, how).date().isoformat()
+        except ValueError:
+            pass
+    return None
 
 
 def _money(value) -> str | None:

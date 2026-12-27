@@ -68,7 +68,8 @@ def test_on_a_call_too(voice, run, clock):   # noqa: F811
             said = {"pass": token, "day": "today", "at": "4 pm"}
             reply = (await b.post("/voice/visit_day", json=said, headers=KEY)).json()
             assert reply["done"] is False and "has already passed" in reply["say"]
-            assert (await b.post("/voice/visit_day", json=said | {"at": "6 pm"}, headers=KEY)).json()["done"] is True
+            asked = (await b.post("/voice/visit_day", json=said | {"at": "6 pm"}, headers=KEY)).json()
+            assert (await b.post("/voice/visit_day", json=said | {"at": "6 pm", "yes": "yes", "draft": asked["draft"]}, headers=KEY)).json()["done"] is True
     run(work())
 
 

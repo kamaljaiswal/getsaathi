@@ -47,11 +47,6 @@ class Said(BaseModel):
     machine: str = Field("", max_length=80)      # needed only when more than one waits
 
 
-class Day(Said):
-    day: str = Field(max_length=40)
-    at: str = Field("", max_length=20)
-
-
 class Words(Said):
     words: str = Field("", max_length=300)
 
@@ -181,25 +176,6 @@ async def things(said: Said) -> dict:
         a = found[0]
         stands, since = cover.phrase(await cover.decide(c, a.id, None), None), await voice_figures.who_told(c, me, a.id)
     return {"say": f"{a.name}, {a.place or 'place not noted'}. {f'It is reported broken. {since} ' if since else ''}{stands}"}
-
-
-@router.post("/visit_day")
-async def visit_day(said: Day) -> dict:
-    today = await _today(said)
-    day = complaints.find_day(said.day, today)
-    if not day:
-        return {"done": False, "say": "Which day can you come?"}
-    asked = f"{said.at} baje" if said.at.strip().isdecimal() else said.at      # "4" alone, in the field for the hour
-    at = complaints.find_time(f"{said.day} {asked}") or complaints.find_time(asked)      # "tomorrow at 4 pm" may come as the day
-    out = await _answer(said, "complaints.visit", {"said": said.day, "day": day.isoformat()} | ({"at": at.isoformat()} if at else {}))
-    # the date and hour are worked out here, never by the agent, and said aloud so a slip is heard
-    hour = f" at {complaints.hour(at)}" if at else ""
-    return out | {"say": f"Noted for {day:%A} {day.day} {day:%B}{hour}. I have told them."} if out["done"] else out
-
-
-async def _today(said: Said):
-    async with db.tx(_who(said)["t"]) as c:
-        return await db.today(c)
 
 
 @router.post("/visit_refused")

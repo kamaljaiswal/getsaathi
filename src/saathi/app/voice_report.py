@@ -16,7 +16,7 @@ from agentkit.identity import Caller
 from agentkit.messages import Outbound
 from agentkit.module import Ask, Ready
 from agentkit.storage import db, outbox
-from saathi.app import words
+from saathi.app import voice_visit, words
 from saathi.app.phrases import WARNING
 from saathi.app.voice import ACTS, NOT_NOW, Said, named, ours, pass_key, spoken
 from saathi.modules import assets, complaints, people
@@ -26,6 +26,7 @@ HOLD = 15                        # seconds before the others are told
 TWICE = "1 minute"               # a yes heard again within this is the same yes
 REPORT, CANCEL = ACTS["complaints.report"], ACTS["complaints.cancel"]
 router = APIRouter(prefix="/voice", dependencies=[Depends(ours)])
+router.include_router(voice_visit.router)
 
 
 class Fault(Said):

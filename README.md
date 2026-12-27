@@ -347,7 +347,7 @@ Staff and managers can ask what is on record and report a fault by talking. A ve
 - **Who is calling comes from our records,** from the phone number or the chat the call button was pressed in, never from what is said.
 - **The agent has a few narrow tools,** each needing our key. After the first, each also needs a short-lived signed pass for that one caller.
 - **A new fault takes two steps.** The server first returns the question to ask and saves nothing. It saves only on a second call that carries that question's signed slip and a yes.
-- **A vendor's answer is saved in one step.** The voice agent is told to read the day back and wait for a yes before it calls the server; the server does not check for that yes. Every voice save is logged.
+- **A vendor's visit day takes the same two steps.** The server works out the day and hour and returns the question; it saves only with that question's signed slip and a yes. "I cannot come" is still saved in one step. Every voice save is logged.
 
 </details>
 
