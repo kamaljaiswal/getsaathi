@@ -108,8 +108,8 @@ Then it follows the repair to the end, so nobody has to remember it.
 
 <table>
   <tr>
-    <td width="50%" valign="top"><img src="docs/images/panel-home.png" alt="The admin panel's Home page: 18 assets, 1 open repair, 1 cover ending in 30 days, what is coming up, and what was paid for repairs" /><br/><sub><b>Admin panel, Home</b><br/>What needs you, what is coming up, and what was paid</sub></td>
-    <td width="50%" valign="top"><img src="docs/images/panel-asset.png" alt="The page of Treadmill 3: call FitWorld first, its age, faults and repair spend, the visit that is booked, what the warranty covers, its history, its documents and what is still missing" /><br/><sub><b>One asset</b><br/>Who to call first, what is covered, its history and its documents</sub></td>
+    <td width="50%" valign="top"><img src="docs/images/panel-home.png" alt="The admin panel's Home page: 18 assets, 1 open repair, 1 cover ending in 30 days, what is coming up including services due, and what was paid for repairs" /><br/><sub><b>Admin panel, Home</b><br/>What needs you, what is coming up, and what was paid</sub></td>
+    <td width="50%" valign="top"><img src="docs/images/panel-asset.png" alt="The page of Treadmill 3: call FitWorld first, its age, faults and repair spend, the visit that is booked, what the warranty covers, its regular service, its history, its documents and what is still missing" /><br/><sub><b>One asset</b><br/>Who to call first, what is covered, its service, history and documents</sub></td>
   </tr>
   <tr>
     <td colspan="2"><img src="docs/images/panel-reports.png" alt="The admin panel's Reports page: the report for 21 to 27 December 2026 is ready to review, with View and Download, and below it the brand kit with name, colour, logo and a line at the bottom" /><br/><sub><b>Weekly reports</b><br/>Each report to view or download, and the brand kit that every new one wears</sub></td>
