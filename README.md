@@ -173,7 +173,7 @@ Open the **[live demo](https://getsaathi.azure.synergon.ai/simulation)**. You pl
   <sub>A photo of a warranty card became a record. "By hand" below it is our example, not a measurement.</sub>
 </p>
 
-The other three things that can happen at the gym. Click a picture to see it larger:
+Three more things that can happen at the gym. Click a picture to see it larger:
 
 <table>
   <tr>
