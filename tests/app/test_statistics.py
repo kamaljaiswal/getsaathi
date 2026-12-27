@@ -19,7 +19,7 @@ def test_home_counts_what_the_things_say(site, run, monkeypatch):  # noqa: F811
         got = home["figures"]
         assert got["total"] == sum(x["total"] for x in things) and home["counts"]["open"] == 1
         assert got["most"][0]["n"] == max(x["n"] for x in got["most"]) and got["most"][0]["name"].startswith("Treadmill")
-        assert 0 <= got["spent"] <= sum(x["spent"] for x in things) == 8050 and 0 <= got["closed"] <= 6
+        assert 0 <= got["spent"] <= sum(x["spent"] for x in things) == 9400 and 0 <= got["closed"] <= 8
     open_(run, monkeypatch, work)
 
 
@@ -49,9 +49,9 @@ def test_every_situation_on_the_page_can_be_played(site, run, monkeypatch):  # n
                 assert all(s[k] for k in ("name", "sub", "end", "hand", "onward")) and {s["left"], s.get("right", s["left"])} <= keys
                 assert s.get("thing", next(iter(tags))) in tags
                 for m in s["moves"]:
-                    assert m["tell"] and m["who"] in (s["left"], s.get("right")) and sum(k in m for k in ("say", "photo", "call", "morning")) == 1
+                    assert m["tell"] and m["who"] in (s["left"], s.get("right")) and sum(k in m for k in ("say", "photo", "call", "morning", "report")) == 1
                     assert "photo" not in m or (await b.get(f"/demo/papers/{m['photo']}")).status_code == 200
-        for part in ("scene.js", "inside.js", "cloud.js", "mark.svg", "real-test.png", "panel.png"):
+        for part in ("scene.js", "inside.js", "cloud.js", "report.js", "mark.svg", "real-test.png", "panel.png"):
             assert (await b.get(f"/page/{part}")).status_code == 200
         assert not [r for r in got["board"]["repairs"] if r["status"] == "closed"]       # the past is not this story
     open_(run, monkeypatch, work)

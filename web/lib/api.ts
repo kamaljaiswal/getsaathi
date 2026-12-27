@@ -44,6 +44,9 @@ export type Found = { answers: Guidance["answers"]; passages: { title: string; b
 export type Person = { id: number; name: string; rank: Me["rank"]; reached: string; language: string; may: { edit: boolean; rank: boolean; number: boolean } };
 export type Firm = { id: number; name: string; reached: string; messages: boolean; calls: boolean; language: string };
 export type Team = { people: Person[]; vendors: Firm[]; languages: { code: string; name: string }[]; numbers: boolean };
+export type Report = { id: number; week: string; state: "making" | "ready" | "failed"; again: boolean; asked: string; done: string; by: string; totals: { reported: number; fixed: number; still_open: number; spent: number } };
+export type Look = { name: string; line: string; colour: string; logo: string; own_logo: boolean; weekly: boolean };
+export type Reports = { on: boolean; look: Look; reports: Report[] };
 export type Told = { question: Question | null; told: string[] };
 
 export class Problem extends Error {
@@ -89,6 +92,11 @@ export const api = {
   settle: (check: number, asset: number) => call<Told>(`/api/checks/${check}/lines/${asset}/settle`, {}),
   endCheck: (check: number) => call<Told>(`/api/checks/${check}/end`, {}),
   about: (id: number, given: { name: string; place: string; category: string; keeper: number | null }) => call<Told>(`/api/assets/${id}/about`, given),
+  reports: () => call<Reports & { question: Question | null }>("/api/reports"),
+  makeReport: () => call<Told>("/api/reports", {}),
+  saveLook: (given: { name: string; line: string; colour: string; weekly: boolean }) => call<Told>("/api/reports/look", given),
+  saveLogo: (file: File) => call<Told>("/api/reports/logo", file),
+  removeLogo: () => call<Told>("/api/reports/logo/remove", {}),
   sendCode: (number: string) => call("/api/signin/code", { number }),
   signIn: (number: string, code: string) => call("/api/signin", { number, code }),
   signOut: () => call("/api/signout", {}),

@@ -21,6 +21,7 @@ class Settings:
 
     bill_flow: str = ""          # the Sarvam workflow that reads a bill; empty: bills are kept, not read
     bill_flow_environment: str = "test"
+    report_agent: str = ""       # the Sarvam managed agent that writes the weekly report; empty: no reports
     code_template: str = ""      # Meta's authentication template; without it a code goes as plain text
     code_language: str = "en"
     voice_tool_key: str = ""     # what a voice agent shows to use our tools; empty: voice is off
@@ -62,6 +63,7 @@ def settings() -> Settings:
         fixed_today=date.fromisoformat(env("TODAY")) if env("TODAY") else None,
         has_sarvam_key=bool(env("SARVAM_API_KEY")),
         bill_flow=env("SARVAM_FLOW_ID", ""), bill_flow_environment=env("SARVAM_FLOW_ENVIRONMENT", "") or "test",
+        report_agent=env("SARVAM_REPORT_AGENT_ID", ""),
         whatsapp_token=env("WHATSAPP_TOKEN", ""), whatsapp_number=env("WHATSAPP_PHONE_NUMBER_ID", ""),
         whatsapp_secret=env("META_APP_SECRET", ""), whatsapp_verify=env("WHATSAPP_VERIFY_TOKEN", ""),
         code_template=env("WHATSAPP_OTP_TEMPLATE", ""), code_language=env("WHATSAPP_OTP_LANGUAGE", "") or "en",

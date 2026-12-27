@@ -164,6 +164,18 @@ h1 span { display: inline-block; }
 .record dl div { border-top: 1px solid #ddd9c9; padding: 9px 0; }
 .record dt { font-size: 14px; }
 .record dd { font-weight: 600; }
+.record .pill { justify-content: center; }
+.record .pill:disabled { opacity: .6; }
+.record .pill.line { background: none; color: var(--deep); border-color: var(--deep); min-height: 50px; }
+.record .glow { box-shadow: 0 0 0 4px var(--glow); }
+.papers > .pill { width: 100%; margin-top: 16px; }
+.made { margin-top: 18px; border-top: 1px solid #ddd9c9; padding-top: 14px; display: grid; gap: 8px; }
+.made small { font-size: 14px; color: #4b5160; }
+.made .state { justify-self: start; border-radius: 8px; padding: 3px 10px; font-size: 14px; background: #f6e7c8; color: #5c4209; }
+.made .state.ready { background: #d9efe0; color: #14532d; }
+.made .state.failed { background: #fbdcd5; color: #7f1d1d; }
+.links { display: flex; gap: 8px; }
+.links .pill { flex: 1; }
 .over { margin-top: 20px; background: #f6e7c8; color: #2b1e06; border-radius: 18px; padding: 16px 22px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 30px; }
 .over > div { flex: 1 1 420px; }
 .over small { font-size: 15px; font-weight: 600; color: #69500f; }

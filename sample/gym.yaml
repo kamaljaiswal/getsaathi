@@ -27,6 +27,8 @@ history:                         # repairs of the past, only in the simulation
   - {asset: AC1, problem: not cooling, by: suresh, vendor: coolcare, reported: -210, closed: -208, cost: 0}
   - {asset: W1, problem: water tastes bad, by: ravi, reported: -75, closed: -74, cost: 650}
   - {asset: T3, problem: not starting, by: ravi, vendor: fitworld, reported: -40, closed: -38, cost: 0}
+  - {asset: CB1, problem: pedal is loose, by: ravi, vendor: fitworld, reported: -10, closed: -8, cost: 900}
+  - {asset: W1, problem: leaking tap, by: ravi, reported: -4, closed: -2, cost: 450}
 
 story:                           # who this is, for a visitor who has never heard of it
   sort: A gym, in health and sports
@@ -103,8 +105,16 @@ scenes:                          # what a visitor can play. say, photo, call, mo
     right: coolcare
     end: CoolCare is asked a week before the contract ends.
     hand: The contract runs out quietly. They notice in April, when the hall gets hot.
-    onward: Back to the new machine
+    onward: What did the week cost?
     moves:
       - {who: suresh, morning: true, tell: "Nobody has asked, but the yearly contract (AMC) of the hall AC ends in a week.", means: A new morning at the gym}
+  - name: The week on one page
+    sub: Weekly report by a managed agent
+    left: suresh
+    end: The report is ready to view and download. Every number in it was checked before you saw it.
+    hand: Suresh adds up bills on a Sunday evening, or he does not do it at all.
+    onward: Back to the new machine
+    moves:
+      - {who: suresh, report: true, tell: "It is Monday, and Suresh wants to know how the week went. Tap Make weekly report."}
 
 answers: gym-answers.csv         # also a file an admin can upload on the Guidance page

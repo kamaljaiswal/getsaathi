@@ -80,6 +80,12 @@ async def now(c) -> datetime:
     return found["at"]
 
 
+async def logged(c, kind: str, first: date, last: date) -> list[dict]:
+    """The details of what was logged on these days, as the calendar goes there."""
+    found = await rows(c, "select a.detail from activity a join tenant t on t.id = a.tenant where a.kind = %s and (a.at at time zone t.timezone)::date between %s and %s", kind, first, last)
+    return [r["detail"] for r in found]
+
+
 async def log(c, me: Caller | None, kind: str, **detail) -> None:
     """What happened, for the owner to look back on. Never what people wrote."""
     if me and me.role == "vendor":

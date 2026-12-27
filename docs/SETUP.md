@@ -24,6 +24,14 @@ The **Call** button in the simulation appears once the voice lines in `.env` are
 
 On a thing's page, a manager can add its bill as a PDF or a photo. With `SARVAM_FLOW_ID` naming a Sarvam Document AI workflow that gives `purchase_invoice_*` fields, the date, seller, bill number, price, model and serial number are filled in to check. The file is kept at once; the details are saved when the manager presses Save. Sarvam keeps the files its workflows read.
 
+## Weekly reports
+
+They need a managed agent in your own Sarvam account. This makes it from the files in `src/saathi/modules/reports/agent`, and prints the line for `.env`:
+
+`SARVAM_API_KEY=... python scripts/report_agent.py`
+
+After a change to those files, run it again with the agent's id at the end: it gets them as a new version. Without `SARVAM_REPORT_AGENT_ID` the Reports page says that reports are not set up. Each report costs a run of the agent, so a place may make 10 a day, a made-up place 3, and all made-up places together 40. The report that starts by itself on Mondays is off until an admin turns it on in the brand kit.
+
 ## Your own kind of place
 
 **Another kind of place** is one more file in `sample/`, and no code. Compare `sample/gym.yaml` with `sample/office.yaml`, then run the chat with `office` at the end. Under `manner` it says how Saathi speaks there: `thing` (what one of its things is called), `tone`, and `examples` of what people write. These change words only, never a rule or who may do what.

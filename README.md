@@ -60,6 +60,7 @@ Our example is **Pragati Gym**, a made-up gym with 18 assets: treadmills, exerci
 | **The vendor does not answer** | Call, call again, explain it all once more | After two days the admin panel shows "No reply". Suresh writes "remind FitWorld", reads the exact words and says yes | Service agent |
 | **Ravi's hands are full** | He asks Suresh, who calls FitWorld | He calls from the page and asks | Voice agent |
 | **The AC contract is ending** | They notice when the hall gets hot | 30, 7 and 1 days before, Suresh is asked whether to write to CoolCare | Code finds the date; no agent needed |
+| **"How was the week?"** | Bills added up on a Sunday evening, or not at all | One tap, or by itself every Monday: a PDF with the gym's name, logo and colour | Report agent writes the words; code counts and checks |
 | **"What did repairs cost this year?"** | Adding up old bills | One question. Staff do not get the answer | General agent; code adds it up |
 
 **Preventive maintenance is not there yet.** Contracts are watched, but there are no reminders for regular service.
@@ -98,6 +99,7 @@ Then it follows the repair to the end, so nobody has to remember it.
 | **A photo instead of a form** | Send the warranty card or AMC paper. Saathi reads it, and a manager says yes before it is saved. |
 | **One page for each asset** | Cover, details, serial number, cost, and one history from the day it was bought to the day it left. |
 | **Questions about money** | "How much did we spend on repairs this year?" Code counts, never the model. Staff never see money. |
+| **A weekly report** | What broke, what was fixed, what it cost, how many voice calls came in and what needs you, as a PDF in your own brand. It is made while you carry on, and waits in the admin panel to view and download. |
 | **Asset checks** | Mark each thing as here, moved, not found or damaged, and download the result as a CSV. |
 | **Retiring** | Sold, scrapped, given away or lost. It leaves the list, its history stays, and it can be brought back. |
 | **Your own guidance** | Add answers and documents (PDF, text or Markdown). Saathi answers from them. |
@@ -215,9 +217,34 @@ flowchart LR
 | **You send a photo** of a warranty card or AMC paper | Document AI | extract jobs | [documents.py](src/agentkit/sarvam/documents.py) |
 | **You add a bill** in the admin panel | Document AI | a workflow, when one is named in `.env` | [flow.py](src/agentkit/sarvam/flow.py) |
 | **It finds a rule** in the documents an admin added | Token Factory, embeddings | `embeddinggemma-2`, on `/v2/embeddings` | [embed.py](src/agentkit/sarvam/embed.py) |
+| **You ask for the weekly report** in the admin panel or the simulation | Managed Agents | an agent of our own on `deepseekv4.1-flash-1017`, with `sarvam-105b` in reserve | [managed.py](src/agentkit/sarvam/managed.py), [the agent's files](src/saathi/modules/reports/agent) |
 | **You call** and talk | Voice agents | Sarvam's voice agent service, with our own tools | [calls.py](src/saathi/app/calls.py), [voice/AGENT.md](voice/AGENT.md) |
 
 We compared seven model settings of Token Factory on the same questions before each agent got its model.
+
+### A managed agent, inside our harness
+
+The chat agents run in our own app. The **Report agent** is different: Sarvam runs it, in a closed computer of its own, and it works for a minute or two without us waiting. Because we do not see each of its steps, our code stands before and after it:
+
+```mermaid
+flowchart LR
+  A[Admin taps,<br>or Monday morning] --> B[Our code counts<br>the week] --> C["<b>Report agent</b><br>Sarvam Managed Agents<br>writes the words, runs our template"]
+  C --> D{Our code checks<br>the finished PDF}
+  D -- passed --> E[Ready to review<br>in the admin panel]
+  D -- "wrong: made again,<br>3 tries at most" --> C
+```
+
+- **Code counts, the agent writes.** The tables and charts are drawn from our figures by a [fixed template](src/saathi/modules/reports/agent/make_report.py). The agent writes only the headline, the summary and what needs you.
+- **Every number is checked.** A number that is not among our figures, a count written in letters, a missing asset or the word "safe" stops the report, and it is made again. After three tries it is not shown at all. The check finds numbers we never gave; it cannot tell when a right number stands in a wrong sentence, so a person still reads it.
+- **It gets little and keeps nothing.** Two files go to it: the figures, and the brand of the place. No list of staff and no phone numbers, though what people wrote about a fault is included. The session is deleted at Sarvam afterwards.
+- **It has one tool,** its closed computer. Web search, schedules and helpers of its own are off.
+- **Your brand kit.** Name, logo, colour and a line at the bottom are set on the Reports page. A colour that cannot be read on white is refused.
+
+- **A silent agent does not block it.** In our tests one run in eight stopped answering. After two minutes a new try begins.
+
+To see it, open the simulation and pick **The week on one page**:
+
+<p align="center"><img src="docs/images/simulation-report.png" width="860" alt="The simulation: Suresh asked for the weekly report. In the middle, each step: our code counts, two files go to the agent, the Report agent works at Sarvam, the finished PDF is checked. On the right, the figures our code counted" /></p>
 
 ### Sarvam around the project
 
@@ -257,9 +284,9 @@ We compared seven model settings of Token Factory on the same questions before e
 |---|---|---|
 | **Guardrails in** | Finds the person's role, warns of danger, and reads a yes or no without an agent | [steps.py](src/saathi/app/steps.py) |
 | **Orchestrator** | Picks the agent, hands over between agents, and sets limits: 4 model calls and 25 seconds for each agent, with a second model in reserve | [graph.py](src/agentkit/graph.py), [agent.py](src/agentkit/agent.py) |
-| **AI agents** | Service, Records and General in chat; a Sarvam voice agent on calls | [agents](src/saathi/app/agents), [voice](voice/AGENT.md) |
+| **AI agents** | Service, Records and General in chat; a Sarvam voice agent on calls; a Sarvam managed agent for the weekly report | [agents](src/saathi/app/agents), [voice](voice/AGENT.md), [report](src/saathi/modules/reports/agent) |
 | **Tools, over MCP** | One server for the chat agents. It checks the role at each use, and hides what is not allowed | [mcp](src/agentkit/mcp) |
-| **Guardrails out** | Drafts that wait for a yes, who pays, and no false "done" or "safe" | [drafts.py](src/agentkit/drafts.py), [replies.py](src/saathi/app/replies.py) |
+| **Guardrails out** | Drafts that wait for a yes, who pays, no false "done" or "safe", and no report with a number we did not count | [drafts.py](src/agentkit/drafts.py), [replies.py](src/saathi/app/replies.py), [reports](src/saathi/modules/reports/rules.py) |
 | **Memory** | The talk, the person and the records. The database keeps each place apart | [memory.py](src/agentkit/memory.py), [storage](src/agentkit/storage) |
 
 The same path as a flow:
@@ -353,12 +380,15 @@ Saathi chats in English and **thirteen Indian languages**, and answers in the la
 
 - WhatsApp is open only to numbers on an approved list. Voice notes there have been tried in English and Hindi, not yet in every language.
 - There is no telephone number for calls in or out.
-- People and vendors can be changed in the panel, not yet added or removed there. There are no report pages.
+- People and vendors can be changed in the panel, not yet added or removed there.
+- The weekly report is in English and only as a PDF. It is not sent by email or WhatsApp.
 - Asset checks are done in the panel, not yet by chat. There are no QR labels.
 - Reminders for regular service, purchase requests and book value are not built.
 - The fine print of a warranty paper is not searched: its dates, parts and exclusions are kept.
 
-**Where data goes:** what people write, their voice notes, photos of papers, and bills added in the admin panel (when a workflow is set) are sent to Sarvam to be understood. Sarvam keeps the files its workflows read. Records are kept in your own Postgres database. The sound of a voice note is not kept there, only its words.
+**Where data goes:** what people write, their voice notes, photos of papers, and bills added in the admin panel (when a workflow is set) are sent to Sarvam to be understood. For a weekly report, its figures and your brand kit are sent too. Sarvam keeps the files its workflows read. Records are kept in your own Postgres database. The sound of a voice note is not kept there, only its words.
+
+**Planned next for reports,** not built: a monthly report, the figures as an Excel file, slides, and other languages.
 
 ## Run it yourself
 
@@ -372,7 +402,7 @@ docker compose up --build     # then open http://localhost:8000/simulation
 
 Prefer a terminal? `docker compose run --rm --build app python -m saathi.app.chat`, then `ravi> treadmill is not starting`.
 
-Everything else is optional: the admin panel, WhatsApp, voice calls, reading bills, and your own kind of place, which needs one file and no code. See **[docs/SETUP.md](docs/SETUP.md)**.
+Everything else is optional: the admin panel, WhatsApp, voice calls, reading bills, weekly reports, and your own kind of place, which needs one file and no code. See **[docs/SETUP.md](docs/SETUP.md)**.
 
 ## Project structure
 
@@ -381,7 +411,7 @@ src/agentkit/         the reusable part: agents, MCP server, queue, sign-in, Wha
 src/saathi/app/       the app: chat steps, web pages, panel API, voice tools
 src/saathi/app/agents/    one YAML file for each agent, and the rules they share
 src/saathi/modules/   one folder for each subject:
-    people  vendors  assets  cover  complaints  checks  guidance  retire  stats
+    people  vendors  assets  cover  complaints  checks  guidance  retire  stats  reports
 web/                  the admin panel, in Next.js
 voice/                how the Sarvam voice agent is set up
 sample/               made-up places to try

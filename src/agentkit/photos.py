@@ -46,6 +46,26 @@ def _copy(raw: bytes) -> bytes:
     return out.getvalue()
 
 
+def logo(raw: bytes, side: int = 600) -> bytes:
+    """A small PNG for the head of a page. What is see-through stays so."""
+    if len(raw) > BIGGEST:
+        raise NoPhoto("too big")
+    try:
+        with _one_at_a_time:
+            image = Image.open(io.BytesIO(raw), formats=KINDS)
+            if image.size[0] * image.size[1] > UNPACKED:
+                raise NoPhoto("too big")
+            image = ImageOps.exif_transpose(image).convert("RGBA")
+            image.thumbnail((side, side))
+            out = io.BytesIO()
+            Image.frombytes("RGBA", image.size, image.tobytes()).save(out, "PNG", optimize=True)
+            return out.getvalue()
+    except NoPhoto:
+        raise
+    except Exception as e:
+        raise NoPhoto(type(e).__name__) from None
+
+
 def sharpness(photo: bytes) -> float:
     """How crisp its crispest part is. From a blurred page the reader invents values, and is sure of them."""
     image = Image.open(io.BytesIO(photo)).convert("L")

@@ -72,3 +72,17 @@
 
 ### Known
 - A price for a renewal is still passed on in the vendor's own words, not as an amount.
+
+## Day 3: 27 December 2026
+
+### Built
+- A weekly report as a PDF: what broke, what was fixed, what it cost, voice calls, cover that ends soon and what needs the owner. An admin asks for it on the new Reports page, or it starts by itself on Mondays when they turn that on.
+- It is written by an agent on Sarvam Managed Agents, inside our own checks: our code counts, the agent writes the words into a fixed template, and a report with a number we did not count is not shown but made again.
+- A brand kit for each place: name, logo, colour and a line at the bottom.
+- A sixth situation in the simulation shows the managed agent at work, step by step.
+
+### Checked
+- Eight reports were made by the real agent on made-up places. All passed on their first try; seven took 22 to 32 seconds, and one nearly six minutes because the agent fell silent. Since then a new try begins after two minutes.
+
+### Not yet
+- A monthly report, Excel, slides, other languages, and sending a report by email or WhatsApp.

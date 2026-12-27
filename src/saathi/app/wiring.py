@@ -18,7 +18,7 @@ from agentkit.sarvam.translate import Translator
 from agentkit.storage import db, inbox, outbox, schema
 import saathi.modules
 from saathi.app.settings import settings
-from saathi.app import morning
+from saathi.app import morning, reporter
 from saathi.app.speaking import Speaker
 from saathi.modules import guidance
 
@@ -92,6 +92,8 @@ async def running(channels: dict, chat=None, router=None, workers: int = 4, tran
             jobs.append(asyncio.create_task(again(lambda: inbox.run_one(app.handle, real=True), 0.3)))
             jobs.append(asyncio.create_task(again(lambda: outbox.send_one(phones, morning.lost, say), 0.2)))
             jobs.append(asyncio.create_task(again(morning.every_place, 600)))
+            if cfg.report_agent and cfg.has_sarvam_key:
+                jobs += [asyncio.create_task(again(reporter.step, 3)), asyncio.create_task(again(reporter.mondays, 600))]
             try:
                 yield app
             finally:

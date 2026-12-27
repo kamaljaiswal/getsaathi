@@ -46,6 +46,7 @@ async function ready() {
 
 function forget() {
   hangUp(); stopNote(false); clearTimeout(timer); asked++;
+  clearTimeout(reportTimer); report = null;
   state = null; scene = 0; lastMove = ""; callDone = onExample = false; dawn = 0;
   sessionStorage.removeItem("scenes");
 }
@@ -76,7 +77,8 @@ function showSides() {
   const s = sceneNow();
   for (const side of ["left", "right"]) {
     const box = $(side);
-    if (!s[side]) { delete chats[side]; continue; }
+    delete box.dataset.drawn;
+    if (!s[side] || isReport()) { delete chats[side]; continue; }
     const people = place.people.filter((p) => (p.role === "vendor") === (place.people.find((x) => x.key === s[side]).role === "vendor"));
     chats[side] = phoneOf(box, people);
     chats[side].key = chats[side].pick.value = s[side];
@@ -180,9 +182,10 @@ function draw() {
   drawScenes();
   if ($("tell").textContent !== now.tell) $("tell").textContent = now.tell;
   for (const part of Object.values(chats)) drawChat(part, now);
-  if (!sceneNow().right) drawRecord($("right"));
+  if (isReport()) drawReport();
+  else if (!sceneNow().right) drawRecord($("right"));
   const caller = sceneNow().moves.some((m) => m.call) && (live || onExample || callDone) ? callLines(place.people.find((p) => p.key === sceneNow().left).name) : [];
-  const lines = [...linesOf(since(), place.people), ...caller];
+  const lines = isReport() ? reportLines() : [...linesOf(since(), place.people), ...caller];
   drawInside(lines);
   document.querySelector(".stage").classList.toggle("going", lines.length > 0);
   drawOver(now);

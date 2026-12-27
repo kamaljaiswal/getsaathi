@@ -96,9 +96,17 @@ scenes:                          # what a visitor can play. say, photo, call, mo
     right: printwell
     end: PrintWell is asked before the contract ends.
     hand: The contract runs out quietly. They notice at the next paper jam.
-    onward: Back to the broken laptop
+    onward: What did the week cost?
     moves:
       - {who: anita, morning: true, tell: "Nobody has asked, but the yearly contract (AMC) of the printer ends in 12 days.", means: A new morning at the office}
+  - name: The week on one page
+    sub: Weekly report by a managed agent
+    left: anita
+    end: The report is ready to view and download. Every number in it was checked before you saw it.
+    hand: Anita asks around, and puts a list together from old messages.
+    onward: Back to the broken laptop
+    moves:
+      - {who: anita, report: true, tell: "It is Monday, and Anita wants to know how the week went. Tap Make weekly report."}
 
 answers:
   - {question: "What should I do if something gives a spark or a burning smell?", answer: "Stop using it, keep people away and tell the manager at once. Do not try to repair it."}

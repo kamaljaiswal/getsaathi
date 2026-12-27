@@ -20,6 +20,7 @@ function pickScene(i) {
   if (state && (!from() || whatNow().over)) beginScene();
   showSides();
   draw();
+  lookReport();
 }
 
 const since = () => { const b = from(); return state && b ? state.talk.filter((m) => m.at > b.at) : []; };
@@ -35,6 +36,7 @@ function unanswered(talk) {
 }
 
 function whatNow() {
+  if (isReport()) return reportNow(sceneNow());
   const s = sceneNow(), talk = since(), name = (key) => place.people.find((p) => p.key === key).name;
   let at = "";
   const next = s.moves.find((move) => {                 // the first one that nobody has done yet

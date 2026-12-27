@@ -7,6 +7,7 @@ are made is not limited, only how long one lasts and how many run at once.
 import asyncio
 import base64
 import logging
+import time
 from contextlib import suppress
 from urllib.parse import urlparse
 
@@ -137,6 +138,7 @@ async def _talk(ws: WebSocket, me: dict) -> None:
                 return
             await agent.send_audio(sound)
 
+    began = time.monotonic()
     tasks = [asyncio.create_task(t) for t in (down(), up(), agent.wait_for_disconnect())]
     try:
         await ws.send_json({"ready": RATE})
@@ -148,5 +150,8 @@ async def _talk(ws: WebSocket, me: dict) -> None:
             t.cancel()
         await asyncio.gather(*tasks, return_exceptions=True)
         await agent.stop()
+        with suppress(Exception):                    # for the weekly report: that there was a call and how long, never what was said
+            async with db.tx(me["t"]) as c:
+                await db.log(c, None, "call", role=me["r"], seconds=round(time.monotonic() - began))
         with suppress(WebSocketDisconnect, RuntimeError):     # already closed by them
             await ws.close()
