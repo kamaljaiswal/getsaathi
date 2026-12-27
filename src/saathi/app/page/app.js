@@ -53,10 +53,21 @@ function forget() {
 function choose(id) {
   place = places.find((p) => p.id === id);
   $("places").value = id;
-  $("place").textContent = `Simulation of ${place.name}. Everybody in it is made up.`;
   $("question").textContent = place.question;
+  drawStory();
   showSides();
   draw();
+}
+
+// Whose place this is, and why it needs help. The words are in the place's own sample file.
+function drawStory() {
+  const s = place.story;
+  $("sort").textContent = s.sort;
+  $("title").textContent = s.title;
+  $("tale").textContent = s.tale;
+  $("trouble").replaceChildren(...s.trouble.map((t) => el("li", { textContent: t })));
+  $("cast").replaceChildren(...place.people.map((p) => el("div", {}, el("span", { className: "face letter " + p.role, textContent: p.name[0], ariaHidden: "true" }),
+    el("div", {}, el("dt", { textContent: p.name }), el("dd", { textContent: s.cast[p.key] })))));
 }
 
 function showSides() {
@@ -226,7 +237,7 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden && st
 (async () => {
   places = await call("/demo/places");
   $("places").replaceChildren(...places.map((p) => el("option", { value: p.id, textContent: p.name })));
-  $("places").hidden = places.length < 2;
+  $("places").hidden = $("which").hidden = places.length < 2;
   choose(places[0].id);
   await look();
 })().catch((e) => note(e.message));

@@ -31,17 +31,31 @@ history:                         # repairs of the past, only in the simulation
   - {asset: P1, problem: faded print, by: anita, vendor: printwell, reported: -20, closed: -17, cost: 900}
   - {asset: L12, problem: keyboard keys stuck, by: anita, vendor: laptopcare, reported: -90, closed: -86, cost: 1500}
 
+story:                           # who this is, for a visitor who has never heard of it
+  sort: An office, in software
+  title: Imagine you run the office of Neem Tree Software
+  tale: Fifty people need their laptops, the printer and the Wi-Fi every day. The devices came from different sellers, and some have a warranty or a yearly contract.
+  trouble:
+    - The bills and warranty papers are in old emails.
+    - A laptop stops. Farhan asks you, and you look for the number of whoever repairs it.
+    - Every morning, somebody asks if the printer works again.
+    - A contract ends, and you notice at the next paper jam.
+  cast:
+    anita: That is you, the office manager. You say yes or no.
+    farhan: Works on laptop 11. He writes in Hindi.
+    laptopcare: Repairs the laptops, under their warranty.
+    printwell: Services the printer. They write in Kannada.
 question: What happened at the office?   # over the situations on the page
 scenes:                          # what a visitor can play. say, photo, call, morning: what happens when they tap
   - name: A laptop breaks
     sub: Breakdown reporting
     left: farhan
     right: laptopcare
-    end: LaptopCare has given a day, and everybody knows it.
+    end: LaptopCare has given a day, and Farhan and Anita both know it.
     hand: A message in a group, a search for the bill, and a day that nobody wrote down.
     onward: What if the vendor never answers?
     moves:
-      - {who: farhan, tell: "Laptop 11 is dead. Farhan takes out his phone.", say: "laptop 11 on nahi ho raha", means: Laptop 11 is not turning on}
+      - {who: farhan, tell: "Laptop 11 does not start. Farhan takes out his phone.", say: "laptop 11 on nahi ho raha", means: Laptop 11 is not turning on}
       - {who: laptopcare, tell: "Now you are LaptopCare. The message is on your phone.", say: will come tomorrow}
   - name: The vendor is silent
     sub: Service coordination
@@ -51,22 +65,22 @@ scenes:                          # what a visitor can play. say, photo, call, mo
     hand: Two calls a day, and a colleague who asks each morning if the printer works.
     onward: What if a call is easier?
     moves:
-      - {who: anita, tell: "The printer is stuck. First PrintWell has to know.", say: the printer is jammed}
-      - {who: anita, tell: "Imagine two days without an answer. The admin panel would show “No reply”.", say: remind PrintWell about the printer}
+      - {who: anita, tell: "The printer is stuck. First, PrintWell must be told.", say: the printer is jammed}
+      - {who: anita, tell: "Now imagine two days without an answer. The admin panel would show “No reply”.", say: remind PrintWell about the printer}
   - name: Calling instead
     sub: Voice, with no time to type
     left: farhan
     thing: L11
-    end: Farhan knows more, and nobody else was disturbed.
+    end: Farhan has the answer, without asking anybody else.
     hand: Farhan asks Anita, Anita calls LaptopCare, and then she calls Farhan back.
-    onward: And before a contract ends?
+    onward: What if a contract ends?
     example:                     # a made-up call, for whoever has no microphone. Asset Saathi speaks first, then in turns
       - Hello Farhan. What can I do for you?
       - When are they coming for laptop 11?
       - LaptopCare comes for Laptop 11 tomorrow. Anything else?
       - No, thank you.
     moves:
-      - {who: farhan, call: true, tell: "A call is a real talk, a voice note only a recording. Ask: when are they coming for laptop 11?"}
+      - {who: farhan, call: true, tell: "Farhan has no time to type, so he calls. Ask: when are they coming for laptop 11?"}
   - name: A contract ends
     sub: Warranty and AMC tracking
     left: anita
@@ -75,7 +89,7 @@ scenes:                          # what a visitor can play. say, photo, call, mo
     hand: The contract runs out quietly. They notice at the next paper jam.
     onward: Back to the broken laptop
     moves:
-      - {who: anita, morning: true, tell: "Nobody asked anything. The printer’s yearly contract ends in 12 days.", means: A new morning at the office}
+      - {who: anita, morning: true, tell: "Nobody has asked, but the yearly contract (AMC) of the printer ends in 12 days.", means: A new morning at the office}
 
 answers:
   - {question: "What should I do if something gives a spark or a burning smell?", answer: "Stop using it, keep people away and tell the manager at once. Do not try to repair it."}

@@ -97,7 +97,7 @@ async def part(name: str) -> FileResponse:
 
 @router.get("/demo/places")
 async def choices() -> list[dict]:
-    return [{"id": id, "name": p["place"], "about": p.get("about", ""), "things": len(p["assets"]), "question": p.get("question", ""), "scenes": p.get("scenes", []),
+    return [{"id": id, "name": p["place"], "about": p.get("about", ""), "things": len(p["assets"]), "question": p.get("question", ""), "story": p.get("story"), "scenes": p.get("scenes", []),
              "people": [{"key": w["key"], "name": w["name"], "role": w.get("role", "vendor")} for w in [*p["people"], *p.get("vendors", [])]]} for id, p in places().items()]
 
 

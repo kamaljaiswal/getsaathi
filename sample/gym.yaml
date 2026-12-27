@@ -28,27 +28,41 @@ history:                         # repairs of the past, only in the simulation
   - {asset: W1, problem: water tastes bad, by: ravi, reported: -75, closed: -74, cost: 650}
   - {asset: T3, problem: not starting, by: ravi, vendor: fitworld, reported: -40, closed: -38, cost: 0}
 
+story:                           # who this is, for a visitor who has never heard of it
+  sort: A gym, in health and sports
+  title: Imagine you own Pragati Gym
+  tale: Members come every day, and every machine has to work. You have treadmills, exercise bikes, weights, a hall AC and a water purifier. They came from different sellers, with different warranties and yearly contracts.
+  trouble:
+    - The warranty cards are in a drawer, if nobody has thrown them away.
+    - A treadmill stops. Ravi asks you, and you look for the number of whoever repairs it.
+    - You call twice. Nobody knows when they will come.
+    - A contract ends, and you notice only when the machine breaks.
+  cast:
+    suresh: That is you, the owner. You say yes or no.
+    ravi: Looks after the machines. He writes in Kannada.
+    fitworld: Repairs the gym machines. They write in Hindi.
+    coolcare: Services the hall AC, with a yearly contract.
 question: What happened at the gym?   # over the situations on the page
 scenes:                          # what a visitor can play. say, photo, call, morning: what happens when they tap
   - name: A new machine arrives
     sub: Registration and documents
     left: suresh
-    end: The card may get lost now. What it says will not.
-    hand: The card goes into a drawer with forty others. In a year the gym pays for a free repair.
-    onward: And when a machine breaks?
+    end: Even if the card gets lost now, the warranty is on record.
+    hand: The card goes into a drawer with forty others. A year later, the gym pays for a repair that was free.
+    onward: What if a machine breaks?
     moves:
-      - {who: suresh, tell: Suresh bought a treadmill. The card came in the box., photo: warranty-card.png, means: The warranty card of a new treadmill}
-      - {who: suresh, tell: It asks only what the card does not say., say: it is a new one}
-      - {who: suresh, tell: "Now it wants to know where to find it.", say: near the stairs}
+      - {who: suresh, tell: Suresh bought a new treadmill. The warranty card was in the box., photo: warranty-card.png, means: The warranty card of a new treadmill}
+      - {who: suresh, tell: Asset Saathi asks only for what is not on the card., say: it is a new one}
+      - {who: suresh, tell: "Now it asks where the treadmill stands.", say: near the stairs}
   - name: A machine breaks
     sub: Breakdown reporting
     left: ravi
     right: fitworld
-    end: FitWorld has given a time, and everybody knows it.
+    end: FitWorld has given a day and a time, and Ravi and Suresh both know it.
     hand: A line in the register, a search for the card, calls that nobody picks up, and a day that nobody wrote down.
     onward: What if FitWorld never answers?
     moves:
-      - {who: ravi, tell: "Treadmill 3 is dead. Ravi takes out his phone.", say: "Treadmill start aagtilla, bagilu hattira iro du", means: The treadmill near the door is not starting}
+      - {who: ravi, tell: "Treadmill 3 does not start. Ravi takes out his phone.", say: "Treadmill start aagtilla, bagilu hattira iro du", means: The treadmill near the door is not starting}
       - {who: fitworld, tell: "Now you are FitWorld. The message is on your phone.", say: "kal 11 baje aa jaunga", means: I will come tomorrow at 11}
   - name: The vendor is silent
     sub: Service coordination
@@ -56,24 +70,24 @@ scenes:                          # what a visitor can play. say, photo, call, mo
     right: fitworld
     end: One short message, and FitWorld is reminded with every detail.
     hand: Call on Tuesday. Call twice on Wednesday. Meanwhile Ravi asks every day when they come.
-    onward: What if his hands are full?
+    onward: What if you cannot type?
     moves:
-      - {who: suresh, tell: "Suresh hears a noise. First FitWorld has to know.", say: exercise bike 1 is making a loud noise}
-      - {who: suresh, tell: "Imagine two days without an answer. The admin panel would show “No reply”.", say: remind FitWorld about exercise bike 1}
+      - {who: suresh, tell: "Suresh hears a loud noise. First, FitWorld must be told.", say: exercise bike 1 is making a loud noise}
+      - {who: suresh, tell: "Now imagine two days without an answer. The admin panel would show “No reply”.", say: remind FitWorld about exercise bike 1}
   - name: Calling instead
-    sub: Voice, with full hands
+    sub: Voice, when you cannot type
     left: ravi
     thing: T3
-    end: Ravi knows more, and nobody else was disturbed.
+    end: Ravi has his answer, and he did not have to call anybody else.
     hand: Ravi asks Suresh, Suresh calls FitWorld, and then he calls Ravi back.
-    onward: And before a contract ends?
+    onward: What if a contract ends?
     example:                     # a made-up call, for whoever has no microphone. Asset Saathi speaks first, then in turns
       - Hello Ravi. What can I do for you?
       - When are they coming for treadmill 3?
       - FitWorld comes for Treadmill 3 tomorrow at 11 in the morning. Anything else?
       - No, thank you.
     moves:
-      - {who: ravi, call: true, tell: "A call is a real talk, a voice note only a recording. Ask: when are they coming for treadmill 3?"}
+      - {who: ravi, call: true, tell: "Ravi’s hands are full, so he calls. Ask: when are they coming for treadmill 3?"}
   - name: A contract ends
     sub: Warranty and AMC tracking
     left: suresh
@@ -82,6 +96,6 @@ scenes:                          # what a visitor can play. say, photo, call, mo
     hand: The contract runs out quietly. They notice in April, when the hall gets hot.
     onward: Back to the new machine
     moves:
-      - {who: suresh, morning: true, tell: "Nobody asked anything. The hall AC’s yearly contract ends in a week.", means: A new morning at the gym}
+      - {who: suresh, morning: true, tell: "Nobody has asked, but the yearly contract (AMC) of the hall AC ends in a week.", means: A new morning at the gym}
 
 answers: gym-answers.csv         # also a file an admin can upload on the Guidance page

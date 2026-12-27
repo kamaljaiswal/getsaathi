@@ -3,26 +3,52 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Play a repair, a warranty card or a contract that ends, and see which AI agent does what behind one WhatsApp number.">
-<title>Asset Saathi simulation</title>
+<meta name="description" content="Asset Saathi looks after the things a business owns: their warranties, repairs and vendors, on WhatsApp and by phone. Try it in a made-up place.">
+<title>Asset Saathi: repairs, warranties and vendors on WhatsApp</title>
 <link rel="icon" href="/page/mark.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/page/app.css">
 </head>
 <body>
 <div class="scene"><div class="wide">
   <header class="top">
-    <div class="brand"><span class="face"><img src="/page/mark.svg" alt=""></span><div><strong>Asset Saathi</strong><small id="place"></small></div></div>
+    <div class="brand"><span class="face"><img src="/page/mark.svg" alt=""></span><div><strong>Asset Saathi</strong><small>Repairs, warranties and vendors, on WhatsApp</small></div></div>
     <nav aria-label="Asset Saathi">
       <a href="https://youtu.be/WiSCEqj4toI" target="_blank" rel="noopener">Watch the real test</a>
       <button type="button" id="panel" class="pill">Admin panel</button>
       <a href="/admin/signin/" class="pill full">Sign in</a>
     </nav>
   </header>
-  <div class="ask">
-    <h1 id="question"></h1>
-    <div class="tools"><select id="places" aria-label="Which place" hidden></select><button type="button" id="reset" class="pill thin">Start again</button></div>
+  <div class="hero">
+    <div>
+      <h1>Asset Saathi looks after the things your business owns</h1>
+      <p class="lead">Machines come with warranties, yearly contracts and vendors who repair them. Asset Saathi keeps track of all that. Your staff and vendors only send a WhatsApp message or call, in their own language. AI agents do the rest.</p>
+      <p class="lead">“Saathi” is Hindi for companion.</p>
+      <a class="pill full big" href="#play">Try the simulation</a>
+    </div>
+    <dl class="does">
+      <div><dt>A machine stops</dt><dd>Asset Saathi finds who has to repair it, asks them for a day, and tells you when they come.</dd></div>
+      <div><dt>A warranty card arrives</dt><dd>You send a photo. It reads the card and remembers the dates.</dd></div>
+      <div><dt>A contract is about to end</dt><dd>It tells you in time, and asks the vendor what a renewal costs.</dd></div>
+      <div class="yes"><dt>You decide</dt><dd>It asks for a yes before it saves a record or writes to a vendor.</dd></div>
+    </dl>
   </div>
-  <p class="lead">Follow one place from the day a machine arrives to the day its contract ends. People only write or call. Several AI agents do the work behind one WhatsApp number.</p>
+</div></div>
+
+<section class="band tint" id="story"><div class="wide">
+  <div class="ask"><p class="sort" id="sort"></p><div class="tools"><label for="places" id="which">Choose a place</label><select id="places" hidden></select></div></div>
+  <h2 id="title"></h2>
+  <div class="two">
+    <div><p class="tale" id="tale"></p><h3>How it goes without Asset Saathi</h3><ul id="trouble" class="trouble"></ul></div>
+    <div><h3>The people in this story</h3><dl id="cast" class="cast"></dl></div>
+  </div>
+</div></section>
+
+<div class="scene" id="play"><div class="wide">
+  <div class="ask">
+    <div><p class="sort">Simulation</p><h2 id="question"></h2></div>
+    <button type="button" id="reset" class="pill thin">Start again</button>
+  </div>
+  <p class="lead">Choose what happened, then tap the glowing button in the phone. You play everybody, also the vendor. The AI agents really answer, so give them a few seconds.</p>
   <div id="scenes" class="scenes"></div>
   <p id="tell" class="tell" aria-live="polite"></p>
   <main class="stage">
@@ -36,14 +62,14 @@
     <section id="right" class="side"></section>
   </main>
   <section id="over" class="over" aria-label="The same thing by hand" hidden></section>
-  <p class="small">All people and data are made up, and nothing reaches a real phone. Please do not write anything private. Your copy is deleted after 24 hours. <span id="left-over"></span></p>
+  <p class="small">The place, its people and its data are made up, and nothing reaches a real phone. Please do not write anything private. Your copy is deleted after 24 hours. <span id="left-over"></span></p>
 </div></div>
 
 <section class="band tint"><div class="wide">
   <h2>It works on real phones too</h2>
   <div class="two middle">
     <a class="film" href="https://youtu.be/WiSCEqj4toI" target="_blank" rel="noopener" aria-label="Watch the real WhatsApp test on YouTube, 2 minutes 44 seconds"><img src="/page/real-test.png" width="960" height="540" loading="lazy" alt="A frame of the video: a voice note in Hindi reports a fault on the admin’s real phone"><span class="play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg></span></a>
-    <div class="say"><p>We ran one repair on WhatsApp with two phones: the admin’s and the vendor’s. A voice note reports the machine, the vendor gives a time, says it is done, and the repair is closed. The admin panel shows it along the way.</p>
+    <div class="say"><p>We ran one repair on WhatsApp with two phones, the admin’s and the vendor’s. A voice note reports the broken machine. The vendor gives a time and later says that it is done. Then the repair is closed. The admin panel shows every change.</p>
       <p>The place and the vendor are made up. The phones, the messages and the agents are real.</p>
       <a class="pill dark" href="https://youtu.be/WiSCEqj4toI" target="_blank" rel="noopener">Watch on YouTube, 2:44</a></div>
   </div>
@@ -62,17 +88,17 @@
 </div></section>
 
 <section class="band"><div class="wide">
-  <h2>Why play it here before using it for real</h2>
+  <h2>Why try it here first</h2>
   <div class="three">
     <div><h3>You see all sides at once</h3><p>In real life you hold one phone. Here you also see what the staff and the vendor get, and what happens in between.</p></div>
-    <div><h3>Nobody real is disturbed</h3><p>No message leaves this page. Say no, name the wrong machine or report a danger, and see how it reacts.</p></div>
-    <div><h3>A week fits in a few taps</h3><p>Silence, reminders and renewals take days. Here you go straight to the moment that matters.</p></div>
+    <div><h3>Nobody real is disturbed</h3><p>No message leaves this page. Say no, name the wrong machine or report a danger, and see what it does.</p></div>
+    <div><h3>A week fits in a few taps</h3><p>In real life, reminders and renewals take days. Here you go straight to the moment that matters.</p></div>
   </div>
 </div></section>
 
 <section class="band tint"><div class="wide">
-  <h2>One number, a whole team behind it</h2>
-  <p>People write to one WhatsApp number or call. Inside, each job has its own agent, and an agent has only the tools for its job.</p>
+  <h2>One WhatsApp number, a team of AI agents behind it</h2>
+  <p>Each agent has one job, and only the tools for that job.</p>
   <div class="three team">
     <div><b class="kind agent">AI agent</b><h3>Records agent</h3><p>New assets, warranty cards, yearly contracts, renewals and retiring.</p></div>
     <div><b class="kind agent">AI agent</b><h3>Service agent</h3><p>Faults, vendors, visits, reminders and cancelling.</p></div>
@@ -86,7 +112,7 @@
 </div></section>
 
 <section class="band"><div class="wide">
-  <h2>Every place has something to chase</h2>
+  <h2>It works for any place that has things to repair</h2>
   <p>The agents stay the same. Only the list of assets, people and vendors changes.</p>
   <dl class="three others">
     <div><dt>Hospital</dt><dd>“the patient monitor in ward 2 shows no display”</dd></div>

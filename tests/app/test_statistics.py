@@ -42,6 +42,8 @@ def test_every_situation_on_the_page_can_be_played(site, run, monkeypatch):  # n
         for place in (await b.get("/demo/places")).json():
             keys, tags = {p["key"] for p in place["people"]}, {a["tag"] for a in web.places()[place["id"]]["assets"]}
             assert place["question"] and place["scenes"] and (place["name"] != got["place"] or keys == cast)
+            story = place["story"]
+            assert all(story[k] for k in ("sort", "title", "tale", "trouble")) and set(story["cast"]) == keys
             for s in place["scenes"]:
                 assert all(s[k] for k in ("name", "sub", "end", "hand", "onward")) and {s["left"], s.get("right", s["left"])} <= keys
                 assert s.get("thing", next(iter(tags))) in tags

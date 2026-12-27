@@ -151,10 +151,16 @@ These are screenshots of one repair on 26 December 2026:
 
 Open the **[live demo](https://getsaathi.azure.synergon.ai/simulation)**. You play everybody. Nothing can reach a real phone, and your copy is deleted after 24 hours.
 
-1. Pick what happened at the gym, such as **A machine breaks**.
-2. Tap the button that glows in the phone. The agents answer for real, so it takes a few seconds.
-3. Watch **Inside Asset Saathi**, between the phones: which agent took it, which tool and memory it used, which rule applied, and who said yes. **Show technical names** adds the models and tools.
-4. Go on when the other phone's button glows: now you are the vendor.
+1. The page first says what Asset Saathi is, and who works at the gym. You are Suresh, the owner. **Try the simulation** takes you to the phones.
+2. Choose what happened, such as **A machine breaks**.
+3. Tap the button that glows in the phone. The agents answer for real, so it takes a few seconds.
+4. Watch **Inside Asset Saathi**, between the phones: which agent took it, which tool and memory it used, which rule applied, and who said yes. **Show technical names** adds the models and tools.
+5. Go on when the other phone's button glows: now you are the vendor.
+
+<p align="center">
+  <img src="docs/images/simulation-intro.png" width="860" alt="The top of the page: Asset Saathi looks after the things your business owns. Below it: Imagine you own Pragati Gym, how it goes without Asset Saathi, and the four people in the story" /><br/>
+  <sub>What Asset Saathi is, then the gym and its people. The simulation follows.</sub>
+</p>
 
 <p align="center">
   <a href="https://getsaathi.azure.synergon.ai/simulation"><img src="docs/images/simulation-card.png" width="860" alt="The simulation after a photo of a warranty card: Treadmill 4 is on record, with its warranty until 4 December 2028" /></a><br/>
