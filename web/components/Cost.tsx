@@ -38,7 +38,7 @@ export function Cost({ asset, money, on }: { asset: number; money: Money; on: Pa
         <Row className="bg-muted/50 text-base"><b>Total{money.price === null && " (without the price)"}</b><b>{rupees(money.total)}</b></Row>
         {money.bill && <Row small><a className="font-semibold text-primary hover:underline" href={`/api/files/${money.bill}`} target="_blank" rel="noreferrer">See the bill</a></Row>}
       </Rows>
-      <Upload label="Add the bill, to fill these in" hint="A PDF or a photo. Nothing is saved until you press Save." accept="image/*,.pdf" busy={on.busy} working="Reading, about half a minute…"
+      <Upload label="Add the bill, to fill these in" hint="A PDF or a photo. The file is kept at once. The details are saved when you press Save." accept="image/*,.pdf" busy={on.busy} working="Reading, about half a minute…"
         onFile={(file) => on.act(async () => { const got = await api.bill(asset, file); setRead((was) => ({ n: was.n + 1, found: got.read })); setOpen(true); return got; })} />
       {open && <Card className="px-5 shadow-xs"><form key={read.n} onSubmit={save}>
         <FieldGroup className="grid sm:grid-cols-2">

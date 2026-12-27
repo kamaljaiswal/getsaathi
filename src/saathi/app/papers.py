@@ -2,13 +2,11 @@
 import asyncio
 import logging
 
-import httpx
-
 from agentkit import drafts, photos
 from agentkit.identity import Caller
 from agentkit.mcp import policy
 from agentkit.messages import Inbound, Outbound
-from agentkit.sarvam.documents import Unreadable
+from agentkit.sarvam.documents import Busy, Unreadable
 from agentkit.storage import db, files, outbox
 from saathi.modules import assets, cover
 
@@ -18,6 +16,7 @@ NO_PDF = "I can read photos, but not files yet. Please send a photo of the page.
 NO_PHOTO = "I could not open this photo. Please send it again, as a normal photo."
 BLURRED = "This photo is not sharp enough to read. Please hold the phone still, with good light, and send it again."
 NOT_READ = "I could not read this one. Please send a clearer photo of the whole page, or tell me what it says."
+BUSY = "I cannot read photos just now. Nothing is wrong with yours. Please send it again in a few minutes, or tell me what the paper says."
 NO_PAPER = ("I see no warranty card or AMC paper in this photo. I cannot read a bill here: for something new, send its warranty card. "
             "If something needs repair, please tell me in words what is wrong.")
 ENOUGH = "These are enough photos for today. Please tell me in words what the paper says."
@@ -51,6 +50,9 @@ async def take(reader, channels: dict, me: Caller, m: Inbound) -> list[str]:
         except Unreadable as e:
             log.warning("a paper could not be read: %s", e)
             return await _of_no_use(me, kept["id"], NOT_READ)
+        except Busy as e:                                # the photo stays in the chat: it was not at fault
+            log.warning("a paper was not read, the service: %s", e)
+            return [BUSY]
     data = cover.meaning(got, kept["id"])
     if not data:
         return await _of_no_use(me, kept["id"], NO_PAPER if got.get("kind") not in ("warranty", "amc") else NOT_READ)
@@ -65,10 +67,7 @@ async def _read(reader, me: Caller, m: Inbound, kept: dict) -> dict:
     if not job:
         async with db.tx(me.tenant) as c:
             await outbox.put(c, me.tenant, f"{m.id}:reading", [Outbound(me.address, READING)])
-        try:
-            job = await reader.send(bytes(kept["photo"]), cover.FIELDS)
-        except httpx.HTTPStatusError as e:
-            raise Unreadable(f"status {e.response.status_code}") from None
+        job = await reader.send(bytes(kept["photo"]), cover.FIELDS)
         async with db.tx(me.tenant) as c:
             await files.reading(c, kept["id"], job)
     got = await reader.result(job)

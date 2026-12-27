@@ -2,11 +2,13 @@
 import io
 from dataclasses import replace
 
+import httpx
 import pytest
 from PIL import Image, ImageDraw, ImageFilter
 
 from agentkit import drafts
-from agentkit.sarvam.documents import Unreadable
+from agentkit.sarvam import documents
+from agentkit.sarvam.documents import Busy, Reader, Unreadable
 from agentkit.storage import db, files
 from saathi.app import papers, phrases
 from saathi.modules import assets, cover, people
@@ -173,6 +175,61 @@ def test_what_cannot_be_used_is_said_and_not_kept(gym, run, got, photo, answer, 
         assert (await t.say("", "suresh", "photo"))[-1] == answer
         assert stand.sent == paid and not await rows(gym, "select id from file where photo is not null")
         assert not await rows(gym, "select id from draft")
+    run(work())
+
+
+@pytest.mark.parametrize("sends", [True, False])
+def test_a_good_photo_is_not_blamed_for_the_service(gym, run, sends):
+    async def work():
+        t, stand = await begin(Busy("took too long"))
+        if sends:
+            async def send(photo, schema):
+                raise Busy("status 503")
+            stand.send = send
+        assert (await t.say("", "suresh", "photo"))[-1] == papers.BUSY
+        assert await rows(gym, "select id from file where photo is not null") and not await rows(gym, "select id from draft")
+        t.app.reader = Stand(CARD, None)                                # sent again, once it works
+        assert "Which one" in (await t.say("", "suresh", "photo"))[-1]
+    run(work())
+
+
+@pytest.mark.parametrize("code, what", [(400, Unreadable), (413, Unreadable), (422, Unreadable), (401, Busy), (402, Busy), (429, Busy), (503, Busy)])
+def test_whose_fault_it_was(run, monkeypatch, code, what):
+    monkeypatch.setenv("SARVAM_API_KEY", "a stand-in")
+
+    async def work():
+        with pytest.raises(what):
+            await Reader(httpx.MockTransport(lambda _: httpx.Response(code))).send(b"", {})
+    run(work())
+
+
+def test_a_slow_job_is_not_the_photos_fault(run, monkeypatch):
+    monkeypatch.setenv("SARVAM_API_KEY", "a stand-in")
+    monkeypatch.setattr(documents, "SECONDS", 0.05)
+
+    async def work():
+        with pytest.raises(Busy):
+            await Reader(httpx.MockTransport(lambda _: httpx.Response(200, json={"status": "running"}))).result("job")
+    run(work())
+
+
+def test_what_a_refused_paper_said_is_not_kept(gym, run):
+    async def work():
+        t, _ = await begin(CARD | {"kind": "other", "serial": "SN-1"})
+        assert (await t.say("", "suresh", "photo"))[-1] == papers.NO_PAPER
+        assert await rows(gym, "select photo, fields from file") == [{"photo": None, "fields": None}]
+        async with db.tx(gym) as c:                                     # one from before, that kept its words
+            await c.execute("update file set fields = '{}', created_at = now() - interval '3 days'")
+            await files.forget_unused(c, [])
+        assert await rows(gym, "select fields from file") == [{"fields": None}]
+    run(work())
+
+
+def test_a_day_that_does_not_exist_is_asked_for(gym, run):
+    async def work():
+        t, _ = await begin(CARD | {"start": "2026-02-31", "parts": []})
+        assert "When was it bought" in (await t.say("card of T1", "suresh", "photo"))[-1]
+        assert "from 1 December 2026 until 30 November 2028" in (await t.say("1 December 2026", "suresh"))[0]
     run(work())
 
 

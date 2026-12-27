@@ -2,6 +2,8 @@
 from datetime import datetime
 from decimal import Decimal, InvalidOperation
 
+STAYS = "The file stays here as the bill until you add another one."
+COVER = "To add its cover, send its photo in the chat, or press Add warranty or AMC."
 OTHERS = {"warranty_card": "a warranty card", "amc_contract": "an AMC paper", "service_report": "a service report"}
 
 
@@ -29,7 +31,9 @@ def suggest(data: dict) -> tuple[dict, str]:
     """(what to put in the form, one line for the admin)."""
     if not any(_first(data, f"purchase_invoice_{f}") for f in ("number", "total_amount", "date", "dealer_name")):
         other = next((words for kind, words in OTHERS.items() if any(_first(data, f) for f in data if f.startswith(kind))), None)
-        return {}, f"This looks like {other}, not a bill. Please add it under What is covered." if other else "I did not find a bill in this."
+        if not other:
+            return {}, f"I did not find a bill in this. {STAYS}"
+        return {}, " ".join([f"This looks like {other}, not a bill.", *([] if other == OTHERS["service_report"] else [COVER]), STAYS])
     lines = _first(data, "purchase_invoice_items") or []
     several = len(lines) > 1             # the total is then not the price of this one thing
     found = {"bought": _day(_first(data, "purchase_invoice_date")), "seller": str(_first(data, "purchase_invoice_dealer_name") or "")[:80],

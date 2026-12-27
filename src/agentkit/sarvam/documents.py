@@ -7,10 +7,15 @@ import httpx
 
 URL = "https://api.sarvam.ai/doc-ai/v1"
 SECONDS = 45
+THE_FILE = (400, 413, 415, 422)   # these answers are about the file. Any other is about the service: busy, down, no credit
 
 
 class Unreadable(Exception):
     """The service could not read it, or took too long. It never carries what the paper says."""
+
+
+class Busy(Exception):
+    """The service did not do its work. Nothing is known to be wrong with the paper."""
 
 
 class Reader:
@@ -26,7 +31,11 @@ class Reader:
     async def send(self, photo: bytes, schema: dict) -> str:
         """The job's number. Keep it: asking for its result again costs nothing, sending it again does."""
         what = {"schema": json.dumps(schema), "language": "en-IN", "output_format": "json"}
-        return (await self._call("POST", "/job/extract", files={"file": ("photo.jpg", photo, "image/jpeg")}, data=what))["job_id"]
+        try:
+            return (await self._call("POST", "/job/extract", files={"file": ("photo.jpg", photo, "image/jpeg")}, data=what))["job_id"]
+        except httpx.HTTPStatusError as e:
+            code = e.response.status_code
+            raise (Unreadable if code in THE_FILE else Busy)(f"status {code}") from None
 
     async def result(self, job: str) -> dict:
         """Only the fields that the schema asks for."""
@@ -38,4 +47,4 @@ class Reader:
                     await asyncio.sleep(1)
                 return (await self._call("GET", f"/job/{job}/results"))["result"]
         except TimeoutError:
-            raise Unreadable("took too long") from None
+            raise Busy("took too long") from None

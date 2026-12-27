@@ -32,6 +32,12 @@ def test_another_paper_is_named(data, says):
     assert found == {} and says in note
 
 
+def test_another_paper_is_sent_where_it_belongs():
+    card, report = (bills.suggest({f"{k}_brand": ["X"]})[1] for k in ("warranty_card", "service_report"))
+    assert "Add warranty or AMC" in card and "warranty" not in report
+    assert bills.STAYS in card and bills.STAYS in report
+
+
 def answers(result):
     steps = iter([httpx.Response(409, headers={"Retry-After": "0"}), result])
 

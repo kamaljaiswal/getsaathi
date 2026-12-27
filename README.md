@@ -358,7 +358,7 @@ Saathi chats in English and **thirteen Indian languages**, and answers in the la
 - Reminders for regular service, purchase requests and book value are not built.
 - The fine print of a warranty paper is not searched: its dates, parts and exclusions are kept.
 
-**Where data goes:** what people write, their voice notes, and photos of papers are sent to Sarvam to be understood. Records are kept in your own Postgres database. The sound of a voice note is not kept there, only its words.
+**Where data goes:** what people write, their voice notes, photos of papers, and bills added in the admin panel (when a workflow is set) are sent to Sarvam to be understood. Sarvam keeps the files its workflows read. Records are kept in your own Postgres database. The sound of a voice note is not kept there, only its words.
 
 ## Run it yourself
 

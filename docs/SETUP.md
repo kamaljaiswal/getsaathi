@@ -22,7 +22,7 @@ The **Call** button in the simulation appears once the voice lines in `.env` are
 
 ## Reading bills
 
-On a thing's page, a manager can add its bill as a PDF or a photo. With `SARVAM_FLOW_ID` naming a Sarvam Document AI workflow that gives `purchase_invoice_*` fields, the date, seller, bill number, price, model and serial number are filled in to check; nothing is saved until the manager presses Save. Sarvam keeps the files its workflows read.
+On a thing's page, a manager can add its bill as a PDF or a photo. With `SARVAM_FLOW_ID` naming a Sarvam Document AI workflow that gives `purchase_invoice_*` fields, the date, seller, bill number, price, model and serial number are filled in to check. The file is kept at once; the details are saved when the manager presses Save. Sarvam keeps the files its workflows read.
 
 ## Your own kind of place
 

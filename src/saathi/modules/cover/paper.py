@@ -56,7 +56,11 @@ def _months(n) -> int | None:
 
 
 def _day(text) -> str:
-    return text if isinstance(text, str) and DAY.fullmatch(text) else ""
+    """Only a day that exists. Without it we ask."""
+    try:
+        return date.fromisoformat(text).isoformat() if isinstance(text, str) and DAY.fullmatch(text) else ""
+    except ValueError:
+        return ""
 
 
 def periods(data: dict, starts: date | None) -> list[tuple[str, date]]:

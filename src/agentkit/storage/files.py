@@ -28,8 +28,8 @@ async def was_read(c, id: int, fields: dict) -> None:
 
 
 async def empty(c, id: int) -> None:
-    """It was of no use to us, so we do not keep it."""
-    await c.execute("update file set photo = null where id = %s", (id,))
+    """It was of no use to us, so we keep neither it nor what was read from it."""
+    await c.execute("update file set photo = null, fields = null where id = %s", (id,))
 
 
 async def lately(c) -> int:
@@ -38,5 +38,6 @@ async def lately(c) -> int:
 
 
 async def forget_unused(c, used: list[int]) -> None:
-    """A photo that nobody agreed to within two days is not kept."""
-    await c.execute("update file set photo = null, fields = null where created_at < now() - interval '2 days' and photo is not null and not id = any(%s)", (used,))
+    """A photo that nobody agreed to within two days is not kept, nor what was read from it."""
+    await c.execute("update file set photo = null, fields = null where created_at < now() - interval '2 days'"
+                    " and (photo is not null or fields is not null) and not id = any(%s)", (used,))
