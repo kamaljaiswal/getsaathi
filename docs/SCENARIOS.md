@@ -275,5 +275,5 @@ None of these six is built yet. The rule for each is the same: one question, at 
 
 | Missing | What happens now | How to close it |
 |---|---|---|
-| Regular service | No reminders yet | Keep "every 3 months" with the asset, and ask an admin when it is due |
+| Regular service by chat | An admin sets it in the panel, and is reminded on WhatsApp when it is due. It cannot be set or marked done by chat or call | Let an admin write "every 3 months" in the chat, with a yes before it is saved |
 | Purchase requests | Not built | Staff ask, an admin says yes or no, and the thing is added when it arrives |
