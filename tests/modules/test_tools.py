@@ -85,8 +85,13 @@ def test_a_tool_uses_the_word_of_the_place(ask, tool, inputs, told):
     assert ask("suresh", tool, extra={tool}, **inputs) == told.replace("device", "machine")
 
 
+def test_the_days_left_are_counted_for_the_model(ask):
+    assert ask("ravi", "cover_check", words="hall ac").endswith(" Days left on it: 7.")
+    assert ask("ravi", "cover_check", words="T3", part="belt").count("Days left on it:") == 1
+
+
 def test_due(ask):
-    assert ask("ravi", "cover_due") == "Hall AC: CoolCare's AMC ends on 4 January 2027."
+    assert ask("ravi", "cover_due") == "Hall AC: CoolCare's AMC ends on 4 January 2027. Days left on it: 7."
     assert "Treadmill 3: FitWorld's warranty ends on 30 June 2027." in ask("ravi", "cover_due", days=365)
     firms = ask("ravi", "cover_vendors", extra={"cover_vendors"})
     assert "CoolCare: covers Hall AC (AMC until 4 January 2027)" in firms and "Gets messages from Saathi." in firms and "FitWorld: covers " in firms

@@ -40,7 +40,7 @@ async function act(work) {
 // A visitor gets a copy of the place only when they first do something, not when they only read.
 async function ready() {
   if (state) return true;
-  sessionStorage.removeItem("scenes");
+  localStorage.removeItem("scenes");
   return await act(() => call("/demo/start", { place: place.id })) && Boolean(state);
 }
 
@@ -48,7 +48,7 @@ function forget() {
   hangUp(); stopNote(false); clearTimeout(timer); asked++;
   clearTimeout(reportTimer); report = null;
   state = null; scene = 0; lastMove = ""; callDone = onExample = false; dawn = 0; calls = [];
-  sessionStorage.removeItem("scenes");
+  localStorage.removeItem("scenes");
 }
 
 function choose(id) {
@@ -231,7 +231,7 @@ function drawChat(part, now) {
     const english = m.english && !m.text.endsWith(m.english);
     if (m.text) rows.push(el("div", { className: m.mine ? "msg mine" : "msg", dir: "auto" }, m.heard && el("small", { className: "spoken" }, micIcon(), "Voice note"), el("div", {}, ...shown(m.text)),
       english && el("small", { className: "english", dir: "ltr", textContent: `In English: ${m.english}` }),
-      !m.mine && spoke && state.speak && el("button", { type: "button", className: "hear", dir: "ltr", textContent: "\u25b6 Hear it", onclick: () => hear(m.id) }),
+      !m.mine && spoke && state.speak && !m.mute && el("button", { type: "button", className: "hear", dir: "ltr", textContent: "\u25b6 Hear it", onclick: () => hear(m.id) }),
       m === open && el("div", { className: "answers" }, ...m.buttons.map((b, i) => el("button", { type: "button", className: i ? "" : "first", disabled: busy, textContent: b.title, onclick: () => send(part, b.id, true) })))));
   }
   if (talk.length) pause();

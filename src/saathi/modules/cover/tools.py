@@ -41,7 +41,9 @@ async def check(
             return f"More than one fits. {assets.which(found)}"
         named = part.strip() or None
         decision = await queries.decide(c, found[0].id, named)
-    return f"{found[0].name}: {rules.phrase(decision, named)}"
+    k = decision.contract                                # counted here, so that the model never counts days itself
+    left = f" Days left on it: {(k.ends - decision.today).days}." if k and decision.today else ""
+    return f"{found[0].name}: {rules.phrase(decision, named)}{left}"
 
 
 @router.tool(meta={"roles": ["staff", "manager"], "kind": "read"})
@@ -51,11 +53,11 @@ async def due(
 ) -> str:
     """List every warranty and AMC that ends soon. For "what is ending this month?", not for one machine."""
     async with tx(me.tenant) as c:
-        ending = await queries.ending(c, days)
+        ending, today = await queries.ending(c, days), await db.today(c)
         lines = []
         for contract in ending:
             asset, vendor = await assets.get(c, contract.asset), await vendors.get(c, contract.vendor)
-            lines.append(f"{asset.name}: {vendor.name}'s {rules.KINDS[contract.kind]} ends on {rules.day(contract.ends, None)}.")
+            lines.append(f"{asset.name}: {vendor.name}'s {rules.KINDS[contract.kind]} ends on {rules.day(contract.ends, None)}. Days left on it: {(contract.ends - today).days}.")
     return "\n".join(lines) or f"No warranty or AMC ends in the next {days} days."
 
 

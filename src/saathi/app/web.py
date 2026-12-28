@@ -208,6 +208,7 @@ async def made_up_paper(name: str) -> FileResponse:
 @router.get("/demo/state")
 async def state(request: Request, response: Response, seen: str = "") -> dict:
     """Everything the page shows, or only "same" if nothing is new."""
+    from saathi.app import aloud                           # it imports this module
     response.headers["Cache-Control"] = "no-store"
     visitor, tenant = await _tenant(request)
     if not tenant:
@@ -228,7 +229,7 @@ async def state(request: Request, response: Response, seen: str = "") -> dict:
     tries = sample_.get("try", {})
     return {"started": True, "mark": mark, "place": name, "brand": place["brand"], "speak": bool(place["voice_replies"]), "board": shown, "left": MESSAGES - sum(m["mine"] for m in talk),
             "people": [{"key": key(p["address"]), "name": p["name"], "role": p["role"], "try": tries.get(key(p["address"]), [])} for p in cast],
-            "talk": [m | {"who": key(m["who"])} for m in talk]}
+            "talk": [aloud.marked(m) | {"who": key(m["who"])} for m in talk]}
 
 
 async def clean(memory) -> None:

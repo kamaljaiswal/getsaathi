@@ -5,9 +5,10 @@ const PATIENCE = 12000;    // ms: longer than this we do not wait for a reply
 let scene = 0, lastMove = "", callDone = false, onExample = false, dawn = 0;
 let alone = false;         // the visitor closed the suggestions, to write or speak in their own words
 let calls = [];            // each call in this situation: who rang, and the last message before it
-const kept = () => JSON.parse(sessionStorage.getItem("scenes") || "{}");
+// Kept for every tab of this browser, as the copy itself is: a new tab shows the steps of the chat it brings back.
+const kept = () => JSON.parse(localStorage.getItem("scenes") || "{}");
 const from = () => kept()[scene];
-const keep = (all) => sessionStorage.setItem("scenes", JSON.stringify(all));
+const keep = (all) => localStorage.setItem("scenes", JSON.stringify(all));
 const sceneNow = () => place.scenes[scene];
 
 // From here on, messages belong to this situation.
@@ -62,7 +63,9 @@ function whatNow() {
   const needs = next ? next.later ? s.right : theirs.includes(next.who) && next.who : s.right;      // who has to hear of it now
   const told = needs && talk.some((m) => !m.mine && m.who === needs), soon = (m) => Date.now() - Date.parse(m.at) < PATIENCE;
   const last = talk.filter((m) => m.mine).pop(), hours = skipped().slice(-1)[0];
-  if (needs && !told && last && isYes(last) && soon(last) && !(hours && last.at <= hours.at)) return { tell: `Sending to ${name(needs)}\u2026`, working: true };
+  const reply = last && talk.find((m) => !m.mine && m.who === last.who && m.at > last.at);
+  const named = needs && reply && `${reply.text} ${reply.english || ""}`.includes(name(needs));     // not every yes goes to a vendor
+  if (!told && named && isYes(last) && soon(last) && !(hours && last.at <= hours.at)) return { tell: `Sending to ${name(needs)}\u2026`, working: true };
   if (busy || talk.some((m) => m.waiting) || unanswered(talk)) return { tell: "Asset Saathi is working on it.", working: true };
   if (live || onExample) return { tell: next ? next.tell : "" };
   const asked = [s.left, ...theirs].find((key) => key && talk.length && question(key) && talk.includes(question(key)));

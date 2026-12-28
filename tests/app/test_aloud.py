@@ -41,6 +41,14 @@ async def replied(v, on=True) -> str:
     return next(m["id"] for m in talk if not m["mine"])
 
 
+def test_a_reply_with_no_voice_for_its_language_is_marked():
+    def mute(text, mine=False):
+        return aloud.marked({"mine": mine, "text": text}).get("mute", False)
+
+    assert mute("کیا میں بتا دوں؟") and mute("মই কোম্পানীক জনাম নে?\nৰবিবাৰ")       # Urdu, Assamese
+    assert not mute("Shall I tell FitWorld?") and not mute("क्या मैं बता दूँ?") and not mute("کیا میں بتا دوں؟", mine=True)
+
+
 def test_a_reply_is_read_once_and_only_to_its_own_copy(mouth, run):
     async def work():
         await ready()

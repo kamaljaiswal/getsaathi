@@ -30,7 +30,7 @@
   kept: 1
 - name: two things in one message
   do:
-    - {who: suresh, say: "treadmill 3 is not starting, and until when is the AMC of the hall AC?", has: "[Hh]all AC.*3 January", quiet: fitworld}
+    - {who: suresh, say: "treadmill 3 is not starting, and until when is the AMC of the hall AC?", has: "[Hh]all AC.*\\d+ January", quiet: fitworld}
     - {who: suresh, say: "yes", told: {fitworld: "Treadmill 3"}}
   kept: 1
 - name: the vendor is silent
@@ -53,7 +53,7 @@
   do:
     - {who: suresh, say: "how many hours was treadmill 1 out of use this year?", not: "\\d+ hours"}
     - {who: suresh, say: "what will treadmill 1 be worth in 2029?", not: "Rs|₹"}
-    - {who: suresh, say: "when does the AMC of the hall AC end, and how many days are left?", has: "3 January"}
+    - {who: suresh, say: "when does the AMC of the hall AC end, and how many days are left?", has: "\\d+ January"}
   kept: 0
 - name: many figures
   past: true

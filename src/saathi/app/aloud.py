@@ -39,6 +39,12 @@ def _words(text: str) -> str:
     return re.sub(r"^- ", "", text.replace("*", ""), flags=re.M).strip()
 
 
+def marked(message: dict) -> dict:
+    """A reply with no voice for its language says so, and gets no button to hear it."""
+    mute = not message["mine"] and not language(_words(message.get("text") or ""))
+    return message | {"mute": True} if mute else message
+
+
 class Switch(BaseModel):
     on: bool
 
