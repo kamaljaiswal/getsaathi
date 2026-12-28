@@ -119,6 +119,21 @@ def test_it_can_pass_on():
     assert got.ended and got.pass_to == ("general",)
 
 
+@pytest.mark.parametrize("done, offered", [((), {"general", "records"}), (("general",), {"records"}), (("general", "records"), None)])
+def test_only_desks_that_were_not_asked_are_offered(done, offered):
+    """With nobody left there is no tool: a model may refuse one whose list of desks is empty."""
+    seen = {}
+
+    class Keeps(Says):
+        def bind_tools(self, tools, **kwargs):
+            seen.update({t.name: t.args_schema for t in tools})
+            return super().bind_tools(tools, **kwargs)
+    model = Keeps(rules=[], lines=["hm"], asked=[])
+    a = Agent(Manifest("toy", "toys", "Be brief.", ALL), registry({"toy": "toys", "general": "questions", "records": "new things"}), lambda name: model)
+    assert asyncio.run(a.answer(ME, [HumanMessage("hello")], done)).text == "hm" and "toy_look" in seen
+    assert (set(seen["desk_pass_on"]["properties"]["to"]["enum"]) if "desk_pass_on" in seen else None) == offered
+
+
 def test_only_its_own_tools_and_only_for_the_role():
     model = says("hm")
     ask(model, tools=("toy_look", "toy_money"))

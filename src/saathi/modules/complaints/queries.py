@@ -54,9 +54,10 @@ async def get(c, id: int) -> Complaint | None:
 
 
 async def recent(c, me: Caller, n: int = 10, asset: int | None = None) -> list[Complaint]:
-    """Newest first. A manager sees all, others what they reported."""
-    found = await db.rows(c, f"select {FIELDS} from complaint where (%s or raised_by = %s or %s = any(also))"
-                             " and (%s::int is null or asset = %s) order by id desc limit %s", me.role == "manager", me.id, me.id, asset, asset, n)
+    """Newest first: the last `n`, and every older one that is still open. A manager sees all, others what they reported."""
+    found = await db.rows(c, f"""with mine as (select *, row_number() over (order by id desc) as nth from complaint
+        where (%s or raised_by = %s or %s = any(also)) and (%s::int is null or asset = %s))
+        select {FIELDS} from mine where nth <= %s or status not in ('closed', 'cancelled') order by id desc""", me.role == "manager", me.id, me.id, asset, asset, n)
     return [_complaint(r) for r in found]
 
 
@@ -144,6 +145,16 @@ async def give_to(c, id: int, vendor: int | None) -> None:
     """Whoever was asked now is the one we wait for. None: no vendor did it."""
     await c.execute("update complaint set vendor = %s, quote = case when vendor = %s then quote end, quote_ok = case when vendor = %s then quote_ok end"
                     " where id = %s", (vendor, vendor, vendor, id))
+
+
+async def covered_by(c, id: int, contract: int | None, covered: bool | None) -> None:
+    """Whose paper it is under, once somebody else is to repair it."""
+    await c.execute("update complaint set contract = %s, covered = %s where id = %s", (contract, covered, id))
+
+
+async def wait_again(c, id: int) -> None:
+    """A manager has answered their price just now: until then they were not silent, but waiting for us."""
+    await c.execute("update complaint set told_at = now(), nudged_at = null, silent_at = null where id = %s and status = 'told'", (id,))
 
 
 async def quote(c, id: int, cost: str, ok: bool | None = None) -> None:

@@ -136,6 +136,21 @@ def test_mine_shows_staff_their_own_and_no_amounts(ask, gym, run):
     assert "leaking" in manager and "noisy" in manager and "Rs 1,500." in manager
 
 
+def test_an_old_report_that_is_open_is_never_left_out(ask, gym, run):
+    suresh = person(gym, run, "suresh").id
+
+    async def fill(c, problem, status, many):
+        await c.execute("insert into complaint (tenant, asset, problem, raised_by, status, closed_at) select a.tenant, a.id, %s || ' ' || n, %s, %s, case when %s = 'closed' then now() end"
+                        " from asset a, generate_series(1, %s) n where a.tag = 'T1' order by n", (problem, suresh, status, status, many))
+    in_db(run, gym, lambda c: fill(c, "old fault", "open", 1))
+    in_db(run, gym, lambda c: fill(c, "mended", "closed", 12))
+    lines = ask("suresh", "complaints_mine").splitlines()
+    assert len(lines) == 11 and "old fault 1" in lines[-1] and "mended 12" in lines[0]      # the last ten, and the open one
+    in_db(run, gym, lambda c: fill(c, "new fault", "open", 35))
+    lines = ask("suresh", "complaints_mine").splitlines()
+    assert len(lines) == 31 and lines[-1] == "6 older open reports are not listed here. The Repairs page shows them."
+
+
 def test_another_tenant_sees_nothing(ask, gym, run):
     """The tools open the caller's own tenant, whatever the words say."""
     from saathi.app.wiring import MODULES

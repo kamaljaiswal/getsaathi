@@ -18,6 +18,7 @@ from saathi.modules.complaints.ownership import ownership
 
 router = FastMCP("complaints", mask_error_details=True)
 COSTS = 20                       # in one answer
+MOST = 30                        # reports in one answer
 
 
 def day(d: date) -> str:
@@ -151,14 +152,15 @@ def progress(x: queries.Complaint, vendor: str | None) -> str:
 
 @router.tool(meta={"roles": ["staff", "manager"], "kind": "read"})
 async def mine(me: Caller = Depends(caller)) -> str:
-    """List the recent fault reports this person may see, newest first, and where each stands.
+    """List the fault reports this person may see, newest first, and where each stands: the recent ones, and all that are still open.
 
     For "what happened to my complaint?" or "when are they coming?".
     """
     async with tx(me.tenant) as c:
         here = ZoneInfo((await first(c, "select timezone from tenant where id = %s", me.tenant))["timezone"])
         lines = []
-        for x in await queries.recent(c, me):
+        found = await queries.recent(c, me)
+        for x in found[:MOST]:
             asset = await assets.get(c, x.asset)
             vendor = await vendors.get(c, x.vendor) if x.vendor else None
             line = f"{asset.name}: {x.problem}.{' Urgent.' if x.urgent else ''} Reported {day(x.created_at.astimezone(here))}; {progress(x, vendor and vendor.name)}."
@@ -167,6 +169,8 @@ async def mine(me: Caller = Depends(caller)) -> str:
             elif me.role == "manager" and x.quote is not None and x.status in ("told", "visit"):
                 line += f" The vendor asks {money.say(x.quote)}: {'not answered yet' if x.quote_ok is None else 'you agreed' if x.quote_ok else 'not agreed'}."
             lines.append(line)
+        if left := found[MOST:]:
+            lines.append(f"{len(left)} older open reports are not listed here. The Repairs page shows them.")
     return "\n".join(lines) or "There are no fault reports to show."
 
 

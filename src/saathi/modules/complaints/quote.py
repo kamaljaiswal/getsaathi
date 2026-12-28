@@ -69,6 +69,7 @@ class Agree:
         if not firm.address or not firm.messages_ok:
             told, out = f"{firm.name} gets no messages from me now, so please call them.", []
         else:
+            await queries.wait_again(c, x.id)
             told, out = f"I have told {firm.name}.", [Outbound(firm.address, line, about={**about, "request": True})]
         return [Outbound(me.address, f"Okay. {told}", about=about), *out, *(Outbound(m.address, f"{me.name} {did}.", about=about) for m in others)]
 

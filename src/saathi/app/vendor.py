@@ -6,7 +6,7 @@ from agentkit.identity import Caller
 from agentkit.messages import Inbound, Outbound
 from agentkit.sarvam.router import best
 from agentkit.storage import db, outbox
-from saathi.app import answers, words
+from saathi.app import answers, numbers, words
 from saathi.modules import assets, complaints, cover, vendors
 
 THANKS = "Thank you."
@@ -49,7 +49,7 @@ async def answer(router, m: Inbound, known: list[Caller]) -> list[Outbound]:
         if out is not None:
             await outbox.put(c, me.tenant, m.id, out)
             return []
-    says, score = best((await router.decide(m.text, {"says": SAYS}))["says"]) if m.text.strip() else ("other", 1.0)
+    says, score = best((await router.decide(numbers.without(m.text), {"says": SAYS}))["says"]) if m.text.strip() else ("other", 1.0)
     unclear = score < SURE
     async with db.tx(me.tenant) as c:
         await outbox.put(c, me.tenant, m.id, await _reply(c, me, m, draft, "other" if unclear else says, unclear))

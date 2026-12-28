@@ -5,6 +5,7 @@ from agentkit.messages import Outbound
 from agentkit.module import Ask, Gone, Ready
 from saathi.modules import assets, cover, people, vendors
 from saathi.modules.complaints import queries, rules
+from saathi.modules.complaints.cancel import called_off
 
 
 ASKING = set("""vendor ping ask tell call message contact inform please kindly them they to about for the it this that and repair repairs fix check come see look a is remind reminder again still yet him her ko bolo bol batao bata do karo kar
@@ -40,8 +41,7 @@ class AskVendor:
             return Ask("firm", f"Which vendor shall I ask to repair {asset.name}?", quick=tuple(v.name for v in await vendors.everyone(c) if v.messages_ok and v.address))
         if not firm.messages_ok or not firm.address:
             return Gone(f"{firm.name} has not agreed to get messages from me, so please call them. If they agree to it, send me their number here.")
-        d = await cover.decide(c, asset.id, x.part)
-        covered = d.answer == "covered" and d.vendor and d.vendor.id == firm.id
+        covered = (await cover.decide(c, asset.id, x.part, firm.id)).answer == "covered"
         place, urgent = await queries.place(c), x.urgent or bool(data.get("urgent"))
         text = rules.to_vendor(firm.name, place, assets.in_full(asset), x.problem, again=x.told_at is not None and x.vendor == firm.id, urgent=urgent,
                                contact=(await people.get(c, x.raised_by)).name)
@@ -49,11 +49,14 @@ class AskVendor:
         if _says_more(data.get("note", ""), known) and _says_more(data.get("said", data.get("note", "")), known):
             text += f" {me.name} adds: \"{rules.tidy(data['note'])}\"."
         cost = "" if covered else f" It is not under {firm.name}'s warranty or AMC, so they may charge."
+        before = await _before(c, x, firm.id)
+        tell = bool(before and before.messages_ok and before.address)
+        off = "" if not before else f" I will tell {before.name} not to come." if tell else f" {before.name} gets no messages from me, so please tell them not to come."
         whole, opening = (t.replace('"', "'") for t in (text, rules.hello(firm.name, place)))
         spoken = whole.removeprefix(opening).replace(assets.in_full(asset), asset.name).strip()
         warned = cost.replace(" It is", f"{asset.name} is", 1)       # for the ear: the thing is named once, and who we are is left out
-        short = f"{warned} {firm.name} will get this message: \"{spoken}\" Shall I send it?".strip()
-        return Ready(f"{asset.name}: {x.problem}.{cost} {firm.name} will get this message: \"{whole}\" Shall I send it?",
+        short = f"{warned} {firm.name} will get this message: \"{spoken}\"{off} Shall I send it?".strip()
+        return Ready(f"{asset.name}: {x.problem}.{cost} {firm.name} will get this message: \"{whole}\"{off} Shall I send it?",
                      data | {"asset": asset.id, "complaint": x.id, "firm": firm.id, "text": text, "short": short})
 
     async def read(self, c, me: Caller, data: dict, field: str, text: str) -> dict | None:
@@ -65,13 +68,20 @@ class AskVendor:
 
     async def apply(self, c, me: Caller, data: dict) -> list[Outbound]:
         about = {"complaint": data["complaint"]}
-        await queries.move(c, await queries.get(c, data["complaint"]), "told")
+        x, firm = await queries.get(c, data["complaint"]), await vendors.get(c, data["firm"])
+        before = await _before(c, x, firm.id)
+        await queries.move(c, x, "told")
         if data.get("urgent"):
             await queries.hurry(c, data["complaint"])
         await queries.give_to(c, data["complaint"], data["firm"])
-        firm = await vendors.get(c, data["firm"])
-        return [Outbound(firm.address, data["text"], about={**about, "request": True}),
-                Outbound(me.address, f"Done. I have written to {firm.name}.", about=about)]
+        if x.vendor != firm.id:                          # the paper was the other one's: this one may have their own, or none
+            d = await cover.decide(c, x.asset, x.part, firm.id)
+            await queries.covered_by(c, x.id, d.contract.id if d.contract and d.answer != "none" else None, {"covered": True, "none": False}.get(d.answer))
+        out, also = [Outbound(firm.address, data["text"], about={**about, "request": True})], ""
+        if before and before.messages_ok and before.address:
+            also = f" I have told {before.name} not to come."
+            out.append(Outbound(before.address, await called_off(c, x, before), about={**about, "off": before.id}))
+        return [*out, Outbound(me.address, f"Done. I have written to {firm.name}.{also}", about=about)]
 
 
 def names_nobody(vendor: str) -> bool:
@@ -82,6 +92,11 @@ def names_nobody(vendor: str) -> bool:
 def _says_more(note: str, names: str) -> bool:
     """Is there more in it than "ask them to repair it"? That the message says already."""
     return bool(set(split(note)) - ASKING - set(split(names)))
+
+
+async def _before(c, x: queries.Complaint, firm: int):
+    """Another vendor who still thinks that this repair is theirs, if there is one."""
+    return await vendors.get(c, x.vendor) if x.vendor and x.vendor != firm and x.status in ("told", "visit") else None
 
 
 async def _firm(c, data: dict, x: queries.Complaint, asset: int):

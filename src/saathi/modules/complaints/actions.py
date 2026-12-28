@@ -163,6 +163,11 @@ async def to_vendor(c, vendor, asset: int, problem: str, about: dict, urgent: bo
 
 async def not_told(c, message: Outbound, certain: bool) -> list[Outbound]:
     """Our message to a vendor did not go, or may not have. Those who read "I have told them" must hear of it."""
+    if "off" in message.about:                           # somebody else has it now: only the first one may still come
+        before, x = await vendors.get(c, message.about["off"]), await queries.get(c, message.about["complaint"])
+        name = (await assets.get(c, x.asset)).name
+        what = "did not get my message" if certain else "may not have got my message"
+        return [Outbound(m.address, f"{before.name} {what} that they need not come for {name}. Please call them.", about={"complaint": x.id}) for m in await people.managers(c)]
     x = await queries.get(c, message.about["complaint"]) if "request" in message.about else None
     vendor = await vendors.get(c, x.vendor) if x and x.vendor else None
     if not vendor or vendor.address != message.to:

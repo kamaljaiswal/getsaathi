@@ -59,7 +59,7 @@ def test_reminded_once_then_the_manager_chooses_another(gym, run):
         assert t.sent[-1].buttons and not [m for m in t.sent if m.to.endswith("bikemitra")]          # nothing before a yes
         assert await wake(t) == []
         got = await everyone(t, "yes", "suresh")
-        assert "Which day can you come?" in got["bikemitra"][0] and got["suresh"] == ["Done. I have written to BikeMitra."]
+        assert "Which day can you come?" in got["bikemitra"][0] and got["suresh"] == ["Done. I have written to BikeMitra. I have told FitWorld not to come."]
         now = (await saved(gym))[0]
         assert now["status"] == "told" and now["nudged_at"] is None and now["silent_at"] is None       # the count begins again
         await pass_by(gym, 4)

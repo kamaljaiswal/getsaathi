@@ -1,6 +1,7 @@
 """Phone numbers in the chat. Code takes one out of a message before any model reads it, and keeps it only as a vendor's.
 An admin who asks for a vendor's number gets it from code as well: no model and no translator ever sees one."""
 import re
+import unicodedata
 from dataclasses import replace
 from datetime import datetime, timezone
 
@@ -17,6 +18,9 @@ from saathi.modules import people, vendors
 LOOKS = re.compile(r"(?<![\w+])\+?\d(?:[\s().-]{0,2}\d){9,14}(?!\w)")
 PHONE = re.compile(r"\b(numbers?|phone|mobile|whats\s?app|contact|cell|no)\b|नंबर|नम्बर|फ़?ोन|मोबाइल|ನಂಬರ್|ಫೋನ್|ಮೊಬೈಲ್", re.IGNORECASE)
 OTHER = re.compile(r"\b(serial|invoice|bill|model|order|receipt|account|gst\w*|barcode|sr)\b", re.IGNORECASE)      # a number of something else
+# What can only be a phone number, also with nothing beside it that says so: an Indian mobile, or any with a + in front.
+BARE = re.compile(r"(?<!\w)(?:(?:\+?91[\s-]{0,2}|0)?[6-9](?:[\s.-]?\d){9}|91\d{10}|\+\d(?:[\s().-]{0,2}\d){9,14})(?!\w)")
+CLEAR = re.compile(r"\b(phone|mobile|cell|contact|whats\s?app|call)\b", re.IGNORECASE)      # "number" alone may be a serial number
 SHORT = 8                        # words beside the number: more, and the message is about something else
 HIDDEN = "(a phone number)"
 ONLY_ADMIN = "Only an admin can give me a vendor's number."
@@ -46,7 +50,7 @@ async def taken(turn: Turn) -> str | None:
     """What to say if somebody gave a vendor's number; "" if the question that we ask now says it all. None: the message is about something else."""
     text, me = turn.message.text, turn.me
     found = {_full(n) for n in LOOKS.findall(text)}
-    if not found or OTHER.search(text) or not (PHONE.search(text) or found & settings().whatsapp_allowed):
+    if not found or OTHER.search(text) or not (PHONE.search(text) or found & settings().whatsapp_allowed or await _only_a_vendor(me, text)):
         return None
     rest = LOOKS.sub(HIDDEN, text)
     turn.message, turn.me = replace(turn.message, text=rest), replace(me, said=rest)      # the agents, and what they remember
@@ -73,6 +77,40 @@ async def taken(turn: Turn) -> str | None:
     return ""
 
 
+def without(text: str) -> str:
+    """The words as a model may read them. A serial or an invoice number stays."""
+    plain = "".join(str(unicodedata.decimal(ch)) if ch.isdecimal() else ch for ch in text)       # as long as before
+    spans = [m.span() for m in BARE.finditer(plain)] + [m.span() for m in LOOKS.finditer(plain) if _full(m[0]) in settings().whatsapp_allowed]
+    out, end = [], 0
+    for a, b in sorted(spans):
+        if a < end or _of_something_else(text, a, b):
+            continue
+        out += [text[end:a], HIDDEN]
+        end = b
+    return "".join(out) + text[end:]
+
+
+def hide(turn: Turn) -> None:
+    """From here on nobody reads a phone number in it: no router, no agent, no translator, and it is not remembered."""
+    if turn.message.kind != "tap":
+        turn.message, turn.me = replace(turn.message, text=without(turn.message.text)), replace(turn.me, said=without(turn.me.said))
+
+
+def _of_something_else(text: str, a: int, b: int) -> bool:
+    """"The serial number is 98…", but not "their bill is wrong, call 98…"."""
+    part = re.split(r"[,;:\n।]|\.\s", text[:a])[-1] + " " + re.split(r"[,;:\n।]|\.\s", text[b:])[0]
+    return bool(OTHER.search(part)) and not CLEAR.search(part)
+
+
+async def _only_a_vendor(me, text: str) -> bool:
+    """"FitWorld 98…", and not a word more."""
+    rest = without(text)
+    if HIDDEN not in rest:
+        return False
+    async with db.tx(me.tenant) as c:
+        return any(not words.split(_name(v.name).sub(" ", rest.replace(HIDDEN, " "))) for v in await vendors.everyone(c))
+
+
 async def asked(turn: Turn) -> str | None:
     """A vendor's number for an admin who asks for it by the vendor's name. None: the message is about something else."""
     text, me = turn.message.text, turn.me
@@ -97,6 +135,7 @@ async def asked(turn: Turn) -> str | None:
 async def told(turn: Turn) -> str | None:
     """Somebody gives a number, or asks for one. As in `taken`: None if it is neither."""
     given = await taken(turn)
+    hide(turn)
     return await asked(turn) if given is None else given
 
 

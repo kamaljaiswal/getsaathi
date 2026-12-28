@@ -472,3 +472,18 @@ def test_it_works_is_never_just_agreed_with(gym, run):
         assert steps.NOT_CLOSED in got and not any("working now" in m for m in got)
         assert [c["status"] for c in await saved(gym)] != ["closed"]
     run(work())
+
+
+def test_what_is_open_is_told_however_old_it_is(gym, run):
+    async def work():
+        t = await talk()
+        for text in ("T3 is not starting", "yes"):
+            await t.say(text)
+        async with db.tx(gym) as c:
+            await c.execute("insert into complaint (tenant, asset, problem, raised_by, status, closed_at) select tenant, asset, 'mended', raised_by, 'closed', now() from complaint, generate_series(1, 12)")
+        assert "Not closed yet: Treadmill 3: not starting (told)." in (await t.say("hello"))[0]
+        async with db.tx(gym) as c:
+            await c.execute("insert into complaint (tenant, asset, problem, raised_by, status) select tenant, asset, 'loose', raised_by, 'open' from complaint where status = 'told' union all"
+                            " select tenant, asset, 'noisy', raised_by, 'open' from (select * from complaint where status = 'closed' limit 6) x")
+        assert (await t.say("hello"))[0].endswith("; and 3 more.")
+    run(work())

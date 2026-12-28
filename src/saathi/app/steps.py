@@ -20,6 +20,7 @@ from saathi.modules import assets, complaints, guidance, people, vendors
 
 SURE = 0.7                       # to answer without an agent
 ASIDE = 0.9                      # the same while a question is open: what they wrote may well be its answer
+FACTS = 5                        # open reports that an agent is told of
 LIKELY = 0.55                    # to choose an agent: it can still pass it on
 MAYBE_DANGER = 0.3              # a warning too many is better than one too few
 AFTER_REPAIR = 0.6              # they tell the price we asked for: "500, a loose wire" is what was mended
@@ -85,19 +86,24 @@ class Conversation:
             names = {a.id: a.name for a in await assets.everything(c, retired=True)}
             turn.named = named(me.said, {*names.values(), *(v.name for v in await vendors.everyone(c))})
             turn.ready = fits(await guidance.answers(c), turn.named)
-            turn.facts = [f"{names.get(x.asset, 'one thing')}: {x.problem} ({x.status})" for x in await complaints.recent(c, me, 5)
-                          if x.status not in ("closed", "cancelled")]
+            still = await complaints.recent(c, me, 0)        # only what is open, however old
+            turn.facts = [f"{names.get(x.asset, 'one thing')}: {x.problem} ({x.status})" for x in still[:FACTS]] + ([f"and {len(still) - FACTS} more"] if len(still) > FACTS else [])
+        if turn.done:                                    # answered already, but it is remembered, and an agent reads that later
+            numbers.hide(turn)
 
     async def settle(self, turn: Turn) -> bool:
-        me, m, draft = turn.me, turn.message, turn.draft
+        m, draft = turn.message, turn.draft
         if draft and draft.turn == m.id:
+            numbers.hide(turn)
             return True                                  # made by this very message, which is being handled again
         if m.kind in ("photo", "document"):
+            numbers.hide(turn)
             return False
         if (told := await numbers.told(turn)) is not None:
             if told:
                 say(turn, told)
             return True
+        me, m = turn.me, turn.message                    # a phone number is out of it now
         yes, no = answers.plain(m)
         if not draft and m.kind != "tap":
             if yes or no:

@@ -145,7 +145,8 @@ class _Run(AgentMiddleware):
         return self.ended and not self.looked
 
     async def toolbox(self, client: Client) -> list[StructuredTool]:
-        return [self._tool(client, t) for t in await client.list_tools() if t.name in self.manifest.tools]
+        there = [t for t in await client.list_tools() if t.name in self.manifest.tools]
+        return [self._tool(client, t) for t in there if self._schema(t)["properties"].get("to", {}).get("enum") != []]     # no desk left: no tool
 
     def _tool(self, client: Client, tool) -> StructuredTool:
         async def call(**inputs) -> str:
@@ -168,8 +169,7 @@ class _Run(AgentMiddleware):
                                             args_schema=self._schema(tool))
 
     def _schema(self, tool) -> dict:
-        """The tool's inputs. The agent is not offered its own desk to pass on to."""
-        schema = tool.model_dump(by_alias=True)["inputSchema"]
+        schema = tool.model_dump(by_alias=True)["inputSchema"]         # its inputs. No desk is offered that was asked already
         if tool.name == "desk_pass_on" and "enum" in (to := schema["properties"]["to"]):     # one desk only has no list
             to["enum"] = [name for name in to["enum"] if name not in self.taken]
         return schema
