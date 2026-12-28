@@ -272,7 +272,7 @@ To see it, open the simulation and pick **The week on one page**:
 |---|---|---|
 | **Research** before the code | CoWork | the [article](https://www.linkedin.com/pulse/beyond-asset-tracking-how-multi-agent-ai-can-kamal-jaiswal-eddwc/) on multi-agent AI and the asset lifecycle, and [the rest of the research](#the-research-behind-it) |
 | **Articles, posts and infographics** | CoWork | two LinkedIn articles, [Beyond Asset Tracking](https://www.linkedin.com/pulse/beyond-asset-tracking-how-multi-agent-ai-can-kamal-jaiswal-eddwc/) and [The Asset Record Nobody Keeps](https://www.linkedin.com/pulse/asset-record-nobody-keeps-kamal-jaiswal-nqkic/), and a [post](https://lnkd.in/p/gDeyzf2B), with drafts and pictures for social media |
-| **Videos** in more than one language | Content Studio, Dubbing | the WhatsApp demo in [Hindi](https://youtu.be/GGYe5xZwhS8) and [Bengali](https://youtu.be/f62Vb1D398Q), and the full web demo in [Hindi](https://youtu.be/hmHaWWqGoaA), all dubbed from English. The new story video is being dubbed into Hindi, Bengali and Kannada |
+| **Videos** in more than one language | Content Studio, Dubbing | the WhatsApp demo in [Hindi](https://youtu.be/GGYe5xZwhS8) and [Bengali](https://youtu.be/f62Vb1D398Q), and the full web demo in [Hindi](https://youtu.be/hmHaWWqGoaA), all dubbed from English. The new story video is out in [Bengali](https://youtu.be/fb5_k_Xp0bc); Hindi and Kannada were started with it |
 
 **What CoWork made for this project**
 
@@ -295,6 +295,8 @@ The two demo videos before it, each in Hindi and Bengali:
 
 | Video on YouTube | Length | Watch |
 |---|---|---|
+| Chat flow: our story video, one repair on two phones | 1:23 | [বাংলা](https://youtu.be/fb5_k_Xp0bc) |
+| Voice flow: five steps, and nothing is saved without a yes | 1:52 | [Watch](https://youtu.be/tiOqcRgVvv4) |
 | The real WhatsApp test, on two phones | 2:44 | [English](https://youtu.be/WiSCEqj4toI) · [हिन्दी](https://youtu.be/GGYe5xZwhS8) · [বাংলা](https://youtu.be/f62Vb1D398Q) |
 | Full web demo | 3:34 | [English](https://youtu.be/lA6TkGrjWRs) · [हिन्दी](https://youtu.be/hmHaWWqGoaA) |
 | Asset Saathi in a minute | 1:00 | [Watch](https://youtu.be/UxE4FHJqgiQ) |
