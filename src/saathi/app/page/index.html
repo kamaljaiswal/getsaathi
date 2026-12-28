@@ -14,7 +14,7 @@
     <div class="brand"><span class="face"><img src="/page/mark.svg" alt=""></span><div><strong>Asset Saathi</strong><small>Every Asset. Every Task. Taken Care Of.</small></div></div>
     <nav aria-label="Asset Saathi">
       <a href="#about">About</a>
-      <a href="https://youtu.be/WiSCEqj4toI" target="_blank" rel="noopener" aria-label="Watch the real test"><span>Watch <span class="long">the real</span> test</span></a>
+      <a href="#watch"><span>Watch <span class="long">the</span> videos</span></a>
       <button type="button" id="panel" class="pill">Admin panel</button>
       <a href="/admin/signin/" class="pill full">Sign in</a>
     </nav>
@@ -22,7 +22,7 @@
   <div class="hero">
     <div>
       <h1><span>Something broke?</span> <span>Send one message.</span></h1>
-      <p class="lead">Asset Saathi looks after the things a business owns, such as gym machines, ACs, laptops and printers, and gets them repaired. No more “I’ll call them tomorrow”.</p>
+      <p class="lead">Asset Saathi looks after the things a business owns, such as machines, ACs, computers and printers, and gets them repaired. No more “I’ll call them tomorrow”.</p>
       <ol class="gist">
         <li><b>You say what is broken</b><span>On WhatsApp or a call, in your own language</span></li>
         <li><b>It checks who must fix it</b><span>Warranty or yearly contract, then it asks you</span></li>
@@ -47,8 +47,8 @@
   <main class="stage">
     <section id="left" class="side"></section>
     <div class="wire" aria-hidden="true"><svg viewBox="0 0 44 40"><path class="flow" d="M2 20h32"/><path d="M30 11l10 9-10 9"/></svg></div>
-    <section id="middle" class="side" aria-label="Inside Asset Saathi">
-      <header class="owner"><span class="face"><img src="/page/mark.svg" alt=""></span><div><strong>Inside Asset Saathi</strong><small>What it does, step by step</small></div><button type="button" id="depth" class="pill thin" aria-pressed="false">Show all details</button></header>
+    <section id="middle" class="side" aria-label="Saathi Harness">
+      <header class="owner"><span class="face"><img src="/page/mark.svg" alt=""></span><div><strong>Saathi Harness</strong><small>What the AI does, and what checks it</small></div><button type="button" id="depth" class="pill thin" aria-pressed="false">Show all details</button></header>
       <div id="inside" class="inside" tabindex="0"></div>
     </section>
     <div class="wire" aria-hidden="true"><svg viewBox="0 0 44 40"><path class="flow" d="M2 20h32"/><path d="M30 11l10 9-10 9"/></svg></div>
@@ -96,13 +96,15 @@
   </div>
 </div></section>
 
-<section class="band tint"><div class="wide">
-  <h2>It works on real phones too</h2>
-  <div class="two middle">
-    <a class="film" href="https://youtu.be/WiSCEqj4toI" target="_blank" rel="noopener" aria-label="Watch the real WhatsApp test on YouTube, 2 minutes 44 seconds"><img src="/page/real-test.png" width="960" height="540" loading="lazy" alt="A frame of the video: a voice note in Hindi reports a fault on the admin’s real phone"><span class="play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg></span></a>
-    <div class="say"><p>We ran one repair on WhatsApp with two phones, the admin’s and the vendor’s. A voice note reports the broken machine. The vendor gives a time and later says that it is done. Then the repair is closed. The admin panel shows every change.</p>
-      <p>The place and the vendor are made up. The phones, the messages and the agents are real.</p>
-      <a class="pill dark" href="https://youtu.be/WiSCEqj4toI" target="_blank" rel="noopener">Watch on YouTube, 2:44</a></div>
+<section class="band tint" id="watch"><div class="wide">
+  <h2>Watch it work: WhatsApp and voice</h2>
+  <div class="two">
+    <div class="say"><a class="film" href="https://youtu.be/WiSCEqj4toI" data-video="WiSCEqj4toI" target="_blank" rel="noopener" aria-label="Play the real WhatsApp test, 2 minutes 44 seconds"><img src="/page/real-test.png" width="960" height="540" loading="lazy" alt="A frame of the video: a voice note in Hindi reports a fault on the admin’s real phone"><span class="play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg></span></a>
+      <h3>On WhatsApp, two real phones, 2:44</h3>
+      <p>A voice note reports the broken machine. The vendor gives a time and later says that it is done. The place and the vendor are made up; the phones, the messages and the agents are real.</p></div>
+    <div class="say"><a class="film" href="https://youtu.be/tiOqcRgVvv4" data-video="tiOqcRgVvv4" target="_blank" rel="noopener" aria-label="Play the voice flow, 1 minute 52 seconds"><img src="/page/voice-flow.jpg" width="960" height="540" loading="lazy" alt="Five steps of a voice call: you speak, the agent listens, the harness asks, you say yes, it saves and logs"><span class="play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg></span></a>
+      <h3>The voice flow, end to end, 1:52</h3>
+      <p>How a call goes: you speak, it is read back to you, and it is saved only after your yes.</p></div>
   </div>
 </div></section>
 
@@ -201,5 +203,6 @@
 <script src="/page/app.js" defer></script>
 <script src="/page/play.js" defer></script>
 <script src="/page/cloud.js" defer></script>
+<script src="/page/video.js" defer></script>
 </body>
 </html>

@@ -25,7 +25,7 @@
   --color-input: var(--input);
   --color-ring: var(--primary);
   --color-sidebar: var(--sidebar);
-  --color-sidebar-foreground: #c5d8d3;
+  --color-sidebar-foreground: var(--muted-foreground);
   --color-success: #dcf1e3;
   --color-success-foreground: #14532d;
   --color-warning: #fdf0cf;
@@ -34,21 +34,23 @@
   --color-danger-foreground: #85260f;
   --radius-sm: 4px;
   --radius-md: 6px;
-  --radius-lg: 8px;
-  --radius-xl: 10px;
-  --radius-2xl: 12px;
+  --radius-lg: 10px;
+  --radius-xl: 16px;
+  --radius-2xl: 20px;
+  --shadow-xs: 0 1px 2px rgb(16 45 40 / 0.04), 0 6px 20px rgb(16 45 40 / 0.05);
+  --shadow-sm: 0 2px 4px rgb(16 45 40 / 0.05), 0 12px 32px rgb(16 45 40 / 0.08);
   --radius-4xl: 999px;
 }
 
 :root {
-  --background: #f6f7f8;
+  --background: #f5f8f7;
   --foreground: #16181d;
   --card: #fff;
   --primary: #0f6e63;
-  --sidebar: #0b2b28;
-  --muted: #eef0f2;
+  --sidebar: #fff;
+  --muted: #edf2f0;
   --muted-foreground: #4b5160;
-  --border: #e3e5e8;
+  --border: #e3e9e7;
   --input: #c4c8c6;
 }
 

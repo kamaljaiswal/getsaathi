@@ -6,7 +6,7 @@ import "./globals.css";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
-export const metadata: Metadata = { title: "Saathi", description: "Your things, papers and repairs in one place." };
+export const metadata: Metadata = { title: "Asset Saathi", description: "Your things, papers and repairs in one place." };
 
 export default function Layout({ children }: { children: ReactNode }) {
   return <html lang="en"><body>{children}</body></html>;

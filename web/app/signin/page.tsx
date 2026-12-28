@@ -18,6 +18,12 @@ function whole(typed: string): string | null {
   return n.length === 10 ? `91${n}` : null;
 }
 
+const STEPS = [
+  ["You say what is broken", "On WhatsApp or a call, in your own language"],
+  ["It checks who must fix it", "Warranty or yearly contract, then it asks you"],
+  ["The vendor is told", "And reminded, until it is fixed"],
+];
+
 export default function SignIn() {
   const [step, setStep] = useState<"number" | "code">("number");
   const [typed, setTyped] = useState("");
@@ -53,9 +59,17 @@ export default function SignIn() {
 
   return (
     <div className="flex min-h-screen flex-col md:flex-row">
-      <section className="flex flex-col gap-3 bg-sidebar p-6 text-lg text-sidebar-foreground md:basis-2/5 md:p-14">
-        <div className="flex items-center gap-3 font-heading text-4xl font-bold text-white"><Mark className="size-11" />Saathi</div>
+      <section className="flex flex-col gap-3 bg-primary/8 p-6 text-lg text-muted-foreground md:basis-2/5 md:p-14">
+        <div className="flex items-center gap-3 font-heading text-4xl font-bold text-foreground"><Mark className="size-11" />Asset Saathi</div>
         <p>Your things, papers and repairs in one place.</p>
+        <ol className="mt-6 hidden flex-col gap-3 text-base md:flex">
+          {STEPS.map(([what, how], n) => (
+            <li key={what} className="flex gap-3 rounded-xl bg-card p-4 shadow-xs">
+              <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-full bg-primary/10 font-bold text-primary">{n + 1}</span>
+              <span><b className="block text-foreground">{what}</b><span className="text-sm">{how}</span></span>
+            </li>
+          ))}
+        </ol>
         <p className="mt-auto hidden text-sm md:block">Only numbers that your owner or admin has added can sign in.</p>
         <a href="/simulation" className="self-start text-base underline">Just looking? Try the simulation</a>
       </section>

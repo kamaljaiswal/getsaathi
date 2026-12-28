@@ -34,7 +34,7 @@ PHOTOS = 5                       # of these. Each costs about a rupee to read
 PHOTOS_A_DAY = 150
 ENDED = "This copy has ended. Please start again."
 A_DAY = 1500                     # messages from all visitors: what we are ready to pay for
-SAFE = {"Content-Security-Policy": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; media-src 'self';"
+SAFE = {"Content-Security-Policy": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; media-src 'self'; frame-src https://www.youtube-nocookie.com;"
                                    " base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
         "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer", "Cache-Control": "no-cache"}
 PRIVATE = {"Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff", "Content-Security-Policy": "default-src 'none'"}
@@ -90,7 +90,7 @@ async def page() -> FileResponse:
 
 @router.get("/page/{name}")
 async def part(name: str) -> FileResponse:
-    if name not in ("app.js", "app.css", "mark.svg", "call.js", "mic.js", "note.js", "scene.js", "inside.js", "cloud.js", "play.js", "report.js", "real-test.png", "panel.png"):
+    if name not in ("app.js", "app.css", "mark.svg", "call.js", "mic.js", "note.js", "scene.js", "inside.js", "cloud.js", "play.js", "report.js", "real-test.png", "voice-flow.jpg", "panel.png", "video.js"):
         raise HTTPException(404)
     return FileResponse(PAGE / name, headers=SAFE)
 

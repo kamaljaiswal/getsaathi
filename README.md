@@ -19,6 +19,7 @@ Every day someone says "I'll call them tomorrow". Here, one message and your yes
 <p align="center">
   <a href="https://getsaathi.azure.synergon.ai/simulation"><b>Open the live demo →</b></a> ·
   <a href="https://youtu.be/WiSCEqj4toI"><b>Watch it on WhatsApp (2:44)</b></a>, also in <a href="https://youtu.be/GGYe5xZwhS8">हिन्दी</a> and <a href="https://youtu.be/f62Vb1D398Q">বাংলা</a> ·
+  <a href="https://youtu.be/tiOqcRgVvv4"><b>Voice flow, end to end (1:52)</b></a> ·
   Full web demo (3:34): <a href="https://youtu.be/lA6TkGrjWRs">English</a>, <a href="https://youtu.be/hmHaWWqGoaA">हिन्दी</a> ·
   <a href="#one-gym-from-start-to-finish">The gym</a> ·
   <a href="#tested-on-real-phones">Real test</a> ·
@@ -163,10 +164,10 @@ Open the **[live demo](https://getsaathi.azure.synergon.ai/simulation)**. You pl
 
 1. Press **Start**. The first story is **A machine breaks**. The others are under **More situations**.
 2. Tap the button that glows in the phone. The agents answer for real, so it takes a few seconds. The line above the phones always says what to do.
-3. Watch **Inside Asset Saathi**: one plain line for each step, such as "Found: Treadmill 3, covered by FitWorld warranty". Tap a line to see which agent, tool, memory or rule was behind it.
+3. Watch the **Saathi Harness**: one plain line for each step, such as "Found: Treadmill 3, covered by FitWorld warranty". Tap a line to see which agent, tool, memory or rule was behind it.
 4. Go on when the other phone's button glows: now you are the vendor.
 
-On a phone, the chat fills the screen, and you switch between the two people and Inside at the top. Below the simulation the page says what Asset Saathi is; tap a word there to see what it does.
+On a phone, the chat fills the screen, and you switch between the two people and Harness at the top. Below the simulation the page says what Asset Saathi is; tap a word there to see what it does.
 
 <p align="center">
   <img src="docs/images/simulation-intro.png" width="860" alt="The top of the page: Every Asset. Every Task. Taken Care Of. A Start button, and right below it the first story, A machine breaks, with Ravi's phone, the steps inside Asset Saathi, and the vendor's phone" /><br/>

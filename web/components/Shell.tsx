@@ -31,9 +31,9 @@ export function Shell({ on, title, children }: { on: Page; title: string; childr
   useEffect(() => {                         // on the whole page, so that menus and dialogs wear it too
     if (!brand) return;
     const root = document.documentElement.style;
-    root.setProperty("--primary", brand.colour); root.setProperty("--sidebar", brand.dark);
-    return () => { root.removeProperty("--primary"); root.removeProperty("--sidebar"); };
-  }, [brand?.colour, brand?.dark]);
+    root.setProperty("--primary", brand.colour);        // the brand is the accent; the menu stays light
+    return () => { root.removeProperty("--primary"); };
+  }, [brand?.colour]);
   if (!me || !page) {
     return (
       <div role="status" className="flex min-h-screen flex-col items-center justify-center gap-4 p-6 text-center text-muted-foreground">
@@ -48,18 +48,18 @@ export function Shell({ on, title, children }: { on: Page; title: string; childr
   };
   return (
     <div className="flex min-h-screen flex-col md:flex-row">
-      <title>{`${title} · Saathi`}</title>
-      <nav aria-label="Main" className="flex shrink-0 items-center justify-between gap-4 bg-sidebar px-4 py-3 text-sm text-sidebar-foreground md:sticky md:top-0 md:h-screen md:w-56 md:flex-col md:items-stretch md:justify-start md:gap-6 md:px-3 md:py-6">
+      <title>{`${title} · Asset Saathi`}</title>
+      <nav aria-label="Main" className="flex shrink-0 items-center justify-between gap-4 bg-sidebar px-4 py-3 text-sm text-sidebar-foreground max-md:border-b md:border-r md:sticky md:top-0 md:h-screen md:w-56 md:flex-col md:items-stretch md:justify-start md:gap-6 md:px-3 md:py-6">
         <div className="flex min-w-0 items-center gap-3 md:px-2">
           {me.brand ? <img src={`/api/pictures/${me.brand.logo}`} alt="" className="size-10 shrink-0 rounded-lg" /> : <Mark className="size-10" />}
-          <div className="min-w-0"><div className="truncate font-heading text-lg leading-tight font-bold text-white">{me.place}</div><div className="flex items-center gap-1.5">with Saathi</div></div>
+          <div className="min-w-0"><div className="truncate font-heading text-lg leading-tight font-bold text-foreground">{me.place}</div><div className="flex items-center gap-1.5">with Asset Saathi</div></div>
         </div>
-        <div className="fixed inset-x-0 bottom-0 z-20 flex bg-sidebar p-1.5 md:static md:flex-col md:gap-1 md:p-0">
+        <div className="fixed inset-x-0 bottom-0 z-20 flex border-t bg-sidebar p-1.5 md:border-t-0 md:static md:flex-col md:gap-1 md:p-0">
           {PAGES.filter((p) => !p.admin || me.rank !== "staff").map((p) => {
             const here = path === p.href || path === p.also;
             return (
               <Link key={p.href} href={p.href} aria-current={here ? "page" : undefined}
-                className={cn("flex min-h-12 flex-1 flex-col items-center justify-center gap-1 rounded-lg px-1 text-xs font-semibold text-white transition-colors hover:bg-white/10 md:flex-none md:flex-row md:justify-start md:gap-3 md:px-3 md:text-[15px]", here && "bg-primary hover:bg-primary")}>
+                className={cn("flex min-h-12 flex-1 flex-col items-center justify-center gap-1 rounded-lg px-1 text-xs font-semibold text-sidebar-foreground transition-colors hover:bg-muted hover:text-foreground md:flex-none md:flex-row md:justify-start md:gap-3 md:px-3 md:text-[15px]", here && "bg-primary/10 text-primary hover:bg-primary/10 hover:text-primary")}>
                 <p.icon className="size-5" aria-hidden />{p.label}
               </Link>
             );

@@ -17,7 +17,7 @@ function drawTabs() {
   const count = (side) => chats[side] && state ? state.talk.filter((m) => m.who === chats[side].key).length : 0;
   if (!SMALL.matches) shownSide = "left";
   if (count(shownSide)) seen[shownSide] = count(shownSide);
-  const nameOf = { left: chats.left ? place.people.find((p) => p.key === chats.left.key).name : "Report", middle: "Inside",
+  const nameOf = { left: chats.left ? place.people.find((p) => p.key === chats.left.key).name : "Report", middle: "Harness",
     right: chats.right ? place.people.find((p) => p.key === chats.right.key).name : isReport() ? "Figures" : "Record" };
   $("tabs").replaceChildren(...SIDES.map((side) => {
     const news = side !== shownSide && count(side) > (seen[side] || 0);

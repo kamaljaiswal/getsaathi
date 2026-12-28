@@ -11,7 +11,7 @@ export function Profile({ me, onLeave }: { me: Me; onLeave: () => void }) {
   const face = <Avatar className="size-10"><AvatarFallback className="bg-primary font-semibold text-white">{initials(me.name)}</AvatarFallback></Avatar>;
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger aria-label={`Your profile: ${me.name}, ${RANK[me.rank]}`} className="flex min-h-11 items-center gap-3 rounded-lg text-left text-white hover:bg-white/10 md:w-full md:p-2">
+      <DropdownMenuTrigger aria-label={`Your profile: ${me.name}, ${RANK[me.rank]}`} className="flex min-h-11 items-center gap-3 rounded-lg text-left text-foreground hover:bg-muted md:w-full md:p-2">
         {face}
         <span className="hidden min-w-0 md:block"><span className="block truncate font-semibold">{me.name}</span><span className="block text-sidebar-foreground">{RANK[me.rank]}</span></span>
       </DropdownMenuTrigger>

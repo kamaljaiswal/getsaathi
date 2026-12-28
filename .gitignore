@@ -21,3 +21,4 @@ compose.private.yml
 !sample/photos/*.jpg
 .claude/
 web/skills-lock.json
+!src/saathi/app/page/voice-flow.jpg
