@@ -174,7 +174,7 @@ def test_no_translator_reads_a_number(run, monkeypatch):
 
     async def none(*_):
         return set()
-    monkeypatch.setattr(speaking, "_who", who)
+    monkeypatch.setattr(speaking, "person_or_vendor", who)
     monkeypatch.setattr(speaking, "_on_record", none)
     said = run(speaking.Speaker(translate).words(1, Outbound("web:x:suresh", f"FitWorld's number is +{FIRM}"), False))
     assert read and FIRM not in read[0] and said.text.endswith(f"+{FIRM}")

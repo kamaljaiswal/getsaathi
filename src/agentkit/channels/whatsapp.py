@@ -89,7 +89,7 @@ def code_for(to: str, code: str, template: str, language: str) -> dict:
 class WhatsApp:
     def __init__(self, token: str, number: str, allowed: frozenset[str], transport: httpx.AsyncBaseTransport | None = None):
         self.allowed = allowed
-        self.url = f"{GRAPH}/{number}/messages"
+        self.url, self.files = f"{GRAPH}/{number}/messages", f"{GRAPH}/{number}/media"
         self.http = httpx.AsyncClient(timeout=10, headers={"Authorization": f"Bearer {token}"}, transport=transport)
 
     async def send(self, message: Outbound, ref: str) -> Receipt:
@@ -104,6 +104,18 @@ class WhatsApp:
             return Receipt("failed", error="number not approved")
         got = await self._post(code_for(to, code, template, language))
         return await self._post(code_for(to, code, "", "")) if template and got.state == "failed" else got
+
+    async def speak(self, to: str, sound: bytes) -> Receipt:
+        """An MP3 as a voice message: Meta takes the file first, and then the message with its number. Never tried twice."""
+        number = to.split(":", 1)[1]
+        if number not in self.allowed:
+            return Receipt("failed", error="number not approved")
+        try:
+            r = await self.http.post(self.files, data={"messaging_product": "whatsapp", "type": "audio/mpeg"}, files={"file": ("reply.mp3", sound, "audio/mpeg")})
+            id = r.raise_for_status().json()["id"]
+        except (httpx.HTTPError, ValueError, KeyError, TypeError) as e:
+            return Receipt("failed", error=type(e).__name__)
+        return await self._post({"messaging_product": "whatsapp", "to": number, "type": "audio", "audio": {"id": id}})
 
     async def working(self, m: Inbound) -> None:
         """Blue ticks and "typing", until we answer or 25 seconds have passed. Only a courtesy: a failure changes nothing."""

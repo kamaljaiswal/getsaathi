@@ -42,6 +42,15 @@ async def last_word(c, sender: str) -> datetime | None:
                             " where o.source = i.id and o.tenant = current_setting('app.tenant')::int)", sender))["at"]
 
 
+async def spoke(c, sender: str, source: str) -> bool:
+    """Does `source` answer a voice note, or a button tapped after one? No longer, once they have sent something new."""
+    found = await db.one(c, """select (select last.payload ->> 'kind' from inbound last where last.sender = i.sender and last.seq <= i.seq
+        and last.payload ->> 'kind' <> 'tap' order by last.seq desc limit 1) = 'voice'
+        and not exists (select 1 from inbound newer where newer.sender = i.sender and newer.seq > i.seq) as yes
+        from inbound i where i.sender = %s and (i.id = %s or starts_with(%s, i.id || ':'))""", sender, source, source)
+    return bool(found and found["yes"])
+
+
 async def run_one(handle: Callable[[Inbound], Awaitable[list[Outbound]]], real: bool = False) -> bool:
     """Handle one message, holding its row meanwhile. False if there is nothing to do. `real`: leave the visitors' to other workers."""
     async with db.tx() as c:

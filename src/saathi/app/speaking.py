@@ -43,7 +43,7 @@ class Speaker:
             return said
 
     async def words(self, tenant: int | None, message: Outbound, urgent: bool) -> Outbound:
-        who = await _who(tenant, message.to)
+        who = await person_or_vendor(tenant, message.to)
         if not message.english or not who or who.language not in SPOKEN:
             return message
         quotes = QUOTE.findall(message.text)
@@ -70,14 +70,14 @@ class Speaker:
         return replace(message, text=said, buttons=tuple(replace(b, title=titles.get(b.id.split(":")[0], b.title)) for b in message.buttons))
 
 
-async def _who(tenant: int | None, address: str) -> Caller | None:
+async def person_or_vendor(tenant: int | None, address: str) -> Caller | None:
     person = await people.at(address)
     return person or next((v for v in await vendors.at(address) if tenant in (None, v.tenant)), None)
 
 
 async def _things(tenant: int | None, to: str) -> set[str]:
     """An answer to somebody comes without a place: it is theirs."""
-    if tenant is None and (who := await _who(None, to)):
+    if tenant is None and (who := await person_or_vendor(None, to)):
         tenant = who.tenant
     if tenant is None:
         return set()

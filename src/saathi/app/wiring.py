@@ -20,6 +20,7 @@ import saathi.modules
 from saathi.app.settings import settings
 from saathi.app import morning, reporter, truth
 from saathi.app.speaking import Speaker
+from saathi.app.spoken import Spoken
 from saathi.modules import guidance
 
 # Every folder in saathi/modules is a module. Nothing lists them: a new one plugs in by being there.
@@ -85,12 +86,12 @@ async def running(channels: dict, chat=None, router=None, workers: int = 4, tran
         async with kept.saver(cfg.app_url) as memory:
             app = await build(chat, router, memory)
             app.channels = channels
-            say = Speaker(translate or Translator())
+            say, aloud = Speaker(translate or Translator()), Spoken(channels)
             jobs = [asyncio.create_task(again(lambda: inbox.run_one(app.handle), 0.3)) for _ in range(workers)]
-            jobs += [asyncio.create_task(again(lambda: outbox.send_one(channels, morning.lost, say), 0.2)) for _ in range(3)]
+            jobs += [asyncio.create_task(again(lambda: outbox.send_one(channels, morning.lost, say, aloud), 0.2)) for _ in range(3)]
             phones = {name: channel for name, channel in channels.items() if name != "web"}      # one of each never waits behind a visitor
             jobs.append(asyncio.create_task(again(lambda: inbox.run_one(app.handle, real=True), 0.3)))
-            jobs.append(asyncio.create_task(again(lambda: outbox.send_one(phones, morning.lost, say), 0.2)))
+            jobs.append(asyncio.create_task(again(lambda: outbox.send_one(phones, morning.lost, say, aloud), 0.2)))
             jobs.append(asyncio.create_task(again(morning.every_place, 600)))
             if cfg.report_agent and cfg.has_sarvam_key:
                 jobs += [asyncio.create_task(again(reporter.step, 3)), asyncio.create_task(again(reporter.mondays, 600))]
@@ -100,6 +101,7 @@ async def running(channels: dict, chat=None, router=None, workers: int = 4, tran
                 for job in jobs:
                     job.cancel()
                 await asyncio.gather(*jobs, return_exceptions=True)
+                await aloud.stop()
     finally:
         guidance.meaning.use(None)
         await db.close_pool()

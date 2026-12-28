@@ -82,6 +82,36 @@ def test_it_is_off_until_an_admin_switches_it_on(mouth, run):
     run(work())
 
 
+def test_an_open_page_sees_the_switch(mouth, run):
+    """It asks only for what is new: the switch is news, though nobody wrote anything."""
+    async def work():
+        await ready()
+        async with visitor() as v:
+            await replied(v, on=False)
+            await v.post("/demo/panel", json={}, headers=H)
+            for on in (True, False):
+                mark = (await v.get("/demo/state")).json()["mark"]
+                assert (await v.get("/demo/state", params={"seen": mark})).json() == {"started": True, "same": True}
+                await switch(v, on)
+                assert (await v.get("/demo/state", params={"seen": mark})).json()["speak"] is on
+    run(work())
+
+
+def test_the_voice_reads_no_phone_number(mouth, run):
+    his = "98" + "0" * 8
+
+    async def work():
+        await ready()
+        async with visitor() as v:
+            await replied(v)
+            await v.post("/demo/send", json={"who": "ravi", "text": f"sparks from treadmill 3, I called {his}"})
+            await work_off()
+            [warned] = [m for m in (await v.get("/demo/state")).json()["talk"] if not m["mine"] and his in m["text"]]
+            assert (await v.get(f"/demo/speech/{warned['id']}")).status_code == 200
+            assert his not in mouth[-1][0] and "(a phone number)" in mouth[-1][0]
+    run(work())
+
+
 def test_a_copy_has_only_so_many(mouth, run, monkeypatch):
     monkeypatch.setattr(aloud, "HEARD", 0)
 

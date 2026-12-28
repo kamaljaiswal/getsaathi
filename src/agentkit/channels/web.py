@@ -17,8 +17,9 @@ async def mark(c, addresses: list[str]) -> str:
     """Changes whenever there is something new to show."""
     got = await db.one(c, "select (select count(*) from inbound where sender = any(%s)) as said,"
                           " (select count(*) from inbound where sender = any(%s) and processed_at is null) as waiting,"
-                          " (select count(*) from outbound where recipient = any(%s) and sent_at is not null) as heard", *[addresses] * 3)
-    return f"{got['said']}.{got['waiting']}.{got['heard']}"
+                          " (select count(*) from outbound where recipient = any(%s) and sent_at is not null) as heard,"
+                          " (select voice_replies from place_setting limit 1) as aloud", *[addresses] * 3)
+    return f"{got['said']}.{got['waiting']}.{got['heard']}.{int(bool(got['aloud']))}"
 
 
 async def talk(c, addresses: list[str]) -> list[dict]:

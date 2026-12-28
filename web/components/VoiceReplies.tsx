@@ -18,7 +18,7 @@ export function VoiceReplies() {
         <input type="checkbox" className="size-5 accent-primary" checked={!!on} disabled={on === null} onChange={(e) => change(e.target.checked)} />
         Read replies aloud after a voice note
       </label>
-      <p className="text-sm text-muted-foreground">Off: replies are text only. On: the text stays, with a Hear it button, in the simulation. The reply goes to Sarvam to be spoken.</p>
+      <p className="text-sm text-muted-foreground">Off: replies are text only. On: the text stays, and can also be heard. On WhatsApp an audio message follows it; in the simulation it has a Hear it button. The reply goes to Sarvam to be spoken.</p>
       {error && <p className="text-sm text-destructive">{error}</p>}
     </Card>
   );

@@ -1,4 +1,5 @@
-"""In the simulation, a reply can be heard: for whoever spoke and may not read. The sound is kept only for a while, in memory."""
+"""A reply can be heard: for whoever spoke and may not read. In the simulation with a button; on WhatsApp it comes by itself (spoken.py).
+The sound is kept only for a while, in memory."""
 import re
 import time
 from collections import Counter, OrderedDict
@@ -9,7 +10,7 @@ from pydantic import BaseModel
 from agentkit.identity import Caller
 from agentkit.sarvam.aloud import VOICES, Bulbul, Unsaid
 from agentkit.storage import db
-from saathi.app import tongues, web
+from saathi.app import numbers, tongues, web
 from saathi.app.settings import settings
 from saathi.app.signin import here, ours
 
@@ -34,14 +35,14 @@ def language(text: str) -> str | None:
     return "en"
 
 
-def _words(text: str) -> str:
-    """Without the signs that are for the eye."""
-    return re.sub(r"^- ", "", text.replace("*", ""), flags=re.M).strip()
+def plain(text: str) -> str:
+    """Without the signs that are for the eye, and without a phone number: the voice is a model too."""
+    return numbers.without(re.sub(r"^- ", "", text.replace("*", ""), flags=re.M).strip())
 
 
 def marked(message: dict) -> dict:
     """A reply with no voice for its language says so, and gets no button to hear it."""
-    mute = not message["mine"] and not language(_words(message.get("text") or ""))
+    mute = not message["mine"] and not language(plain(message.get("text") or ""))
     return message | {"mute": True} if mute else message
 
 
@@ -90,7 +91,7 @@ async def speech(message: str, request: Request) -> Response:
         raise HTTPException(404)
     key = (tenant, int(number))
     if key not in _kept:
-        text = _words(row["text"])
+        text = plain(row["text"])
         spoken_in = language(text)
         if not text or not spoken_in:
             raise HTTPException(422, NOT_THIS)
