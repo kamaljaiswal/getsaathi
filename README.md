@@ -272,7 +272,7 @@ To see it, open the simulation and pick **The week on one page**:
 |---|---|---|
 | **Research** before the code | CoWork | the [article](https://www.linkedin.com/pulse/beyond-asset-tracking-how-multi-agent-ai-can-kamal-jaiswal-eddwc/) on multi-agent AI and the asset lifecycle, and [the rest of the research](#the-research-behind-it) |
 | **Articles, posts and infographics** | CoWork | two LinkedIn articles, [Beyond Asset Tracking](https://www.linkedin.com/pulse/beyond-asset-tracking-how-multi-agent-ai-can-kamal-jaiswal-eddwc/) and [The Asset Record Nobody Keeps](https://www.linkedin.com/pulse/asset-record-nobody-keeps-kamal-jaiswal-nqkic/), and a [post](https://lnkd.in/p/gDeyzf2B), with drafts and pictures for social media |
-| **Videos** in more than one language | Content Studio, Dubbing | the WhatsApp demo in [Hindi](https://youtu.be/GGYe5xZwhS8) and [Bengali](https://youtu.be/f62Vb1D398Q), and the full web demo in [Hindi](https://youtu.be/hmHaWWqGoaA), all dubbed from English |
+| **Videos** in more than one language | Content Studio, Dubbing | the WhatsApp demo in [Hindi](https://youtu.be/GGYe5xZwhS8) and [Bengali](https://youtu.be/f62Vb1D398Q), and the full web demo in [Hindi](https://youtu.be/hmHaWWqGoaA), all dubbed from English. The new story video is being dubbed into Hindi, Bengali and Kannada |
 
 **What CoWork made for this project**
 
@@ -284,6 +284,12 @@ To see it, open the simulation and pick **The week on one page**:
 </table>
 
 **Our videos, and what Content Studio dubbed**
+
+The latest is our story video, from English into Hindi, Bengali and Kannada. The dubbing was still running when this picture was taken, on 28 December:
+
+<img src="docs/images/content-studio-story.png" width="860" alt="The Dubbing page of Sarvam Content Studio on 28 December: Asset Saathi Story Final, in English, being dubbed into Hindi, Bengali and Kannada, all three in progress" />
+
+The two demo videos before it, each in Hindi and Bengali:
 
 <img src="docs/images/content-studio.png" width="860" alt="The Dubbing page of Sarvam Content Studio: two English demo videos, each dubbed into Hindi and Bengali, all completed" />
 
