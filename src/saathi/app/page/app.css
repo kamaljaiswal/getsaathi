@@ -40,6 +40,11 @@ h1 { font-size: clamp(30px, 3vw, 42px); text-wrap: balance; line-height: 1.1; le
 .hero > div { flex: 1 1 520px; }
 .hero .lead { max-width: 84ch; margin: 6px 0 0; }
 h1 span { display: inline-block; }
+.gist { list-style: none; margin: 12px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; counter-reset: step; }
+.gist li { counter-increment: step; display: grid; grid-template-columns: 30px 1fr; column-gap: 10px; align-content: start; padding: 10px 12px; border-radius: 14px; background: var(--deeper); line-height: 1.3; }
+.gist li::before { content: counter(step); grid-row: span 2; width: 30px; height: 30px; border-radius: 50%; background: #fff; color: var(--deep); font-weight: 700; display: grid; place-items: center; }
+.gist b { font-size: 16px; }
+.gist span { font-size: 14px; color: var(--on-deep); }
 .big { min-height: 52px; padding: 0 26px; font-size: 18px; }
 .cloud { --thing: #0f6e63; --paper-word: #1f4fa8; --wrong: #b4420c; background: #f7f8f3; color: var(--ink); border-radius: 20px; padding: 20px 22px; }
 .cloud h2 { margin: 0; font-size: 17px; font-weight: 600; letter-spacing: 0; text-align: center; color: var(--soft); }
@@ -306,6 +311,8 @@ h3 { font-size: 19px; }
   .playing .over p { font-size: 15px; }
   .playing .over .pill { width: 100%; justify-content: center; min-height: 46px; }
   .wire { display: none; }
+  .gist { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .gist li { padding: 8px 10px; }
   .top nav { gap: 6px; }
   .top .long { display: none; }
   .layer { grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 0 12px; }
