@@ -68,11 +68,11 @@ async def remember_language(c, id: int, language: str) -> None
 async def at(address: str) -> list[Caller]                  # role "vendor"; one address may serve several tenants
 async def get(c, id: int) -> Vendor                         # Vendor(id, name, address, language, messages_ok: bool, calls_ok: bool)
 # assets
-Asset(id, tag, name, place, also_called: tuple[str, ...])
+Asset(id, tag, name, place, also_called: tuple[str, ...], model)
 async def everything(c) -> list[Asset];  async def get(c, id: int) -> Asset
 def find(words: str, assets: list[Asset], said: str = "") -> list[Asset]   # [] none, [one] sure, several: ask
 def pick(text: str, options: list[Asset]) -> Asset | None   # an answer to "which one?": "mooru", "third", "near the door", "T3"
-def which(options: list[Asset]) -> str                      # "Which one: Treadmill 1 by the window, Treadmill 2 in the middle or ...?"
+def which(options: list[Asset]) -> str                      # "Which one: Treadmill 1 (T1, RunWell R7) by the window, Treadmill 2 (T2, RunWell R7) or ...?"
 # cover
 Decision(answer: "covered" | "unsure" | "choose" | "none", contract: Contract | None, vendor: Vendor | None, options: tuple[Vendor, ...])
 Contract(id, asset, vendor, kind, starts, ends, parts: dict, covers_rest: bool | None, exclusions: str | None)
@@ -85,7 +85,7 @@ async def open_on(c, asset: int) -> list[Complaint];  async def recent(c, me: Ca
 ```
 `find(..., said=)`: the model may add a word the person never used, so a match counts as sure only if the person's own words fit that asset better than any other.
 
-**Tools:** `assets_card(words)`; `cover_check(words, part="")`; `cover_due(days=30)`; `complaints_mine()`; `complaints_report(machine, problem="", part="")`. Reads return short facts as text. `complaints_report` calls `drafts.start(c, me, "complaints.report", {"words", "problem", "part", "said"})` and returns `DONE`. `assets_register(name="", place="")` and `cover_record(thing="", kind="", vendor="", until="", since="", left_out="")` work the same way with `assets.register` and `cover.record`; called again, they add to the draft that is open. Code, not the model, works out the dates and the tag.
+**Tools:** `assets_card(words)`; `cover_check(words, part="")`; `cover_due(days=30)`; `complaints_mine()`; `upkeep_due(words="", days=30)`; `complaints_report(machine, problem="", part="")`. Reads return short facts as text. `complaints_report` calls `drafts.start(c, me, "complaints.report", {"words", "problem", "part", "said"})` and returns `DONE`. `assets_register(name="", place="")` and `cover_record(thing="", kind="", vendor="", until="", since="", left_out="")` work the same way with `assets.register` and `cover.record`; called again, they add to the draft that is open. Code, not the model, works out the dates and the tag.
 
 **Skills.** A module brings the know-how for its own tools as `skills/<name>/SKILL.md`; an agent's file names the skills it reads. They are read whole when the app starts.
 

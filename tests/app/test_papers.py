@@ -92,12 +92,10 @@ def test_a_card_is_read_shown_and_saved_after_the_yes(gym, run):
 def test_a_card_of_something_new_adds_it_too(gym, run):
     async def work():
         t, _ = await begin(CARD | {"thing": "generator", "parts": []})
-        assert "I have none of that name" in (await t.say("", "suresh", "photo"))[-1]
-        [shown] = await t.say("behind the desk", "suresh")
-        assert "Generator is new here, so I will add it with the tag G1. Kept: behind the desk." in shown
+        assert "Generator is new here, so I will add it with the ID G1. If it is one you have, tell me its ID." in (await t.say("", "suresh", "photo"))[-1]
         await t.say("yes", "suresh")
         [a] = await rows(gym, "select a.name, a.place, k.file from asset a join contract k on k.asset = a.id where a.tag = 'G1'")
-        assert a["name"] == "Generator" and a["place"] == "behind the desk" and a["file"]
+        assert a["name"] == "Generator" and a["place"] is None and a["file"]
     run(work())
 
 
@@ -107,11 +105,8 @@ def test_a_card_takes_the_place_of_a_question_for_the_name(gym, run):
         async with db.tx(gym) as c:
             me = await people.at("console:suresh")
             await drafts.start(c, replace(me, turn="before"), "assets.register", {})
-        assert "I have none of that name" in (await t.say("", "suresh", "photo"))[-1]
-        again = await t.say("this warranty card", "suresh")
-        assert not any("kept?" in x and "warranty card" in x.lower() for x in again)
-        [shown] = await t.say("behind the desk", "suresh")
-        assert "Generator is new here" in shown
+        assert "Generator is new here" in (await t.say("", "suresh", "photo"))[-1]
+        await t.say("this warranty card", "suresh")
         await t.say("yes", "suresh")
         assert [r["name"] for r in await rows(gym, "select name from asset where tag = 'G1'")] == ["Generator"]
     run(work())
@@ -126,10 +121,8 @@ def test_one_more_of_a_kind_we_have(gym, run):
     async def work():
         t, _ = await begin()
         await t.say("", "suresh", "photo")
-        assert await t.say("it is a new one", "suresh") == ["Where is Treadmill 4 kept?"]
-        assert "with the tag T4" in (await t.say("near the stairs", "suresh"))[0]
+        assert "with the ID T4" in (await t.say("it is a new one", "suresh"))[0]
         assert "Saved: Treadmill 4" in (await t.say("yes", "suresh"))[0]
-        assert await t.say("Near the stairs.", "suresh") == ["On record there: Treadmill 4. What do you need for it?"]      # said again: no fifth one
         assert len(await rows(gym, "select 1 from asset where name like 'Treadmill%%'")) == 4
     run(work())
 
@@ -139,6 +132,8 @@ def test_the_name_we_use_may_be_another(gym, run):
         t, _ = await begin(CARD | {"thing": "water dispenser", "parts": []})
         await t.say("", "suresh", "photo")
         assert "Water purifier: warranty with FitWorld" in (await t.say("water purifier", "suresh"))[0]
+        assert "Saved: Water purifier" in (await t.say("yes", "suresh"))[0]
+        assert not await rows(gym, "select 1 from asset where name = 'Water dispenser'")
     run(work())
 
 
@@ -323,8 +318,7 @@ def test_a_part_that_they_say_is_left_out(gym, run):
 def test_the_model_and_serial_on_a_card_are_kept(gym, run):
     async def work():
         t, _ = await begin(CARD | {"thing": "generator", "parts": [], "model": "GX-5", "serial": "SN-77"})
-        await t.say("", "suresh", "photo")
-        [shown] = await t.say("behind the desk", "suresh")
+        shown = (await t.say("", "suresh", "photo"))[-1]
         assert "On it: model GX-5, serial SN-77." in shown
         await t.say("yes", "suresh")
         assert await rows(gym, "select model, serial from asset where tag = 'G1'") == [{"model": "GX-5", "serial": "SN-77"}]

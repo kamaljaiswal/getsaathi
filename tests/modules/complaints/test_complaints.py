@@ -54,14 +54,14 @@ async def saved(gym) -> list[dict]:
 def test_which_one_then_the_vendor_is_told_after_the_yes(gym, run, play):
     async def work():
         assert await play.report("treadmill", "not starting") == (
-            "Which one: Treadmill 1 by the window, Treadmill 2 in the middle or Treadmill 3 near the door?")
+            "Which one: Treadmill 1 (T1, RunWell R7) by the window, Treadmill 2 (T2, RunWell R7) in the middle or Treadmill 3 (T3, RunWell R9) near the door?")
         assert await play.say("is the hall ac under amc?") is None
         assert await play.say("mooru") == ("Treadmill 3: not starting. It is near the door. It is under FitWorld's warranty until 30 June 2027, except the belt. "
                                            "Shall I tell FitWorld?")
         assert await saved(gym) == []
         told = await play.yes()
         assert told == {
-            "fitworld": "Hello FitWorld. This is from Pragati Gym. Treadmill 3, near the door, needs a repair: not starting. Which day can you come?",
+            "fitworld": "Hello FitWorld. This is from Pragati Gym. Treadmill 3 (T3, RunWell R9) needs a repair: not starting. Ask for Ravi when you come. Which day can you come?",
             "ravi": "Done. I have told FitWorld.", "suresh": "Ravi reported a fault. Treadmill 3: not starting. I have told FitWorld."}
         [row] = await saved(gym)
         assert (row["status"], row["covered"], row["told_at"] is not None) == ("told", True, True)

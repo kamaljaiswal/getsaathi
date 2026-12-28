@@ -55,7 +55,7 @@ Our example is **Pragati Gym**, a made-up gym with 18 assets: treadmills, exerci
 
 | What happens | Often, by hand | With Asset Saathi | Who does the work |
 |---|---|---|---|
-| **A new treadmill arrives** | The warranty card goes into a drawer | Suresh sends a photo of the card. It is read, he says where the treadmill is kept, and says yes | Document AI, Records agent |
+| **A new treadmill arrives** | The warranty card goes into a drawer | Suresh sends a photo of the card. It is read, shown to him, and saved after one yes | Document AI, Records agent |
 | **A treadmill breaks** | A line in a register, then a search for the card | Ravi says so in Kannada. The right machine and its warranty are found, and FitWorld is asked for a day | Service agent; code decides who pays |
 | **The vendor does not answer** | Call, call again, explain it all once more | After four hours FitWorld is reminded by itself. After four more, Suresh hears of it and is offered BikeMitra, who repaired that bike before. One yes, and they are asked | Code keeps the time; no agent needed |
 | **Ravi's hands are full** | He asks Suresh, who calls FitWorld | He calls from the page and asks | Voice agent |
@@ -83,7 +83,7 @@ We have tried only the gym and the office. A hospital or a factory may also have
 **It turns "tomorrow" into one message.** Here Ravi, who works at a gym, writes in English and answers in Kannada:
 
 > **Ravi:** treadmill is not starting<br/>
-> **Saathi:** Which one: Treadmill 1 by the window, Treadmill 2 in the middle or Treadmill 3 near the door?<br/>
+> **Saathi:** Which one: Treadmill 1 (T1, RunWell R7) by the window, Treadmill 2 (T2, RunWell R7) in the middle or Treadmill 3 (T3, RunWell R9) near the door?<br/>
 > **Ravi:** mooru *(three)*<br/>
 > **Saathi:** Treadmill 3: not starting. It is near the door. It is under FitWorld's warranty until 30 June 2027, except the belt. Shall I tell FitWorld?<br/>
 > **Ravi:** haudu *(yes)*<br/>
@@ -463,7 +463,7 @@ The app does not start if a file names a tool that is not there, or a tool does 
 ```bash
 docker run -d --name getsaathi-test-db -e POSTGRES_PASSWORD=test -p 127.0.0.1:55440:5432 postgres:16-alpine
 pip install -r requirements.txt pytest && PYTHONPATH=src python -m pytest -q     # no key needed
-python evals/run.py                                                               # real models, 123 messages; needs the key
+python evals/run.py                                                               # real models, 130 messages; needs the key
 python evals/talks.py                                                             # real models, 13 whole talks
 ```
 

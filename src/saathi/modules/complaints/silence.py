@@ -40,9 +40,9 @@ async def _nudge(c, place: str, found: list) -> Outbound:
         await queries.nudged(c, x.id)
     if len(found) == 1:
         x = found[0][0]
-        text = rules.to_vendor(vendor.name, place, await _machine(c, x), x.problem, again=True, urgent=x.urgent)
+        text = rules.to_vendor(vendor.name, place, await _machine(c, x), x.problem, again=True, urgent=x.urgent, contact=(await people.get(c, x.raised_by)).name)
     else:
-        lines = [f"- {(await _machine(c, x)).rstrip(',')}: {x.problem}{'. It is urgent' if x.urgent else ''}" for x, _ in found]
+        lines = [f"- {await _machine(c, x)}: {x.problem}{'. It is urgent' if x.urgent else ''}" for x, _ in found]
         text = "\n".join([f"{rules.hello(vendor.name, place)} These still need a repair:", *lines, "Which day can you come?"])
     return Outbound(vendor.address, text, about={"complaint": found[-1][0].id, "request": True})
 
@@ -80,5 +80,4 @@ async def _other(c, x: queries.Complaint):
 
 
 async def _machine(c, x: queries.Complaint) -> str:
-    asset = await assets.get(c, x.asset)
-    return f"{asset.name}, {asset.place}," if asset.place else asset.name
+    return assets.in_full(await assets.get(c, x.asset))

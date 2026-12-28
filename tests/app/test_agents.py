@@ -140,18 +140,6 @@ def test_an_admin_can_have_everything_listed(gym, run):
     run(work())
 
 
-@pytest.mark.parametrize("said", ["Request for new one", "we need it", "please order it", "naya chahiye"])
-def test_a_wish_is_not_a_place(said):
-    from saathi.modules.assets.register import NOT_A_PLACE
-    assert NOT_A_PLACE.search(said)
-
-
-@pytest.mark.parametrize("said", ["server rack", "near the order desk", "reception", "by the window"])
-def test_a_place_is_still_a_place(said):
-    from saathi.modules.assets.register import NOT_A_PLACE
-    assert bool(NOT_A_PLACE.search(said)) == ("order" in said)
-
-
 REST = [("complaints_report", {"machine": "T3", "problem": "noisy"}), ("desk_pass_on", {"to": "records"})]
 
 

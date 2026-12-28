@@ -14,17 +14,18 @@ const AGENTS = {
 const TOOLS = {
   read_paper: ["tool", "The paper is read", "Product, dates and what is covered", "Sarvam Document AI"],
   complaints_report: ["tool", "A repair is prepared", "Finds the asset, the cover and who has to repair it"],
-  complaints_ask: ["tool", "A message to the vendor is written", "With the asset, the place and the fault"],
+  complaints_ask: ["tool", "A message to the vendor is written", "With the asset, its model and the fault"],
   complaints_fix: ["tool", "The end of a repair is prepared", "Who did it, and what it cost"],
   complaints_mine: ["memory", "Open repairs are looked up", "Only those this person may see"],
   complaints_cost: ["tool", "The cost is prepared", "It is added to the repair after a yes"],
   complaints_cancel: ["tool", "Taking a report back is prepared", "The vendor is told too, after a yes"],
-  assets_register: ["tool", "A new asset is prepared", "With its name, place and tag"],
+  assets_register: ["tool", "A new asset is prepared", "It gets an ID of its own"],
   assets_card: ["memory", "The asset’s record is opened", "What it is, where it is and who keeps it"],
   assets_list: ["memory", "The list of assets is read", "Everything this place looks after"],
   cover_record: ["tool", "A warranty or contract is prepared", "Dates, parts, and what is left out"],
   cover_check: ["memory", "The cover is looked up", "Warranty first, then the yearly contract"],
   cover_due: ["memory", "End dates are looked up", "What ends soon"],
+  upkeep_due: ["memory", "Regular service is looked up", "What is overdue, and what comes next"],
   cover_renew: ["tool", "A renewal is prepared", "The vendor is asked for a price, after a yes"],
   guidance_search: ["memory", "The place’s own rules are searched", "What the admin wrote for everybody"] };
 const KNOWS = { complaints_report: true, complaints_ask: true, cover_record: true };      // these look into the records first

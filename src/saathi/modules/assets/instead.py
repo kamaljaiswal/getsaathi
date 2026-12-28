@@ -5,7 +5,7 @@ from agentkit.drafts import split
 from saathi.modules.assets.fillers import CORRECTS, DENIED, FILLER
 from saathi.modules.assets.numbers import digit, loosen
 from saathi.modules.assets.queries import Asset
-from saathi.modules.assets.rules import label
+from saathi.modules.assets.saying import label
 
 
 def named_instead(text: str, now: Asset, assets: list[Asset]) -> Asset | None:
@@ -32,7 +32,8 @@ def where(a: Asset, assets: list[Asset]) -> str:
     """"It is near the door." To see before a yes that it is the right one. The tag too, if another of its kind stands there."""
     place = label(a, [a]).removeprefix(a.name).strip()
     alike = any(b.id != a.id and b.place == a.place and _kind(b) == _kind(a) for b in assets)
-    return " ".join(x for x in (f"It is {place}." if place else "", f"Its tag is {a.tag}." if alike else "") if x)
+    made = f"It is the {a.model}." if a.model and not place else ""
+    return " ".join(x for x in (f"It is {place}." if place else made, f"Its ID is {a.tag}." if alike else "") if x)
 
 
 def _kind(a: Asset) -> str:

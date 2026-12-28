@@ -5,6 +5,7 @@ from agentkit.drafts import asking, split
 from saathi.modules.assets import letters
 from saathi.modules.assets.alike import like_any
 from saathi.modules.assets.fillers import CORRECTS, DENIED, FILLER, PLACES, POINTS
+from saathi.modules.assets.made import by_model, by_model_alone, id_of_another
 from saathi.modules.assets.numbers import EITHER, LAST, digit, loosen, rows, said as numbers_in
 
 
@@ -15,11 +16,7 @@ class Asset:
     name: str
     place: str | None = None
     also_called: tuple[str, ...] = ()
-
-
-BEFORE_A_PLACE = set("""by in on at near next behind beside under above below outside inside opposite between beyond over
-upstairs downstairs to with along against""".split())
-MANY = 5                         # more than this is a list, not a question
+    model: str | None = None     # its company too: "AquaPure X9"
 
 
 def find(words: str, assets: list[Asset], said: str = "") -> list[Asset]:
@@ -50,6 +47,13 @@ def find(words: str, assets: list[Asset], said: str = "") -> list[Asset]:
     family = [a for a in assets if any(_core(a) == _core(b) for b in by_words)]
     sure = pick(said, family) if len(family) > 1 else None
     return [sure] if sure else family
+
+
+def by_tag(text: str, assets: list[Asset]) -> tuple[list[Asset], bool]:
+    """Those whose ID they wrote, and whether they wrote nothing else."""
+    words = loosen(split(text))
+    found = [a for a in assets if _has_tag(a, words)]
+    return found, bool(found) and set(words) <= FILLER | {w for a in found for w in loosen(split(a.tag))}
 
 
 def _spelled_out(a: Asset, text: str) -> bool:
@@ -95,6 +99,10 @@ def pick(text: str, options: list[Asset]) -> Asset | None:
         return tagged[0] if len(tagged) == 1 else None
     if lettered := letters.answer(text, options):
         return lettered[0] if len(lettered) == 1 else None
+    if len(made := by_model(text, options)) == 1:
+        return made[0]
+    if not made and id_of_another(text, known):
+        return None
     shared = set.intersection(*(_all_words(a) for a in options)) if len(options) > 1 else set()
     hits = {a.id: len({w for w in _names(a) - shared if like_any(w, words)}) + (0 if _place(a) <= shared else _where(a, words)) for a in options}
     top = max(hits.values(), default=0)
@@ -111,26 +119,6 @@ def pick(text: str, options: list[Asset]) -> Asset | None:
     return next((a for a in options if a.id in left), None) if len(left) == 1 else None
 
 
-def which(options: list[Asset]) -> str:
-    """One question in a sentence, with where each one is."""
-    if not options or len(options) > MANY:
-        return "Which one is it?" if not options else "Which one is it? Tell me its number, or where it is."
-    said = [label(a, options) for a in options]
-    if len(said) == 1:
-        return f"Do you mean {said[0]}?"
-    return f"Which one: {', '.join(said[:-1])} or {said[-1]}?"
-
-
-def label(a: Asset, among: list[Asset]) -> str:
-    """Name and place. The tag too, if these do not tell it from another."""
-    twin = any(b.id != a.id and (b.name.lower(), b.place) == (a.name.lower(), a.place) for b in among)
-    name = f"{a.name} ({a.tag})" if twin else a.name
-    if not a.place:
-        return name
-    first = a.place.split()[0].lower()
-    return f"{name} {a.place}" if first in BEFORE_A_PLACE else f"{name} at {a.place}"
-
-
 def _best(text: str, assets: list[Asset], strict: bool) -> list[Asset]:
     """Those that fit best. strict: a short name, so every word counts. Otherwise a sentence, full of other words."""
     words = [PLACES.get(w, w) for w in loosen(split(text))]
@@ -140,7 +128,7 @@ def _best(text: str, assets: list[Asset], strict: bool) -> list[Asset]:
     fits = {a.id: _score(a, words, pairs, strict) for a in assets}
     family = [a for a in assets if fits[a.id]]
     if not family:
-        return []
+        return by_model_alone(text, assets, strict)
     near = {i for i, w in enumerate(words) if any(like_any(w, _names(a)) for a in family)}
     spots = [(n, order) for i, n, order in _spots(words, family) if _beside(i, order, near, words)]
     if spots:
@@ -150,6 +138,7 @@ def _best(text: str, assets: list[Asset], strict: bool) -> list[Asset]:
         elif len(family) == 1:
             return []                                    # "the second one", and we have only one
     family = letters.meant(text, family) or family
+    family = by_model(text, family) or family
     top = max(fits[a.id] for a in family)
     return [a for a in family if fits[a.id] == top]
 

@@ -10,7 +10,7 @@ from agentkit.storage import db, outbox
 from saathi.app import morning
 from saathi.modules import complaints
 
-NUDGE = "Hello FitWorld. This is from Pragati Gym. Treadmill 3, near the door, still needs a repair: not starting. Which day can you come?"
+NUDGE = "Hello FitWorld. This is from Pragati Gym. Treadmill 3 (T3, RunWell R9) still needs a repair: not starting. Ask for Ravi when you come. Which day can you come?"
 SILENT = "FitWorld has given no day for Treadmill 3 (not starting). I have reminded them once. Treadmill 3 is under their warranty or AMC, so a call to them may save money."
 
 
@@ -55,7 +55,7 @@ def test_reminded_once_then_the_manager_chooses_another(gym, run):
         await pass_by(gym, 4)
         got = await wake(t)
         assert [w for w, _ in got] == ["suresh", "suresh"] and got[0][1] == SILENT
-        assert "It is not under BikeMitra's warranty or AMC, so they may charge." in got[1][1] and "Treadmill 3, near the door, needs a repair" in got[1][1]
+        assert "It is not under BikeMitra's warranty or AMC, so they may charge." in got[1][1] and "Treadmill 3 (T3, RunWell R9) needs a repair" in got[1][1]
         assert t.sent[-1].buttons and not [m for m in t.sent if m.to.endswith("bikemitra")]          # nothing before a yes
         assert await wake(t) == []
         got = await everyone(t, "yes", "suresh")
@@ -135,8 +135,8 @@ def test_two_repairs_make_one_reminder(gym, run):
                       " from complaint c, asset a where a.name = 'Exercise bike 1'")
         await pass_by(gym, 4)
         [(who, text)] = await wake(t)
-        assert who == "fitworld" and text.splitlines() == ["Hello FitWorld. This is from Pragati Gym. These still need a repair:", "- Treadmill 3, near the door: not starting",
-                                                            "- Exercise bike 1, cardio corner: loud noise", "Which day can you come?"]
+        assert who == "fitworld" and text.splitlines() == ["Hello FitWorld. This is from Pragati Gym. These still need a repair:", "- Treadmill 3 (T3, RunWell R9): not starting",
+                                                            "- Exercise bike 1 (CB1, PedalMax U30): loud noise", "Which day can you come?"]
     run(work())
 
 
@@ -145,7 +145,7 @@ def test_urgent_is_said_kept_and_chased_sooner(gym, run):
         t = await told(gym)
         chat = [(r"mark", ("complaints_report", {"machine": "treadmill 3", "problem": ""})), *CHAT]
         t.app.agents["service"].model = lambda name: type(CHAT_MODEL)(rules=chat)
-        assert "It is urgent. Which day can you come?" in (await t.say("mark treadmill 3 as urgent, not starting", "suresh"))[-1]
+        assert "It is urgent. Ask for Ravi when you come. Which day can you come?" in (await t.say("mark treadmill 3 as urgent, not starting", "suresh"))[-1]
         got = await everyone(t, "yes", "suresh")
         assert "still needs a repair: not starting. It is urgent." in got["fitworld"][0] and (await saved(gym))[0]["urgent"]
         await pass_by(gym, 1)
@@ -169,7 +169,7 @@ def test_follow_up_with_a_vendor_means_what_they_have_to_do(gym, run):
         t = await told(gym)
         t.app.agents["service"].model = lambda name: type(CHAT_MODEL)(rules=[(r"replied", ("complaints_ask", {"machine": "treadmill 1", "vendor": "FitWorld"}))])
         t.app.router.rules.insert(0, (r"replied", "service"))
-        assert "Treadmill 3, near the door, still needs a repair" in (await t.say("FitWorld has not replied, follow up with them", "suresh"))[-1]
+        assert "Treadmill 3 (T3, RunWell R9) still needs a repair" in (await t.say("FitWorld has not replied, follow up with them", "suresh"))[-1]
     run(work())
 
 

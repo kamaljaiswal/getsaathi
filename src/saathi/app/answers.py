@@ -48,4 +48,7 @@ async def settle(c, me: Caller, m: Inbound, draft: drafts.Draft | None) -> list[
         return out
     if no:
         return await drafts.drop(c, me, draft)
+    if not yes and hasattr(drafts.ACTIONS[draft.action], "meant") and (other := await drafts.ACTIONS[draft.action].meant(c, draft.data, m.text)):
+        await drafts.fill(c, me, draft.action, other, lambda was: was == draft.data)
+        return [drafts.show(await drafts.current(c, me), me.address)]
     return await drafts.yes(c, me, draft) if yes else None

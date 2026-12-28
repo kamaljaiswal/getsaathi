@@ -141,7 +141,7 @@ def test_two_repairs_with_one_vendor(gym, run):
         async with db.tx(gym) as c:
             await c.execute("insert into complaint (tenant, asset, problem, raised_by, vendor, status) select %s, a.id, 'noisy', p.id, v.id, 'told'"
                             " from asset a, person p, vendor v where a.tag = 'T1' and p.name = 'Suresh' and v.name = 'FitWorld'", (gym,))
-        assert await t.say("tuesday", who="fitworld") == ["Which one: Treadmill 1 by the window or Treadmill 3 near the door?"]
+        assert await t.say("tuesday", who="fitworld") == ["Which one: Treadmill 1 (T1, RunWell R7) by the window or Treadmill 3 (T3, RunWell R9) near the door?"]
         assert "Treadmill 1, Pragati Gym" in (await t.say("the one by the window", who="fitworld"))[0]
         await t.say("yes", who="fitworld")
         assert [r["status"] for r in await saved(gym)] == ["told", "visit"]

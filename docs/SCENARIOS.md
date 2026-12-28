@@ -76,7 +76,7 @@ None of these six is built yet. The rule for each is the same: one question, at 
 | Who | Writes | Answered by | Reply |
 |---|---|---|---|
 | Ravi, staff | treadmill 3 is not starting | Service agent: `complaints_report` | Treadmill 3: not starting. It is under FitWorld's warranty until 28 June 2027, except the belt. Shall I tell FitWorld? |
-| Ravi, staff | yes | Code | *To FitWorld:* Hello FitWorld. This is from Pragati Gym. Treadmill 3, near the door, needs a repair: not starting. Which day can you come?<br>Done. I have told FitWorld.<br>*To Suresh:* Ravi reported a fault. Treadmill 3: not starting. I have told FitWorld. |
+| Ravi, staff | yes | Code | *To FitWorld:* Hello FitWorld. This is from Pragati Gym. Treadmill 3 (T3, RunWell R9) needs a repair: not starting. Ask for Ravi when you come. Which day can you come?<br>Done. I have told FitWorld.<br>*To Suresh:* Ravi reported a fault. Treadmill 3: not starting. I have told FitWorld. |
 | FitWorld, vendor | what is the problem? | Code | Treadmill 3: not starting. It is at Pragati Gym, near the door. Model: RunWell R9. Which day can you come? |
 | FitWorld, vendor | where is it? | Code | Treadmill 3: not starting. It is at Pragati Gym, near the door. Model: RunWell R9. Which day can you come? |
 | FitWorld, vendor | kal 11 baje aa jaunga | Code | Treadmill 3, Pragati Gym. You will come on Sunday, 27 December at 11 am. Is that right? |
@@ -142,14 +142,13 @@ None of these six is built yet. The rule for each is the same: one question, at 
 
 | Who | Writes | Answered by | Reply |
 |---|---|---|---|
-| Suresh, admin | we bought a new rowing machine | Records agent: `assets_register` | Where is Rowing machine kept? |
-| Suresh, admin | near the stairs | Code | New: Rowing machine near the stairs, with the tag RM1. Shall I add it? |
-| Suresh, admin | yes | Code | Added: Rowing machine. Its tag is RM1. Does it have a warranty or an AMC? Tell me with whom, and until when. |
+| Suresh, admin | we bought a new rowing machine | Records agent: `assets_register` | New: Rowing machine, with the ID RM1. Shall I add it? |
+| Suresh, admin | yes | Code | Added: Rowing machine. Its ID is RM1. If it has a warranty or an AMC, send me a photo of the paper any time, or tell me with whom and until when. |
 | Suresh, admin | it has a warranty from FitWorld for 2 years from today | Records agent: `assets_register`, `cover_record` | Is any part left out of the warranty? |
 | Suresh, admin | nothing | Code | Rowing machine: warranty with FitWorld, from 26 December 2026 until 25 December 2028. It covers everything. Shall I save it? |
 | Suresh, admin | yes | Code | Saved: Rowing machine has FitWorld's warranty until 25 December 2028. |
 
-**What is kept:** The name, the place, a tag, then the vendor, the dates and what is left out.
+**What is kept:** The name, an ID, the place if they mention it, then the vendor, the dates and what is left out.
 
 | Missing | What happens now | How to close it |
 |---|---|---|
@@ -195,7 +194,7 @@ None of these six is built yet. The rule for each is the same: one question, at 
 
 | Who | Writes | Answered by | Reply |
 |---|---|---|---|
-| Suresh, admin | we sold the leg press for 5000 | Records agent: `retire_thing` | Leg press (strength area, tag LP1) was sold for Rs 5,000. I will take it off your list and keep its history. Shall I do that? |
+| Suresh, admin | we sold the leg press for 5000 | Records agent: `retire_thing` | Leg press (strength area, ID LP1) was sold for Rs 5,000. I will take it off your list and keep its history. Shall I do that? |
 | Suresh, admin | yes | Code | Done. Leg press is off your list. Its history is kept on the Assets page, under Retired. |
 | Ravi, staff | where is the leg press? | General agent: `assets_card` | The leg press was sold and removed from the list on 26 December 2026. It is no longer in the gym. |
 | Ravi, staff | the bench press was sold | Records agent | Only an admin can take the bench press off the list. |
@@ -282,7 +281,7 @@ None of these six is built yet. The rule for each is the same: one question, at 
 
 | Who | Writes | Answered by | Reply |
 |---|---|---|---|
-| Suresh, admin | exercise bike 1 is making a loud noise | Service agent: `complaints_report` | Exercise bike 1: making a loud noise. It is at cardio corner. Its tag is CB1. It is under FitWorld's warranty until 24 July 2028, except the pedals. Shall I tell FitWorld? |
+| Suresh, admin | exercise bike 1 is making a loud noise | Service agent: `complaints_report` | Exercise bike 1: making a loud noise. It is at cardio corner. Its ID is CB1. It is under FitWorld's warranty until 24 July 2028, except the pedals. Shall I tell FitWorld? |
 | Suresh, admin | yes | Code | *To FitWorld:* Hello FitWorld. This is from Pragati Gym. Exercise bike 1, cardio corner, needs a repair: making a loud noise. Which day can you come?<br>Done. I have told FitWorld. |
 | | *four hours pass* | Code | *To FitWorld:* Hello FitWorld. This is from Pragati Gym. Exercise bike 1, cardio corner, still needs a repair: making a loud noise. Which day can you come? |
 | | *four more hours pass* | Code | *To Suresh:* FitWorld has given no day for Exercise bike 1 (making a loud noise). I have reminded them once. Exercise bike 1 is under their warranty or AMC, so a call to them may save money.<br>*To Suresh:* Exercise bike 1: making a loud noise. It is not under BikeMitra's warranty or AMC, so they may charge. BikeMitra will get this message: "Hello BikeMitra. This is from Pragati Gym. Exercise bike 1, cardio corner, needs a repair: making a loud noise. Which day can you come?" Shall I send it? |

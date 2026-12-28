@@ -163,7 +163,7 @@ async def life_of_one(
         seen = next(iter(await checks.of(c, a.id, 1)), None)
         here = await figures.zone(c, me)
     known = lambda x: x or "not recorded"  # noqa: E731
-    lines = [f"{a.name}, tag {a.tag}. Place: {known(a.place)}. Kind: {known(now and now.category)}. Kept by: {known(now and now.keeper)}.",
+    lines = [f"{a.name}, ID {a.tag}. Place: {known(a.place)}. Kind: {known(now and now.category)}. Kept by: {known(now and now.keeper)}.",
              f"Model: {known(b['model'])}. Serial number: {known(b['serial'])}. Bought: {_day(b['bought']) if b['bought'] else 'day not recorded'}.",
              stands if now else "It has been retired and is not here any more.",
              f"Last check: {_day(seen.seen_at.astimezone(here).date())}." if seen else "Nobody has checked it yet."]

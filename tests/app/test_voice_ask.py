@@ -10,7 +10,7 @@ from tests_panel import begin, browser, make, site, work_off  # noqa: F401
 
 ADMIN = "919100000002"           # cannot be a real phone
 QUESTION = ("Treadmill 1 is not under FitWorld's warranty or AMC, so they may charge. FitWorld will get this message: "
-            "\"Treadmill 1, by the window, needs a repair: not working. Which day can you come?\" Shall I send it?")
+            "\"Treadmill 1 needs a repair: not working. Ask for Ravi when you come. Which day can you come?\" Shall I send it?")
 
 
 class Line:
@@ -69,7 +69,7 @@ def test_the_vendor_is_asked_after_a_yes_and_once(call):
         assert await x.ask(draft=done["draft"], yes="yes") == done                       # "yes ... yes, send it"
         [(to, text), (admin, _)] = await x.sent()
         assert (to, admin) == (f"whatsapp:{VENDOR}", f"whatsapp:{ADMIN}")
-        assert text == "Hello FitWorld. This is from Pragati Gym. Treadmill 1, by the window, needs a repair: not working. Which day can you come?"
+        assert text == "Hello FitWorld. This is from Pragati Gym. Treadmill 1 (T1, RunWell R7) needs a repair: not working. Ask for Ravi when you come. Which day can you come?"
         assert await logged(x.t, "complaints.ask") == 1
         again = await x.ask(machine="treadmill 1")                                       # a new wish later is a new question
         assert again["done"] is False and "still needs a repair" in again["say"] and len(await x.sent()) == 2
@@ -106,7 +106,7 @@ def test_a_yes_is_only_for_what_was_asked(call):
             assert got["done"] is False, other
         assert await x.sent() == []
         cool = await x.ask(draft=first["draft"], vendor="CoolCare")                      # "no, CoolCare": still about Treadmill 1
-        assert "CoolCare will get this message: \"Treadmill 1, " in cool["say"]
+        assert "CoolCare will get this message: \"Treadmill 1 needs a repair" in cool["say"]
         noted = await x.ask(draft=cool["draft"], note="come before noon")
         assert "Suresh adds: 'come before noon'." in noted["say"]
         assert (await x.ask(draft=noted["draft"], yes="haan"))["done"] is True

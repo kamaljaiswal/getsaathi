@@ -47,7 +47,7 @@ def person(gym, run, who) -> Caller:
 def test_no_real_tool_shows_the_caller_and_each_names_its_roles(gym, run):
     from saathi.app.wiring import MODULES
     tools = run(server.build(MODULES, {"general": "", "service": ""}).list_tools(run_middleware=False))
-    assert {t.name for t in tools} == TOOLS | {"desk_pass_on", "complaints_cost", "assets_list", "guidance_search", "complaints_fix", "complaints_ask", "assets_register", "cover_record", "cover_renew", "cover_vendors", "complaints_cancel", "retire_thing", "stats_assets", "stats_repairs", "stats_life"}
+    assert {t.name for t in tools} == TOOLS | {"desk_pass_on", "complaints_cost", "assets_list", "guidance_search", "complaints_fix", "complaints_ask", "assets_register", "cover_record", "cover_renew", "cover_vendors", "complaints_cancel", "retire_thing", "stats_assets", "stats_repairs", "stats_life", "upkeep_due"}
     for t in tools:
         assert "me" not in t.parameters["properties"] and t.meta["roles"] and t.description
 
@@ -59,7 +59,7 @@ def test_the_skill_is_served(gym, run):
 
 
 def test_card(ask):
-    assert ask("ravi", "assets_card", words="T3") == "Treadmill 3, tag T3. Place: near the door. Kind: Cardio. Kept by: Ravi. Model: RunWell R9. Serial number: SAMPLE-T2001."
+    assert ask("ravi", "assets_card", words="T3") == "Treadmill 3, ID T3. Place: near the door. Kind: Cardio. Kept by: Ravi. Model: RunWell R9. Serial number: SAMPLE-T2001."
     several = ask("ravi", "assets_card", words="treadmill")
     assert "Treadmill 1" in several and "Treadmill 3" in several
     assert ask("ravi", "assets_card", words="helicopter") == "I found no machine called helicopter."

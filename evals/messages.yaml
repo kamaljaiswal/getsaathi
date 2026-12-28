@@ -132,3 +132,10 @@
 - {say: "fire extinguisher kahan hai", written: fire extinguisher}
 - {say: "first aid box?", written: first aid box}
 - {say: "main power switch elli ide?", written: main power switch}
+- {say: "what is overdue?", agent: general, tool: [upkeep_due, cover_due, complaints_mine]}
+- {say: "which regular services are due this month?", agent: general, tool: upkeep_due}
+- {say: "when is the next service of treadmill 1?", agent: general, tool: upkeep_due}
+- {say: "anything I should do today?", agent: general, tool: [upkeep_due, complaints_mine, cover_due]}
+- {say: "CB2 pedal is loose", agent: service, tool: complaints_report}
+- {say: "the RunWell R9 is not starting", agent: service, tool: complaints_report}
+- {say: "the toilet flush is broken", agent: service, tool: complaints_report}

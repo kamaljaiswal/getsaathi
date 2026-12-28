@@ -61,8 +61,8 @@ def test_find_by_floor():
 
 
 def test_which_is_a_sentence():
-    assert which(THREE) == "Which one: Treadmill 1 by the window, Treadmill 2 in the middle or Treadmill 3 near the door?"
-    assert which([AC, WATER]) == "Which one: Hall AC at main hall or Water purifier at reception?"
+    assert which(THREE) == "Which one: Treadmill 1 (T1) by the window, Treadmill 2 (T2) in the middle or Treadmill 3 (T3) near the door?"
+    assert which([AC, WATER]) == "Which one: Hall AC (AC1) at main hall or Water purifier (W1) at reception?"
     assert "(F1)" in which([Asset(1, "F1", "Fan"), Asset(2, "F2", "Fan")])
     assert "1" not in which([T1] * 9)
 

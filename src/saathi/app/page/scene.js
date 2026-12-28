@@ -64,7 +64,7 @@ function whatNow() {
   const told = needs && talk.some((m) => !m.mine && m.who === needs), soon = (m) => Date.now() - Date.parse(m.at) < PATIENCE;
   const last = talk.filter((m) => m.mine).pop(), hours = skipped().slice(-1)[0];
   const reply = last && talk.find((m) => !m.mine && m.who === last.who && m.at > last.at);
-  const named = needs && reply && `${reply.text} ${reply.english || ""}`.includes(name(needs));     // not every yes goes to a vendor
+  const named = needs && reply && !`${reply.text} ${reply.english || ""}`.includes("No vendor has been told") && `${reply.text} ${reply.english || ""}`.includes(name(needs));     // not every yes goes to a vendor
   if (!told && named && isYes(last) && soon(last) && !(hours && last.at <= hours.at)) return { tell: `Sending to ${name(needs)}\u2026`, working: true };
   if (busy || talk.some((m) => m.waiting) || unanswered(talk)) return { tell: "Asset Saathi is working on it.", working: true };
   if (live || onExample) return { tell: next ? next.tell : "" };
@@ -75,7 +75,9 @@ function whatNow() {
   if (!next && !s.right && !s.thing && !newThing()) return { tell: `It is not saved yet. Go on in ${name(s.left)}’s chat.` };
   if (!next && needs && !told && talk.length && soon(talk[talk.length - 1])) return { tell: "Asset Saathi is working on it.", working: true };
   if (!next && (told || !needs || !talk.length)) return { tell: s.end, over: true };
-  if (needs && !told) return { tell: `Nothing has gone to ${name(needs)} yet. Go on in ${name(s.left)}’s chat.` };
+  const other = place.people.map((p) => p.key).find((key) => key !== s.left && talk.includes(question(key)));       // it went to somebody whose phone is not shown
+  if (other) return { tell: `Now ${name(other)} has a question to answer. Tap ${name(s.left)}’s name and choose ${name(other)}.` };
+  if (needs && !told) return { tell: `Nothing has gone to ${name(needs)} yet. Go on in ${name(last && !theirs.includes(last.who) ? last.who : s.left)}’s chat.` };
   return { tell: next.tell, next };
 }
 
@@ -150,6 +152,6 @@ function drawRecord(box) {
   const thing = s.thing ? things.find((t) => t.tag === s.thing) : newThing();
   const row = (k, v) => v && el("div", {}, el("dt", { textContent: k }), el("dd", { textContent: v }));
   box.replaceChildren(el("header", { className: "owner" }, el("span", { className: "face letter", textContent: "A", ariaHidden: "true" }), el("div", {}, el("strong", { textContent: "Asset record" }), el("small", { textContent: "What is known about it" }))),
-    el("div", { className: "record" }, el("h3", { textContent: thing ? thing.name : s.thing ? "From the records" : "A new asset" }), el("p", { textContent: thing ? `${thing.tag}, ${thing.place}` : s.thing ? "It opens when you write or call" : "Not on record yet" }),
+    el("div", { className: "record" }, el("h3", { textContent: thing ? thing.name : s.thing ? "From the records" : "A new asset" }), el("p", { textContent: thing ? [thing.tag, thing.place].filter(Boolean).join(", ") : s.thing ? "It opens when you write or call" : "Not on record yet" }),
       thing && el("dl", {}, row("Covered by", thing.cover || "No warranty or AMC"), row("Covered until", thing.until), row("Now", thing.problem || "Nothing reported"), row("Where it stands", thing.stands))));
 }

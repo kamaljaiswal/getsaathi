@@ -32,13 +32,11 @@ def chat(gym, run, *says, who="suresh"):
 
 
 def test_a_new_thing_is_asked_about_shown_and_saved(gym, run):
-    _, got = chat(gym, run, "we have something new", "generator", "I don't know", "behind the desk", "yes")
-    assert got[0] == ["You are adding a new asset. What is it called?"] and got[1] == ["Where is Generator kept?"]
-    assert "Where is Generator kept?" in got[2][-1]
-    assert got[3] == ["New: Generator behind the desk, with the tag G1. Shall I add it?"]
-    assert got[4] == ["Added: Generator. Its tag is G1. Does it have a warranty or an AMC? Tell me with whom, and until when."]
+    _, got = chat(gym, run, "we have something new", "generator", "yes")
+    assert got[0] == ["You are adding a new asset. What is it called?"] and got[1] == ["New: Generator, with the ID G1. Shall I add it?"]      # where it is kept is not asked
+    assert got[2] == ["Added: Generator. Its ID is G1. If it has a warranty or an AMC, send me a photo of the paper any time, or tell me with whom and until when."]
     [a] = run(rows(gym, "select name, tag, place from asset where tag = 'G1'"))
-    assert a == {"name": "Generator", "tag": "G1", "place": "behind the desk"}
+    assert a == {"name": "Generator", "tag": "G1", "place": None}
 
 
 def test_nothing_is_saved_without_a_yes(gym, run):
@@ -48,13 +46,13 @@ def test_nothing_is_saved_without_a_yes(gym, run):
 
 def test_one_more_of_a_kind_gets_the_next_number_and_tag(gym, run):
     _, got = chat(gym, run, "new treadmill", "yes")
-    assert got[0] == ["New: Treadmill 4 by the stairs, with the tag T4. Shall I add it?"]
+    assert got[0] == ["New: Treadmill 4 by the stairs, with the ID T4. Shall I add it?"]
     assert "Added: Treadmill 4" in got[1][0]
 
 
 def test_a_correction_keeps_what_was_right(gym, run):
     _, got = chat(gym, run, "new generator behind the desk", "actually it is a bench")
-    assert got[1][-1] == "New: Bench behind the desk, with the tag B1. Shall I add it?"
+    assert got[1][-1] == "New: Bench behind the desk, with the ID B1. Shall I add it?"
 
 
 def test_an_amc_with_a_vendor_we_know(gym, run):
@@ -85,10 +83,10 @@ def test_each_missing_thing_is_asked_one_at_a_time(gym, run):
 
 
 def test_a_warranty_for_a_thing_we_do_not_have_adds_the_thing_first(gym, run):
-    _, got = chat(gym, run, "generator has 2 years with powerco", "behind the desk", "yes", "no", "yes")
-    assert got[0][-1] == "I do not have Generator on record yet, so I will add it first. Where is it kept?"
-    assert "Added: Generator" in got[2][0] and got[2][-1] == "Is any part left out of the warranty?"
-    assert "Generator: warranty with PowerCo" in got[3][0] and "Saved: Generator has PowerCo's warranty" in got[4][0]
+    _, got = chat(gym, run, "generator has 2 years with powerco", "yes", "no", "yes")
+    assert got[0][-1] == "I do not have Generator on record yet, so I will add it first, with the ID G1. Shall I add it?"
+    assert "Added: Generator" in got[1][0] and got[1][-1] == "Is any part left out of the warranty?"
+    assert "Generator: warranty with PowerCo" in got[2][0] and "Saved: Generator has PowerCo's warranty" in got[3][0]
 
 
 def test_staff_ask_and_a_manager_approves(gym, run):

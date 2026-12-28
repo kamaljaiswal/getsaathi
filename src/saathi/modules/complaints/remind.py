@@ -2,7 +2,7 @@
 from agentkit.identity import Caller
 from agentkit.messages import Outbound
 from agentkit.module import Gone, Ready
-from saathi.modules import assets, vendors
+from saathi.modules import assets, people, vendors
 from saathi.modules.complaints import queries, rules
 
 
@@ -18,8 +18,8 @@ class Remind:
         if not vendor or not vendor.messages_ok or not vendor.address:
             return Gone(f"I cannot write to {vendor.name if vendor else 'a vendor'} about this. Please call them.")
         asset = await assets.get(c, x.asset)
-        machine = f"{asset.name}, {asset.place}," if asset.place else asset.name
-        text = rules.to_vendor(vendor.name, await queries.place(c), machine, x.problem, again=x.told_at is not None, urgent=x.urgent)
+        text = rules.to_vendor(vendor.name, await queries.place(c), assets.in_full(asset), x.problem, again=x.told_at is not None, urgent=x.urgent,
+                               contact=(await people.get(c, x.raised_by)).name)
         return Ready(f"{vendor.name} will get this message: \"{text}\" Shall I send it?", {**data, "text": text, "vendor": vendor.id})
 
     async def read(self, c, me, data, field, text) -> None:

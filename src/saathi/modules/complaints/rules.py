@@ -90,6 +90,6 @@ def hello(vendor: str, place: str) -> str:
     return f"Hello {vendor}. This is from {place}."
 
 
-def to_vendor(vendor: str, place: str, machine: str, problem: str, again: bool = False, urgent: bool = False) -> str:
+def to_vendor(vendor: str, place: str, machine: str, problem: str, again: bool = False, urgent: bool = False, contact: str = "") -> str:
     needs = "still needs a repair" if again else "needs a repair"
-    return f"{hello(vendor, place)} {machine} {needs}: {problem}.{' It is urgent.' if urgent else ''} Which day can you come?"
+    return f"{hello(vendor, place)} {machine} {needs}: {problem}.{' It is urgent.' if urgent else ''}{f' Ask for {contact} when you come.' if contact else ''} Which day can you come?"

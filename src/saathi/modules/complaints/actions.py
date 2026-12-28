@@ -2,10 +2,10 @@
 from agentkit.drafts import asking, split
 from agentkit.identity import Caller
 from agentkit.messages import Outbound
-from agentkit.module import Ask, Ready
+from agentkit.module import Ask, Gone, Ready
 from agentkit.storage import db
 from saathi.modules import assets, cover, people, vendors
-from saathi.modules.complaints import queries, rules
+from saathi.modules.complaints import queries, rules, unlisted
 
 FEW = 4                          # with so few machines, name them all
 
@@ -17,7 +17,13 @@ class ReportFault:
 
     async def prepare(self, c, me: Caller, data: dict) -> Ask | Ready:
         everything = await assets.everything(c)
+        if await assets.from_source(c, data.get("source")):
+            return Gone(f"{unlisted.tidy(data)} is already added, and the fault is noted.")
         found = _find(data, everything)
+        if not found and unlisted.named(data, everything):
+            return await unlisted.prepare(c, me, data)
+        if len(found) > 1 and data.get("unsure"):
+            return await unlisted.unsure(c, me, data, found)
         if len(found) != 1:
             return Ask("asset", assets.which(_offered(found, everything)))
         asset = found[0]
@@ -84,11 +90,21 @@ class ReportFault:
             named = [v.id for v in d.options if v.name.lower() in text.lower()]
             return {**data, "chosen": named[0]} if len(named) == 1 and not asking(text) else None
         everything = await assets.everything(c)
+        if not _find(data, everything):
+            return None
         if assets.names_another(text, _find(data, everything)[0], everything):
             return None                                  # "no, not this, the hall one": about another machine
         return {**data, "problem": rules.tidy(text), "told": True} if rules.is_answer(text) else None
 
+    async def refused(self, c, me: Caller, data: dict) -> list[Outbound]:
+        return await people.say_refused(c, me, data, f"adding {unlisted.tidy(data)}")
+
+    async def lapsed(self, c, me: Caller, data: dict) -> list[Outbound]:
+        return await people.say_lapsed(c, data, f"adding {unlisted.tidy(data)}")
+
     async def apply(self, c, me: Caller, data: dict) -> list[Outbound]:
+        if data["do"] in ("unlisted", "unsure"):
+            return await unlisted.apply(c, me, data, next_step)
         others = [m for m in await people.managers(c) if m.id != me.id]
         about, name = {"complaint": data.get("complaint")}, data.get("name")
         if "all" in data:
@@ -140,9 +156,9 @@ async def next_step(c, asset: int) -> str:
 
 
 async def to_vendor(c, vendor, asset: int, problem: str, about: dict, urgent: bool = False) -> Outbound:
-    asset = await assets.get(c, asset)
-    machine = f"{asset.name}, {asset.place}," if asset.place else asset.name
-    return Outbound(vendor.address, rules.to_vendor(vendor.name, await queries.place(c), machine, problem, urgent=urgent), about={**about, "request": True})
+    machine, raised = assets.in_full(await assets.get(c, asset)), (await queries.get(c, about["complaint"])).raised_by
+    contact = (await people.get(c, raised)).name         # they take whoever comes to the machine
+    return Outbound(vendor.address, rules.to_vendor(vendor.name, await queries.place(c), machine, problem, urgent=urgent, contact=contact), about={**about, "request": True})
 
 
 async def not_told(c, message: Outbound, certain: bool) -> list[Outbound]:
@@ -186,6 +202,11 @@ def _offered(found: list[assets.Asset], everything: list[assets.Asset]) -> list[
 
 def _read_asset(data: dict, text: str, everything: list[assets.Asset]) -> dict | None:
     offered = _offered(_find(data, everything), everything)
+    tagged, alone = assets.by_tag(text, everything)
+    if len(tagged) == 1 and tagged[0] not in offered:    # an ID is always that one; with more words it is another fault
+        return {**data, "asset": tagged[0].id} if alone else None
+    if offered and assets.UNKNOWN.search(text):
+        return {**data, "unsure": True}
     one = assets.pick(text, offered or everything)
     if one:
         return {**data, "asset": one.id}

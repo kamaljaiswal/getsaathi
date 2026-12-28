@@ -133,9 +133,8 @@ def test_a_thing_and_its_paper_are_added_from_the_panel(site, run):  # noqa: F81
             async def say(q, words):
                 return (await b.post(f"/api/questions/{q['id']}", json={"version": q["version"], "say": "words", "text": words})).json()
             q = (await b.post("/api/questions", json={"do": "add"})).json()["question"]
-            for words in ("generator", "behind the desk"):
-                q = (await say(q, words))["question"]
-            assert "Generator behind the desk" in q["text"]
+            q = (await say(q, "generator"))["question"]
+            assert q["text"] == "New: Generator, with the ID G1. Shall I add it?"
             done = (await b.post(f"/api/questions/{q['id']}", json={"version": q["version"], "say": "yes"})).json()
             assert "Added: Generator" in done["told"][0]
             new = by((await b.get("/api/assets")).json()["assets"], "Generator")

@@ -76,7 +76,7 @@ def test_a_place_in_plain_words_is_translated_and_a_tag_is_not(gym, run):
             await c.execute("update asset set place = 'Block C' where tag = 'W1'")
         near = await speaking._on_record(gym, "Treadmill 3: noisy. It is near the door. Shall I tell FitWorld?")
         assert near == {"Treadmill 3", "FitWorld"}
-        assert await speaking._on_record(gym, "Exercise bike 2: noisy. It is at cardio corner. Its tag is CB2.") == {"Exercise bike 2", "CB2"}
+        assert await speaking._on_record(gym, "Exercise bike 2: noisy. It is at cardio corner. Its ID is CB2.") == {"Exercise bike 2", "CB2"}
         assert await speaking._on_record(gym, "Water purifier: leaking. It is at Block C.") == {"Water purifier", "Block C"}
         assert "T1" not in await speaking._on_record(gym, "The part is T10.")
     run(work())

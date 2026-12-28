@@ -44,7 +44,7 @@ class Retire:
         elif data.get("amount") is None:
             return Ask("amount", f"How much did you get for {a.name}?")
         price = f" for {complaints.rupees(data['amount'])}" if data["amount"] not in (None, "?") else ""
-        where = f"{a.place}, tag {a.tag}" if a.place else f"tag {a.tag}"
+        where = f"{a.place}, ID {a.tag}" if a.place else f"ID {a.tag}"
         return Ready(f"{a.name} ({where}) was {assets.HOW[data['how']]}{price}.{await self._cover(c, a.id)}"
                      " I will take it off your list and keep its history. Shall I do that?", data)
 

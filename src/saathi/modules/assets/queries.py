@@ -15,5 +15,10 @@ async def get(c, id: int) -> Asset:
     return _asset(row)
 
 
+async def from_source(c, source: str | None) -> bool:
+    """Was something added for this message already? Two managers may both be asked."""
+    return bool(source) and await db.one(c, "select 1 as yes from asset where source = %s", source) is not None
+
+
 def _asset(r: dict) -> Asset:
-    return Asset(r["id"], r["tag"], r["name"], r["place"], tuple(r["also_called"]))
+    return Asset(r["id"], r["tag"], r["name"], r["place"], tuple(r["also_called"]), r["model"])

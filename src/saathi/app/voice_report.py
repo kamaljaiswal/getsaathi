@@ -144,8 +144,8 @@ def _short(ready: Ready, everything: list) -> str:
     """The question for the ear: without the tag, if the place is said, and without the last day of the paper.
     A "yes" said while the agent still speaks is not heard, so the question must not be long."""
     say, says = ready.summary, ready.data.get("says", "")
-    there = next((assets.where(a, everything) for a in everything if a.id == ready.data["asset"]), "")
-    place = there.split(" Its tag is ")[0]
+    there = next((assets.where(a, everything) for a in everything if a.id == ready.data.get("asset")), "")
+    place = there.split(" Its ID is ")[0]
     if there and says:                   # the first question about a new fault
         say = say.replace(there, place, 1)
     return say.replace(says, re.sub(r"^(It is under .*?) until \d+ \w+( \d{4})?(?=[,.])", r"\1", says), 1) if says else say

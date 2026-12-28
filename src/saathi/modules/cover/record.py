@@ -38,9 +38,6 @@ class Record:
         photo, name = data.get("file"), ""
         if photo and data.get("thing") and (data.get("new") or not found):       # new to us: one yes for the thing and its paper
             name, tag = assets.planned(data["thing"], await assets.everything(c, retired=True))
-            if not data.get("place"):
-                return Ask("place", f"Where is {name} kept?" if data.get("new") else
-                           f"The paper is for {data['thing']}, and I have none of that name. If it is new, where is it kept? If not, which one is it?")
         elif len(found) != 1:
             if photo and found:
                 return Ask("asset", f"{assets.which(found)} Or is it a new one?")
@@ -88,7 +85,7 @@ class Record:
         if photo:
             says = f"I read this on the paper. {says.removesuffix('It covers everything.').strip()}{paper.details(data, starts)}"
         if name and not asset:
-            says += f" {name} is new here, so I will add it with the tag {tag}. Kept: {data['place']}."
+            says += f" {name} is new here, so I will add it with the ID {tag}.{f" Kept: {data['place']}." if data.get('place') else ''} If it is one you have, tell me its ID."
         if after:
             says += f" It follows the one that ends on {rules.day(after, None)}."
         if not vendor:
@@ -107,14 +104,6 @@ class Record:
                 return {**data, "new": True}
             one = assets.pick(text, found or everything)
             return {**data, "asset": one.id} if one else None
-        if field == "place":
-            one = next((a for a in await assets.everything(c) if {a.name.lower(), a.tag.lower()} & {assets.tidy(text).lower()}), None)
-            if one:
-                return {**data, "asset": one.id}
-            if paper.is_new(text) and len(split(text)) <= 3:
-                return {**data, "new": True}
-            fits = me.language == "en" and assets.named(text) and not asking(text) and not assets.UNKNOWN.search(text) and text not in ("yes", "no") and len(split(text)) <= 5
-            return {**data, "place": assets.tidy(text)} if fits else None
         if field == "left_out":
             out = "?" if assets.UNKNOWN.search(text) else text if text == "yes" else leaves_out(text)
             plain = out in ("?", "yes", "nothing") or me.language == "en"            # the agent puts other languages into English
@@ -133,6 +122,11 @@ class Record:
         fits = 0 < len(split(name)) <= 3 and not kind_of(name) and not any(dates.span(name, "", await db.today(c))) and text not in ("yes", "no")
         return {**data, "vendor": known.name if known else name[:60]} if known or fits else None
 
+    async def meant(self, c, data: dict, text: str) -> dict | None:
+        """The paper has a name of its own for one that we have: they say which, in place of a yes."""
+        one = assets.pick(text, await assets.everything(c)) if data.get("file") and not data.get("asset") and len(split(text)) <= 5 else None
+        return {"asset": one.id, "new": False} if one else None
+
     async def apply(self, c, me: Caller, data: dict) -> list[Outbound]:
         name = await _name(c, data)
         kind = kind_of(data["kind"])
@@ -140,7 +134,7 @@ class Record:
             return await people.ask_managers(c, me, self.name, data, f"the {rules.KINDS[kind]} for {name}")
         vendor = vendors.named(data["vendor"], await vendors.everyone(c)) or await vendors.add(c, me, data["vendor"])
         starts, ends = data["starts"] and date.fromisoformat(data["starts"]), date.fromisoformat(data["ends"])
-        asset = data["asset"] or await assets.add(c, me, data["thing"], data["place"])
+        asset = data["asset"] or await assets.add(c, me, data["thing"], data.get("place", ""))
         await assets.plate(c, asset, data.get("model"), data.get("serial"))
         own = paper.periods(data, starts)
         told_of = {p: False for p in parts(data["left_out"])} | {p: end > ends for p, end in own}

@@ -29,7 +29,7 @@ async def one(tenant, tag):
 
 def test_sold_with_the_price_in_one_message(gym, run):
     got = chat(run, "we sold the leg press for 5000", "yes", "where is the leg press?")
-    assert got[0] == ["Leg press (strength area, tag LP1) was sold for Rs 5,000. I will take it off your list and keep its history. Shall I do that?"]
+    assert got[0] == ["Leg press (strength area, ID LP1) was sold for Rs 5,000. I will take it off your list and keep its history. Shall I do that?"]
     assert "off your list" in got[1][0] and "it was sold" in got[2][0]
     row = run(one(gym, "LP1"))
     assert (row["retired_how"], row["retired_for"]) == ("sold", 5000) and row["retired_on"]
@@ -67,7 +67,7 @@ def test_its_tag_is_not_given_again_and_its_papers_are_let_go(gym, run):
     got = chat(run, "remove the hall ac", "it was scrapped", "yes", "we sold the leg press for 5000", "yes", "new leg press")
     ending, due = run(soon())
     assert run(one(gym, "AC1"))["id"] not in ending and not due
-    assert "Leg press 2" in got[5][0] and "tag LP2" in got[5][0] and "one more" not in got[5][0]
+    assert "Leg press 2" in got[5][0] and "ID LP2" in got[5][0] and "one more" not in got[5][0]
 
 
 def test_its_neighbour_is_never_meant(gym, run):

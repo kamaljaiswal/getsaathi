@@ -9,7 +9,7 @@ manner:                          # how Saathi speaks here. Words only: it change
   examples: [treadmill 3 is not starting, is the hall AC under AMC, what does Ravi keep]
 try:                             # what a visitor to the web page may say as each of them
   ravi: ["Treadmill start aagtilla, bagilu hattira iro du", "burning smell from treadmill 2", "treadmill 1 is making a loud noise"]
-  suresh: ["ping FitWorld about treadmill 1, if they fix it we would take an AMC", {photo: warranty-card.png, name: Send a warranty card}, "it is a new one", "near the stairs", "we bought a new exercise cycle, please add it", "what is ending this month?", "hall AC thanda nahi kar raha", "how many complaints are open?"]
+  suresh: ["ping FitWorld about treadmill 1, if they fix it we would take an AMC", {photo: warranty-card.png, name: Send a warranty card}, "it is a new one", "we bought a new exercise cycle, please add it", "what is ending this month?", "hall AC thanda nahi kar raha", "how many complaints are open?"]
   fitworld: ["kal 11 baje aa jaunga", "kaam ho gaya"]
   coolcare: ["Wednesday", "visit charge will be 300"]
   bikemitra: ["I can come tomorrow at 10"]
@@ -125,6 +125,5 @@ scenes:                          # what a visitor can play. say, photo, call, mo
     moves:
       - {who: suresh, tell: Suresh bought a new treadmill. The warranty card was in the box., photo: warranty-card.png, means: The warranty card of a new treadmill}
       - {who: suresh, tell: Asset Saathi asks only for what is not on the card., say: it is a new one}
-      - {who: suresh, tell: "Now it asks where the treadmill stands.", say: near the stairs}
 
 answers: gym-answers.csv         # also a file an admin can upload on the Guidance page

@@ -11,7 +11,7 @@ from agentkit.mcp import policy
 from agentkit.mcp.server import DONE, aside
 from agentkit.storage.db import tx
 from saathi.modules import people
-from saathi.modules.assets import buying, leaving, profile, queries, rules
+from saathi.modules.assets import buying, leaving, profile, queries, rules, saying
 from saathi.modules.assets.register import on_record, tidy
 
 router = FastMCP("assets", mask_error_details=True)
@@ -38,13 +38,13 @@ async def card(
     if not found:
         return gone or f"I found no {me.manner.thing} called {words}."
     if len(found) > 1:
-        return f"More than one fits. {rules.which(found)}"
+        return f"More than one fits. {saying.which(found)}"
     [a] = found
     place = f" Place: {a.place}." if a.place else ""
     names = f" Also called: {', '.join(a.also_called)}." if a.also_called else ""
     kind = f" Kind: {kept.category}." if kept.category else ""
     made = "".join(f" {k}: {plate[f]}." for k, f in (("Model", "model"), ("Serial number", "serial")) if plate[f])
-    return f"{a.name}, tag {a.tag}.{place}{kind}{f' Kept by: {keeper}.' if keeper else ''}{made}{names}"
+    return f"{a.name}, ID {a.tag}.{place}{kind}{f' Kept by: {keeper}.' if keeper else ''}{made}{names}"
 
 
 @router.tool(name="list", meta={"roles": ["staff", "manager"], "kind": "read"})
@@ -64,7 +64,7 @@ async def every(me: Caller = Depends(caller)) -> str:
 @router.tool(meta={"roles": ["staff", "manager"], "kind": "draft"})
 async def register(
     name: Annotated[str, Field(description="What it is, in short simple English, such as 'exercise cycle' or 'generator'. Empty if they did not say.")] = "",
-    place: Annotated[str, Field(description="Where it is kept, in short simple English, such as 'near the window'. Empty if they did not say.")] = "",
+    place: Annotated[str, Field(description="Where it is kept, in short simple English, such as 'near the window'. Only if they said it themselves: it is not needed.")] = "",
     me: Caller = Depends(caller),
 ) -> str:
     """Start to add one new thing that this place now has, or give more details of the one being added. Call once for each new thing.

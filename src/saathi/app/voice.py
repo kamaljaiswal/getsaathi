@@ -4,6 +4,7 @@ It proves itself with our key. Who is on the line comes from the phone number, n
 tool then takes only the pass made here. A vendor can answer about their own repairs and nothing else.
 """
 import hmac
+import re
 import time
 import uuid
 from dataclasses import replace
@@ -151,7 +152,8 @@ async def named(said: Said) -> Said:
 
 
 def spoken(reply: Ask | Gone) -> str:
-    return reply.question if isinstance(reply, Ask) else reply.text
+    """For the ear: "Pump 1 (P1, AquaPure 40) by the window" is known by its place alone."""
+    return re.sub(r" \([^)]*\)(?= (?!or )\w)", "", reply.question) if isinstance(reply, Ask) else reply.text
 
 
 async def _send(c, me: Caller, out: list) -> None:

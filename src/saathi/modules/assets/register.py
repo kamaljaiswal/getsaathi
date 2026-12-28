@@ -8,7 +8,7 @@ from agentkit.messages import Outbound
 from agentkit.module import Ask, Gone, Ready
 from agentkit.storage import db
 from saathi.modules import people
-from saathi.modules.assets import queries, rules
+from saathi.modules.assets import queries, rules, saying
 from saathi.modules.assets.rules import Asset
 
 NO_NAME = set("a an the new one ones machine machines asset assets thing things item items it this that something equipment naya nayi hosa".split())
@@ -17,7 +17,7 @@ NEWLY = set("new another more bought buy purchased arrived came naya nayi naye a
 PAPER_FOR = set("warranty warrenty waranty guarantee amc contract वारंटी गारंटी एएमसी ವಾರಂಟಿ ಎಎಂಸಿ".split())
 NUMBERED = re.compile(r"^(.*?)\s*(\d+)$")
 UNKNOWN = re.compile(r"\b(do\s?n.?t|do not|not) (know|sure)\b|\bno idea\b|\b(pata|maloom) nahi|\bgott?h?illa\b|पता नहीं|ಗೊತ್ತಿಲ್ಲ", re.IGNORECASE)
-NOT_A_PLACE = re.compile(r"\b(request\w*|need\w*|want\w*|buy\w*|bought|order\w*|purchas\w*|budget|chahiye|kharid\w*|beku)\b", re.IGNORECASE)
+ARTICLE = re.compile(r"^(?:(?:the|a|an|my|our)\s+)+(?=\S)", re.IGNORECASE)
 LONG = 60                        # letters
 
 
@@ -28,46 +28,42 @@ class Register:
 
     async def prepare(self, c, me: Caller, data: dict) -> Ask | Ready | Gone:
         data = {**{k: v for k, v in data.get("instead_of", {}).items() if k in ("place", "by", "source")}, **data}
-        if data.get("source") and await db.one(c, "select 1 as yes from asset where source = %s", data["source"]):
+        if await queries.from_source(c, data.get("source")):
             return Gone(f"{tidy(data['name'])} is already added.")
         if not named(data.get("name", "")):
             return Ask("name", "You are adding a new asset. What is it called?")
         there = await queries.everything(c)
         name, tag = planned(data["name"], await queries.everything(c, retired=True))
-        if not data.get("place"):
-            return Ask("place", f"I do not have {name} on record yet, so I will add it first. Where is it kept?" if data.get("unlisted") else f"Where is {name} kept?")
-        a = Asset(0, tag, name, tidy(data["place"]))
+        a = Asset(0, tag, name, tidy(data.get("place", "")))      # where it is kept is never asked: not everybody knows
         twin = next((b for b in there if b.name.lower() == tidy(data["name"]).lower()), None)
-        what = f"{rules.label(a, [a])}, with the tag {tag}."
+        what = f"{saying.label(a, [a])}, with the ID {tag}."
+        first = f"I do not have {saying.label(a, [a])} on record yet, so I will add it first, with the ID {tag}."
         if twin:
-            what += f" It is one more: you already have {rules.label(twin, there)}."
+            what += f" It is one more: you already have {saying.label(twin, there)}."
         if data.get("by"):
             return Ready(f"{(await people.get(c, data['by'])).name} asks me to add {what} Shall I add it?", data)
         ask = "Shall I add it?" if me.role == "manager" else f"Shall I ask {await people.who(c)} to add it?"
-        return Ready(f"New: {what} {ask}", data)
+        return Ready(f"{first if data.get('unlisted') else f'New: {what}'} {ask}", data)
 
     async def read(self, c, me: Caller, data: dict, field: str, text: str) -> dict | None:
         """Only a short, plain answer in English. Anything else goes to the agent, which puts it into English: records are kept in one language."""
         words = split(text)
-        if me.language != "en" or asking(text) or UNKNOWN.search(text) or field == "place" and NOT_A_PLACE.search(text) or set(words) <= {"yes", "no"} or len(words) > (4 if field == "name" else 5):
+        if me.language != "en" or asking(text) or UNKNOWN.search(text) or set(words) <= {"yes", "no"} or len(words) > 4:
             return None
-        there = await queries.everything(c)
-        if field == "place" and any(rules.names_another(text, Asset(0, "", "", ""), [a]) for a in there):
-            return None                                  # about a machine we have, not about a place
         return {**data, field: tidy(text)}
 
     async def apply(self, c, me: Caller, data: dict) -> list[Outbound]:
-        (name, tag), place = planned(data["name"], await queries.everything(c, retired=True)), tidy(data["place"])
+        (name, tag), place = planned(data["name"], await queries.everything(c, retired=True)), data.get("place", "")
         if me.role != "manager":
             return await people.ask_managers(c, me, self.name, data, name)
         await add(c, me, data["name"], place, data.get("source"))
-        said = f"Added: {name}. Its tag is {tag}."
+        said = f"Added: {name}. Its ID is {tag}."
         if not await drafts.more(c, me):
-            said += " Does it have a warranty or an AMC? Tell me with whom, and until when."
+            said += " If it has a warranty or an AMC, send me a photo of the paper any time, or tell me with whom and until when."
         out = [Outbound(me.address, said)]
         if data.get("by"):
             asked = await people.get(c, data["by"])
-            out += [Outbound(asked.address, f"{me.name} approved it. {name} is added, with the tag {tag}. If it has a warranty or an AMC, tell me with whom, and until when.")] if asked.address else []
+            out += [Outbound(asked.address, f"{me.name} approved it. {name} is added, with the ID {tag}. If it has a warranty or an AMC, tell me with whom, and until when.")] if asked.address else []
         return out
 
     async def lapsed(self, c, me: Caller, data: dict) -> list[Outbound]:
@@ -78,14 +74,15 @@ class Register:
 
 
 def planned(name: str, there: list[Asset]) -> tuple[str, str]:
-    """The name and the tag that it would get."""
+    """The name and the tag that it would get. "The toilet flush" is a toilet flush."""
+    name = ARTICLE.sub("", tidy(name))
     return new_name(name, there), new_tag(name, there)
 
 
 async def add(c, me: Caller, name: str, place: str, source: str | None = None) -> int:
     name, tag = planned(name, await queries.everything(c, retired=True))
     return (await db.one(c, "insert into asset (tenant, tag, name, place, source) values (%s, %s, %s, %s, %s) returning id",
-                         me.tenant, tag, name, tidy(place), source))["id"]
+                         me.tenant, tag, name, tidy(place) or None, source))["id"]
 
 
 def tidy(text: str) -> str:

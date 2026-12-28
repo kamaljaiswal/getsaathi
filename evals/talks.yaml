@@ -84,3 +84,31 @@
     - {who: suresh, say: "exercise bike 1 works again", has: "charge"}
     - {who: suresh, say: "no, nothing", not: "How much"}
     - {who: suresh, say: "what is still open?", not: "Open: Exercise", has: "[Nn]o "}
+- name: nobody knows which one
+  do:
+    - {who: ravi, say: "a treadmill is not starting", has: "T1", quiet: fitworld}
+    - {who: ravi, say: "I don't know", has: "tell Suresh"}
+    - {who: ravi, say: "yes", told: {suresh: "does not know"}, quiet: fitworld}
+  kept: 0
+- name: not on record yet
+  do:
+    - {who: ravi, say: "the toilet flush is broken", has: "not have it on record", not: "Which one"}
+    - {who: ravi, say: "yes", told: {suresh: "not on record"}}
+    - {who: suresh, say: "yes", has: "I have added", told: {ravi: "noted"}}
+  kept: 1
+- name: its ID always decides
+  do:
+    - {who: ravi, say: "treadmill is not starting", has: "Which one"}
+    - {who: ravi, say: "T3", has: "Treadmill 3"}
+    - {who: ravi, say: "yes", told: {fitworld: "T3, RunWell R9.*Ask for Ravi"}}
+  kept: 1
+- name: what is overdue
+  do:
+    - {who: suresh, say: "what is overdue?", has: "Exercise bike 1|CB1"}
+    - {who: suresh, say: "is there anything I should do today?", has: "Exercise bike 1|CB1"}
+  kept: 0
+- name: a new asset with only its name
+  do:
+    - {who: suresh, say: "we bought a new rowing machine", has: "with the ID RM1", not: "Where"}
+    - {who: suresh, say: "yes", has: "Its ID is RM1"}
+  kept: 0

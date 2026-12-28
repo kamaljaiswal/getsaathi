@@ -93,3 +93,18 @@
 
 ### Not yet
 - A monthly report, Excel, slides, other languages, and sending a report by email or WhatsApp.
+
+## Day 4: 28 December 2026
+
+### Built
+- An asset is known by its ID. The company and model help too ("the RunWell R9"). Where it is kept is never asked, and is saved only if somebody mentions it.
+- "Which one?" shows what tells them apart. Somebody who does not know is not asked again: the admin is told.
+- A fault on something that is not on record is not lost. The admin hears of it, and one yes adds the asset and the fault.
+- The vendor reads the ID, the model and whom to ask for.
+- "What is overdue?" and "what should I do today?" now include regular services.
+- A photo of a warranty card for something new is saved with one yes.
+
+### Checked
+- 1,432 automated tests passed.
+- Eighteen whole talks with the real models all went well.
+- The real models chose rightly in 128 of 130 messages.
