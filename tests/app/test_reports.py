@@ -161,6 +161,7 @@ def test_a_silent_agent_and_a_lost_connection_do_not_keep_it_for_ever(at, monkey
 
 def test_limits_and_the_simulation(at, monkeypatch):
     async def work(b, t):
+        monkeypatch.setattr(db, "_fixed_today", None)          # the repair above is stamped by the real clock, so count by it too
         assert (await b.get("/demo/report")).json() == {"on": True, "report": None}
         for n in range(3):
             assert (await b.post("/demo/report", json={})).status_code == 200
