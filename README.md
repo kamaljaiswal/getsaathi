@@ -152,7 +152,7 @@ These are screenshots of one repair on 26 December 2026:
 
 </details>
 
-<sub>The chat is called "HisabAI" because the test number still carries the name of an earlier project. We cut the pictures to the messages and covered a profile photo.</sub>
+<sub>The chat is called "HisabAI" because it runs on our own existing WhatsApp Business account, which carries that name. We cut the pictures to the messages and covered a profile photo.</sub>
 
 **Who can use what today**
 
@@ -160,7 +160,9 @@ These are screenshots of one repair on 26 December 2026:
 |---|---|
 | [Simulation](https://getsaathi.azure.synergon.ai/simulation) | everyone, without an account |
 | Admin panel, with the made-up records of your simulation | everyone, from the **Admin panel** button |
-| Real WhatsApp, and signing in to the panel | approved numbers only. There is no self sign-up yet |
+| Real WhatsApp, and signing in to the panel | **live now, for whitelisted numbers.** There is no self sign-up yet |
+
+> **Note:** real WhatsApp works only with whitelisted numbers on our own WhatsApp Business account (WABA). For this hackathon we used our own numbers to evaluate it end to end. Everyone else can try the same flow in the simulation, without an account.
 
 ## Try it in two minutes
 
