@@ -17,6 +17,10 @@ Every day someone says "I'll call them tomorrow". Here, one message and your yes
 </p>
 
 <p align="center">
+  ▶ <b>Watch this first:</b> <a href="https://youtu.be/WiSCEqj4toI">one repair on real WhatsApp, two phones (2:44)</a>
+</p>
+
+<p align="center">
   <a href="https://getsaathi.azure.synergon.ai/simulation"><b>Open the live demo →</b></a> ·
   <a href="https://youtu.be/WiSCEqj4toI"><b>Watch it on WhatsApp (2:44)</b></a>, also in <a href="https://youtu.be/GGYe5xZwhS8">हिन्दी</a> and <a href="https://youtu.be/f62Vb1D398Q">বাংলা</a> ·
   <a href="https://youtu.be/tiOqcRgVvv4"><b>Voice flow, end to end (1:52)</b></a> ·
@@ -114,7 +118,7 @@ Then it follows the repair to the end, so nobody has to remember it.
     <td width="50%" valign="top"><img src="docs/images/panel-asset.png" alt="The page of Treadmill 3: call FitWorld first, its age, faults and repair spend, the visit that is booked, what the warranty covers, its regular service, its history, its documents and what is still missing" /><br/><sub><b>One asset</b><br/>Who to call first, what is covered, its service, history and documents</sub></td>
   </tr>
   <tr>
-    <td colspan="2"><img src="docs/images/panel-reports.png" alt="The admin panel's Reports page: the report for 21 to 27 December 2026 is ready to review, with View and Download, and below it the brand kit with name, colour, logo and a line at the bottom" /><br/><sub><b>Weekly reports</b><br/>Each report to view or download, and the brand kit that every new one wears</sub></td>
+    <td colspan="2"><img src="docs/images/panel-reports.png" alt="The admin panel's Reports page: the report for 23 to 29 December 2026 is ready to review, with View and Download, and below it the brand kit with name, colour, logo and a line at the bottom" /><br/><sub><b>Weekly reports</b><br/>Each report to view or download, and the brand kit that every new one wears</sub></td>
   </tr>
 </table>
 
@@ -170,12 +174,12 @@ Open the **[live demo](https://getsaathi.azure.synergon.ai/simulation)**. You pl
 On a phone, the chat fills the screen, and you switch between the two people and Harness at the top. Below the simulation the page says what Asset Saathi is; tap a word there to see what it does.
 
 <p align="center">
-  <img src="docs/images/simulation-intro.png" width="860" alt="The top of the page: Every Asset. Every Task. Taken Care Of. A Start button, and right below it the first story, A machine breaks, with Ravi's phone, the steps inside Asset Saathi, and the vendor's phone" /><br/>
-  <sub>The first screen: one line on what it is, and the simulation is ready to start.</sub>
+  <img src="docs/images/simulation-intro.png" width="860" alt="The top of the page: Something broke? Send one message. Three steps, a Start button, and below them the first story, A machine breaks, with Ravi's phone and the Saathi Harness" /><br/>
+  <sub>The first screen: what it is for in three steps, and the simulation is ready to start.</sub>
 </p>
 
 <p align="center">
-  <img src="docs/images/simulation-phone.png" width="860" alt="The simulation on a phone, four screens: the start page; Suresh's chat with the first suggestion; 4 hours later, FitWorld has given no day and BikeMitra is offered; and the steps inside Asset Saathi" /><br/>
+  <img src="docs/images/simulation-phone.png" width="860" alt="The simulation on a phone, four screens: the start page; Suresh's chat with the first suggestion; after FitWorld stayed silent, BikeMitra gives a day and is asked to confirm it; and the steps in the Saathi Harness" /><br/>
   <sub>The same on a phone: one screen at a time, with what to do always at the top.</sub>
 </p>
 
@@ -190,6 +194,11 @@ On a phone, the chat fills the screen, and you switch between the two people and
 <p align="center">
   <a href="https://getsaathi.azure.synergon.ai/simulation"><img src="docs/images/simulation-card.png" width="860" alt="The simulation after a photo of a warranty card: Treadmill 4 is on record, with its warranty until 4 December 2028" /></a><br/>
   <sub>A photo of a warranty card became a record. "By hand" below it is our example, not a measurement.</sub>
+</p>
+
+<p align="center">
+  <a href="https://getsaathi.azure.synergon.ai/simulation"><img src="docs/images/simulation-voice-note.png" width="860" alt="The simulation after a voice note from Ravi: the words Treadmill 3 is not working, then the answer that it is under FitWorld's warranty, except the belt, with Hear it, Yes and No" /></a><br/>
+  <sub>Say it instead of typing. The voice note becomes words, the machine and its warranty are found, and nothing is sent before a yes.</sub>
 </p>
 
 Three more things that can happen at the gym. Click a picture to see it larger:
@@ -273,7 +282,7 @@ To see it, open the simulation and pick **The week on one page**:
 |---|---|---|
 | **Research** before the code | CoWork | the [article](https://www.linkedin.com/pulse/beyond-asset-tracking-how-multi-agent-ai-can-kamal-jaiswal-eddwc/) on multi-agent AI and the asset lifecycle, and [the rest of the research](#the-research-behind-it) |
 | **Articles, posts and infographics** | CoWork | two LinkedIn articles, [Beyond Asset Tracking](https://www.linkedin.com/pulse/beyond-asset-tracking-how-multi-agent-ai-can-kamal-jaiswal-eddwc/) and [The Asset Record Nobody Keeps](https://www.linkedin.com/pulse/asset-record-nobody-keeps-kamal-jaiswal-nqkic/), and a [post](https://lnkd.in/p/gDeyzf2B), with drafts and pictures for social media |
-| **Videos** in more than one language | Content Studio, Dubbing | the WhatsApp demo in [Hindi](https://youtu.be/GGYe5xZwhS8) and [Bengali](https://youtu.be/f62Vb1D398Q), and the full web demo in [Hindi](https://youtu.be/hmHaWWqGoaA), all dubbed from English. The new story video is out in [Bengali](https://youtu.be/fb5_k_Xp0bc); Hindi and Kannada were started with it |
+| **Videos** in more than one language | Content Studio, Dubbing | the WhatsApp demo in [Hindi](https://youtu.be/GGYe5xZwhS8) and [Bengali](https://youtu.be/f62Vb1D398Q), and the full web demo in [Hindi](https://youtu.be/hmHaWWqGoaA), all dubbed from English. The new story video is out in [Bengali](https://youtu.be/fb5_k_Xp0bc) |
 
 **What CoWork made for this project**
 
@@ -286,7 +295,7 @@ To see it, open the simulation and pick **The week on one page**:
 
 **Our videos, and what Content Studio dubbed**
 
-The latest is our story video, from English into Hindi, Bengali and Kannada. The dubbing was still running when this picture was taken, on 28 December:
+The latest is our story video, from English into Hindi, Bengali and Kannada. This picture was taken on 28 December, while the dubbing was running; the Bengali version is linked below:
 
 <img src="docs/images/content-studio-story.png" width="860" alt="The Dubbing page of Sarvam Content Studio on 28 December: Asset Saathi Story Final, in English, being dubbed into Hindi, Bengali and Kannada, all three in progress" />
 
