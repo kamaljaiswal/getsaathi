@@ -198,7 +198,7 @@ On a phone, the chat fills the screen, and you switch between the two people and
 
 <p align="center">
   <a href="https://getsaathi.azure.synergon.ai/simulation"><img src="docs/images/simulation-voice-note.png" width="860" alt="The simulation after a voice note from Ravi: the words Treadmill 3 is not working, then the answer that it is under FitWorld's warranty, except the belt, with Hear it, Yes and No" /></a><br/>
-  <sub>Say it instead of typing. The voice note becomes words, the machine and its warranty are found, and nothing is sent before a yes.</sub>
+  <sub>Say it instead of typing. The voice note becomes words, the machine and its warranty are found, and nothing is sent before a yes.<br/><b><a href="https://youtu.be/g2d39Bdgv7I">A real voice note on WhatsApp (0:19)</a></b></sub>
 </p>
 
 Three more things that can happen at the gym. Click a picture to see it larger:
@@ -307,6 +307,7 @@ The two demo videos before it, each in Hindi and Bengali:
 |---|---|---|
 | Chat flow: our story video, one repair on two phones | 1:23 | [বাংলা](https://youtu.be/fb5_k_Xp0bc) |
 | Voice flow: five steps, and nothing is saved without a yes | 1:52 | [Watch](https://youtu.be/tiOqcRgVvv4) |
+| A real voice note on WhatsApp | 0:19 | [Watch](https://youtu.be/g2d39Bdgv7I) |
 | The real WhatsApp test, on two phones | 2:44 | [English](https://youtu.be/WiSCEqj4toI) · [हिन्दी](https://youtu.be/GGYe5xZwhS8) · [বাংলা](https://youtu.be/f62Vb1D398Q) |
 | Full web demo | 3:34 | [English](https://youtu.be/lA6TkGrjWRs) · [हिन्दी](https://youtu.be/hmHaWWqGoaA) |
 | Asset Saathi in a minute | 1:00 | [Watch](https://youtu.be/UxE4FHJqgiQ) |
